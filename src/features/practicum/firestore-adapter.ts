@@ -706,9 +706,17 @@ export class FirestorePracticumAdapter implements PracticumPort {
       if (input.endsAt !== undefined) updatePayload.endsAt = Timestamp.fromDate(endDate);
     }
 
+    const scheduleChanged = (['startsAt', 'endsAt'] as const).some((key) =>
+      input[key] !== undefined && parseSessionDate(input[key]).getTime() !== parseSessionDate(current[key]).getTime()
+    ) || (['location', 'labId', 'locationName'] as const).some((key) =>
+      updatePayload[key] !== undefined && updatePayload[key] !== current[key]
+    );
     await updateDoc(sessionRef, updatePayload);
-
-
+    if (scheduleChanged) {
+      void import('@/services/notification/push-sender')
+        .then(({ dispatchPracticumNotification }) => dispatchPracticumNotification('SCHEDULE_CHANGED', sessionId))
+        .catch(() => undefined);
+    }
   }
 
   async deleteSession(sessionId: string, assistantId?: string): Promise<void> {
@@ -774,8 +782,9 @@ export class FirestorePracticumAdapter implements PracticumPort {
       openedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-
-
+    void import('@/services/notification/push-sender')
+      .then(({ dispatchPracticumNotification }) => dispatchPracticumNotification('SESSION_OPENED', sessionId))
+      .catch(() => undefined);
   }
 
   async closeSession(sessionId: string, assistantId: string): Promise<void> {

@@ -31,6 +31,7 @@ import {
   useNotificationDeepLinking,
 } from '@/services/notification/deep-linking';
 import { ForegroundNotificationHost } from '@/services/notification/foreground-notification-host';
+import { registerDevicePushToken } from '@/services/notification/token-service';
 
 void SplashScreen.preventAutoHideAsync();
 configureForegroundNotificationHandler();
@@ -82,6 +83,11 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
   const isScanScreen = pathname === '/scan';
   const containerBg = isScanScreen ? Colors.light.dockBg : backgroundColor;
   const isAuthenticated = status === 'authenticated' && user !== null;
+  const notificationUserId = isAuthenticated ? user.uid : null;
+
+  useEffect(() => {
+    if (notificationUserId) void registerDevicePushToken(notificationUserId);
+  }, [notificationUserId]);
 
   useNotificationDeepLinking({
     enabled: isAuthenticated,

@@ -1,0 +1,6 @@
+.env
+.env.*
+functions/.env
+functions/.env.*
+functions/.secret.local
+google-services.json

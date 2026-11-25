@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '@/lib/firebase';
+import { dispatchPracticumNotification } from '@/services/notification/push-sender';
 import {
   buildLeaveRequestDocId,
   type LeaveRequest,
@@ -143,6 +144,7 @@ export const firestoreLeaveAdapter: LeavePort = {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      void dispatchPracticumNotification('LEAVE_SUBMITTED', id);
 
       return (await findExistingLeaveRequest(session.id, user.uid)) ?? {
         id,
@@ -204,6 +206,7 @@ export const firestoreLeaveAdapter: LeavePort = {
         ...(reviewNote?.trim() ? { reviewNote: reviewNote.trim() } : {}),
         updatedAt: serverTimestamp(),
       });
+      void dispatchPracticumNotification(decision === 'approved' ? 'LEAVE_APPROVED' : 'LEAVE_REJECTED', leaveRequestId);
     } catch (error) {
       throw mapLeaveError(error);
     }

@@ -1,6 +1,6 @@
 import type { PushNotificationPayload } from '@/types';
 import {
-  dispatchLeaveSubmittedNotification,
+  dispatchPracticumNotification,
   sendPushNotification,
 } from '@/services/notification/push-sender';
 
@@ -17,12 +17,15 @@ import {
 export {
   buildLeaveDecisionNotificationPayload,
   buildLeaveSubmittedNotificationPayload,
-  dispatchLeaveSubmittedNotification,
   type LeaveDecisionNotificationInput,
   type LeaveNotificationDispatchResult,
   type LeaveSubmittedNotificationInput,
   type PushNotificationSender,
 };
+
+export function dispatchLeaveSubmittedNotification(context: Pick<LeaveSubmittedNotificationInput, 'leaveRequestId'>) {
+  return dispatchPracticumNotification('LEAVE_SUBMITTED', context.leaveRequestId);
+}
 
 async function defaultPushSender(
   payload: PushNotificationPayload,

@@ -22,7 +22,7 @@
       "googleServicesFile": "./google-services.json"
     },
     "web": {
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -51,7 +51,7 @@
         "expo-notifications",
         {
           "color": "#12597F",
-          "defaultChannel": "default"
+          "defaultChannel": "practicum-alerts"
         }
       ],
       "expo-image",
