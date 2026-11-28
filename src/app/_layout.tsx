@@ -125,12 +125,14 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
             <Stack.Screen name="schedule" />
             <Stack.Screen name={'maps' as never} />
             <Stack.Screen name={'profil' as never} />
+            <Stack.Screen name={'payments/history' as never} />
           </Stack.Protected>
           <Stack.Protected guard={isAssistant} redirectTo={isAuthenticated ? '/' : '/login'}>
             <Stack.Screen name="classes" />
             <Stack.Screen name="rekap" />
             <Stack.Screen name={'review-izin' as never} />
             <Stack.Screen name={'master-lab' as never} />
+            <Stack.Screen name={'dashboard' as never} />
             <Stack.Screen name="assistant-actions-demo" />
           </Stack.Protected>
           <Stack.Protected guard={isStudent} redirectTo={isAuthenticated ? '/' : '/login'}>

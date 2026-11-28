@@ -773,3 +773,48 @@
 [info] +  Deploy complete! 
 [info] 
 [info] Project Console: https://console.firebase.google.com/project/manajemenpraktikum/overview
+[debug] [2026-11-28T11:13:58.172Z] ----------------------------------------------------------------------
+[debug] [2026-11-28T11:13:58.179Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\User\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy --only firestore:rules --dry-run
+[debug] [2026-11-28T11:13:58.179Z] CLI Version:   15.37.0
+[debug] [2026-11-28T11:13:58.180Z] Platform:      win32
+[debug] [2026-11-28T11:13:58.180Z] Node Version:  v26.4.0
+[debug] [2026-11-28T11:13:58.180Z] Detected Agent: antigravity
+[debug] [2026-11-28T11:13:58.180Z] Time:          Sat Nov 28 2026 18:13:58 GMT+0700 (Western Indonesia Time)
+[debug] [2026-11-28T11:13:58.180Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-11-28T11:13:58.211Z] >>> [apiv2][query] GET https://firebase-public.firebaseio.com/cli.json [none]
+[debug] [2026-11-28T11:14:11.904Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-11-28T11:14:11.905Z] > authorizing via signed-in user (analrivaldi@gmail.com)
+[debug] [2026-11-28T11:14:11.905Z] [iam] checking project manajemenpraktikum for permissions ["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get"]
+[debug] [2026-11-28T11:14:11.908Z] Checked if tokens are valid: false, expires at: 1795669055088
+[debug] [2026-11-28T11:14:11.909Z] Checked if tokens are valid: false, expires at: 1795669055088
+[debug] [2026-11-28T11:14:11.909Z] > refreshing access token with scopes: []
+[debug] [2026-11-28T11:14:11.913Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-11-28T11:14:11.913Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-11-28T11:14:12.325Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2026-11-28T11:14:12.326Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-11-28T11:14:12.347Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/manajemenpraktikum:testIamPermissions [none]
+[debug] [2026-11-28T11:14:12.347Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/manajemenpraktikum:testIamPermissions  x-goog-user-project=manajemenpraktikum
+[debug] [2026-11-28T11:14:12.348Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/manajemenpraktikum:testIamPermissions {"permissions":["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get"]}
+[debug] [2026-11-28T11:14:12.578Z] <<< [apiv2][status] GET https://firebase-public.firebaseio.com/cli.json 200
+[debug] [2026-11-28T11:14:12.578Z] <<< [apiv2][body] GET https://firebase-public.firebaseio.com/cli.json {"cloudBuildErrorAfter":1594252800000,"cloudBuildWarnAfter":1590019200000,"defaultNode10After":1594252800000,"minVersion":"3.0.5","node8DeploysDisabledAfter":1613390400000,"node8RuntimeDisabledAfter":1615809600000,"node8WarnAfter":1600128000000}
+[debug] [2026-11-28T11:14:12.863Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/manajemenpraktikum:testIamPermissions 200
+[debug] [2026-11-28T11:14:12.863Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/manajemenpraktikum:testIamPermissions {"permissions":["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get"]}
+[info] 
+[info] === Deploying to 'manajemenpraktikum'...
+[info] 
+[info] i  deploying firestore 
+[info] i  firestore: ensuring required API firestore.googleapis.com is enabled... 
+[info] i  firestore: ensuring required API firestore.googleapis.com is enabled... 
+[debug] [2026-11-28T11:14:12.871Z] Checked if tokens are valid: true, expires at: 1795868051326
+[debug] [2026-11-28T11:14:12.871Z] Checked if tokens are valid: true, expires at: 1795868051326
+[debug] [2026-11-28T11:14:12.871Z] >>> [apiv2][query] GET https://firestore.googleapis.com/v1/projects/manajemenpraktikum/databases/(default) [none]
+[debug] [2026-11-28T11:14:13.653Z] <<< [apiv2][status] GET https://firestore.googleapis.com/v1/projects/manajemenpraktikum/databases/(default) 200
+[debug] [2026-11-28T11:14:13.654Z] <<< [apiv2][body] GET https://firestore.googleapis.com/v1/projects/manajemenpraktikum/databases/(default) {"name":"projects/manajemenpraktikum/databases/(default)","uid":"f0aa3a2b-1f54-467a-81fa-309e337a53e5","createTime":"2026-11-14T12:05:48.198713Z","updateTime":"2026-11-14T12:05:48.198713Z","locationId":"asia-southeast2","type":"FIRESTORE_NATIVE","concurrencyMode":"PESSIMISTIC","versionRetentionPeriod":"3600s","earliestVersionTime":"2026-11-28T10:14:14.935363Z","appEngineIntegrationMode":"DISABLED","keyPrefix":"zet","pointInTimeRecoveryEnablement":"POINT_IN_TIME_RECOVERY_DISABLED","deleteProtectionState":"DELETE_PROTECTION_DISABLED","databaseEdition":"STANDARD","freeTier":true,"realtimeUpdatesMode":"REALTIME_UPDATES_MODE_ENABLED","etag":"IP3hmrfEqpgDMIO5zK3xiZgD"}
+[info] i  firestore: reading indexes from firestore.indexes.json... 
+[info] i  cloud.firestore: checking firestore.rules for compilation errors... 
+[debug] [2026-11-28T11:14:13.659Z] Checked if tokens are valid: true, expires at: 1795868051326
+[debug] [2026-11-28T11:14:13.659Z] Checked if tokens are valid: true, expires at: 1795868051326
+[debug] [2026-11-28T11:14:13.660Z] >>> [apiv2][query] POST https://firebaserules.googleapis.com/v1/projects/manajemenpraktikum:test [none]
+[debug] [2026-11-28T11:14:13.660Z] >>> [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/manajemenpraktikum:test [omitted]
+[debug] [2026-11-28T11:14:15.837Z] <<< [apiv2][status] POST https://firebaserules.googleapis.com/v1/projects/manajemenpraktikum:test 200
