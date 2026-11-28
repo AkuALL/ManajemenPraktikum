@@ -1,0 +1,12 @@
+.env
+.env.*
+google-services.json
+functions/.env
+functions/.env.*
+**/.env
+**/.env.*
+GoogleService-Info.plist
+*service-account*.json
+*serviceAccountKey*.json
+firebase-debug.log
+firebase-debug.*.log
