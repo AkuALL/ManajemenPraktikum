@@ -32,7 +32,6 @@ type QuickProfile = {
   subtitle: string;
   email: string;
   identifier: string;
-  password: string;
 };
 
 const QUICK_PROFILES: readonly QuickProfile[] = [
@@ -43,7 +42,6 @@ const QUICK_PROFILES: readonly QuickProfile[] = [
     subtitle: '2402030201 · Praktikan',
     email: 'praktikan1@praktikum.ac.id',
     identifier: '2402030201',
-    password: 'Password123!',
   },
   {
     id: 'assistant-demo',
@@ -52,7 +50,6 @@ const QUICK_PROFILES: readonly QuickProfile[] = [
     subtitle: '2402030101 · Asisten Lab',
     email: 'asisten1@praktikum.ac.id',
     identifier: '2402030101',
-    password: 'Password123!',
   },
 ];
 
@@ -130,7 +127,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
     setRole(profile.role);
     setEmail(profile.email);
     setIdentifier(profile.identifier);
-    setPassword(profile.password);
+    setPassword('');
     setFormError(null);
   };
 

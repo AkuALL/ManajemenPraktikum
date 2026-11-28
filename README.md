@@ -16,12 +16,31 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npx expo start
    ```
 
+Untuk menjalankan `npm run seed`, isi `SEED_PASSWORD` di `.env` dengan kata sandi khusus data uji. Pilihan profil demo di layar login hanya mengisi identitas; kata sandi harus dimasukkan secara manual.
+
 In the output, you'll find options to open the app in a
 
 - [development build](https://docs.expo.dev/develop/development-builds/introduction/)
 - [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
 - [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
 - [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+
+## Deploy web ke Vercel
+
+CLI Vercel dapat dipasang dengan `npm install --global vercel@latest` jika belum tersedia. Login dengan `vercel login`, lalu jalankan `vercel` dari root proyek untuk membuat atau menghubungkan proyek dan membuat preview deployment. Untuk deployment produksi, jalankan `vercel --prod`. Alternatifnya, impor repositori Git melalui dashboard Vercel agar setiap push dapat memicu deployment otomatis.
+
+Konfigurasi `vercel.json` menjalankan ekspor web Expo ke `dist` dan mengarahkan URL ke aplikasi SPA, termasuk URL sesi dinamis. Atur environment variables berikut pada Vercel untuk setiap environment yang digunakan (Preview dan Production), menggunakan nilai Firebase Web App yang sama seperti di `.env` lokal:
+
+- `EXPO_PUBLIC_FIREBASE_API_KEY`
+- `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `EXPO_PUBLIC_FIREBASE_PROJECT_ID`
+- `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET`
+- `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+- `EXPO_PUBLIC_FIREBASE_APP_ID`
+- `EXPO_PUBLIC_FIREBASE_VAPID_KEY` jika menggunakan web push
+- `EXPO_PUBLIC_AI_CLASSIFIER_URL` atau `EXPO_PUBLIC_AI_API_URL` jika menggunakan URL classifier khusus
+
+Nilai `EXPO_PUBLIC_` disertakan dalam bundle web dan dapat dilihat publik. Jangan masukkan `GEMINI_API_KEY` atau credential server ke variabel publik maupun deployment web; kelola secret tersebut di backend Firebase. Setelah mengubah environment variables di Vercel, lakukan deployment ulang. Tambahkan domain Vercel yang digunakan ke Firebase Authentication **Authorized domains** jika metode login yang dipakai memerlukannya. Firebase Cloud Functions dan rules tetap dideploy terpisah dari Vercel.
 
 ## Struktur kode
 

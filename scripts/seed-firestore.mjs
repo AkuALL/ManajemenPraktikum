@@ -32,7 +32,7 @@ function readEnv(name) {
   return value;
 }
 
-const SEED_PASSWORD = 'Password123!';
+const SEED_PASSWORD = readEnv('SEED_PASSWORD');
 
 /**
  * Format NIM tetap 14 karakter (Char(14)):
