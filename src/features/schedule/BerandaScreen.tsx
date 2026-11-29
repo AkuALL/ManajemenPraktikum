@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import {
+  BarChart3,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -392,6 +393,26 @@ export function BerandaScreen() {
                 <SlidersHorizontal size={15} color={colors.pacificDark} strokeWidth={2} />
                 <Text style={[styles.assistantActionSecondaryText, { color: colors.pacificDark }]}>
                   Master Lab
+                </Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Buka Dashboard Lab"
+                onPress={() => router.push(APP_ROUTES.DASHBOARD as never)}
+                style={({ pressed }) => [
+                  styles.assistantActionBtn,
+                  {
+                    backgroundColor: colors.balticSoft,
+                    borderColor: colors.border,
+                    borderWidth: 1,
+                  },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <BarChart3 size={15} color={colors.baltic} strokeWidth={2} />
+                <Text style={[styles.assistantActionSecondaryText, { color: colors.baltic }]}>
+                  Dashboard
                 </Text>
               </Pressable>
             </View>
