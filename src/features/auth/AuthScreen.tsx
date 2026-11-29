@@ -14,20 +14,20 @@ import {
 
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import type { UserRole } from '@/types';
 
 import { useAuth } from './context';
 import {
   AuthPortError,
   validateLoginInput,
   validateRegisterInput,
+  type RegisterInput,
 } from './port';
 
 type AuthMode = 'login' | 'register';
 
 type QuickProfile = {
   id: string;
-  role: UserRole;
+  role: RegisterInput['role'];
   displayName: string;
   subtitle: string;
   email: string;
@@ -47,7 +47,7 @@ const QUICK_PROFILES: readonly QuickProfile[] = [
     id: 'assistant-demo',
     role: 'assistant',
     displayName: 'Galang Bintang',
-    subtitle: '2402030101 · Asisten Lab',
+    subtitle: '2402030101 · Asisten Praktikum',
     email: 'asisten1@praktikum.ac.id',
     identifier: '2402030101',
   },
@@ -60,7 +60,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [identifier, setIdentifier] = useState('');
-  const [role, setRole] = useState<UserRole>('student');
+  const [role, setRole] = useState<RegisterInput['role']>('student');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -216,7 +216,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
           {(
             [
               { value: 'student', label: 'Praktikan' },
-              { value: 'assistant', label: 'Asisten Lab' },
+              { value: 'assistant', label: 'Asisten Praktikum' },
             ] as const
           ).map((option) => {
             const selected = role === option.value;

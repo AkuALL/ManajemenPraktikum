@@ -8,7 +8,6 @@ import {
   MapPin,
   Plus,
   QrCode,
-  SlidersHorizontal,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -373,26 +372,6 @@ export function BerandaScreen() {
               >
                 <Plus size={15} color="#FCFCFA" strokeWidth={2.4} />
                 <Text style={styles.assistantActionPrimaryText}>Tambah Sesi</Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Buka Master Lab"
-                onPress={() => router.push(APP_ROUTES.MASTER_LAB as never)}
-                style={({ pressed }) => [
-                  styles.assistantActionBtn,
-                  {
-                    backgroundColor: colors.pacificSoft,
-                    borderColor: colors.pacificLight,
-                    borderWidth: 1,
-                  },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <SlidersHorizontal size={15} color={colors.pacificDark} strokeWidth={2} />
-                <Text style={[styles.assistantActionSecondaryText, { color: colors.pacificDark }]}>
-                  Master Lab
-                </Text>
               </Pressable>
             </View>
           ) : null}
@@ -911,10 +890,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.sansBold,
     fontSize: 12.5,
     color: '#FCFCFA',
-  },
-  assistantActionSecondaryText: {
-    fontFamily: FontFamily.sansBold,
-    fontSize: 12.5,
   },
   heroSessionCard: {
     borderRadius: 22,

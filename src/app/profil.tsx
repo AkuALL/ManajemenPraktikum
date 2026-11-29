@@ -16,7 +16,8 @@ export default function ProfilScreen() {
 
   if (!user) return null;
 
-  const isAssistant = user.role === 'assistant';
+  const isAssistant = user.role !== 'student';
+  const roleLabel = user.role === 'aslab' ? 'Asisten Lab' : isAssistant ? 'Asisten Praktikum' : 'Praktikan';
   const enableNotifications = async () => {
     setIsEnablingPush(true);
     try {
@@ -61,7 +62,7 @@ export default function ProfilScreen() {
             />
             <ProfileRow
               label="Peran"
-              value={isAssistant ? 'Asisten Lab' : 'Praktikan'}
+              value={roleLabel}
               colors={colors}
             />
             <ProfileRow label="Semester" value="Semester Genap 2026/2027" colors={colors} isLast />

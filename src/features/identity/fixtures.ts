@@ -4,6 +4,7 @@
  * Sesuai SRS & Design Baseline Bagian 5
  */
 
+import type { UserRole } from '@/types';
 import { IdentityFixtureItem } from './types';
 
 export const ASSISTANT_FIXTURES: IdentityFixtureItem[] = [
@@ -40,6 +41,7 @@ export const STUDENT_FIXTURES: IdentityFixtureItem[] = [
   },
 ];
 
-export function getIdentitiesByRole(role: 'assistant' | 'student'): IdentityFixtureItem[] {
+export function getIdentitiesByRole(role: UserRole): IdentityFixtureItem[] {
+  if (role === 'aslab') return [];
   return role === 'assistant' ? ASSISTANT_FIXTURES : STUDENT_FIXTURES;
 }

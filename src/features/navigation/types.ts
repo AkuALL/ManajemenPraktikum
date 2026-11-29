@@ -20,7 +20,7 @@ export const APP_ROUTES = {
   SCAN: '/scan',
   PROFIL: '/profil',
   CLASSES: '/classes',
-  MASTER_LAB: '/master-lab',
+  MASTER_LAB: '/aslab/master-lab',
   SESSION_DETAIL: '/detail',
   ASSISTANT_REKAP: '/rekap',
   ASSISTANT_LEAVE_REVIEW: '/review-izin',

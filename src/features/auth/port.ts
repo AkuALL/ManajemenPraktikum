@@ -5,7 +5,7 @@ export type RegisterInput = {
   email: string;
   password: string;
   confirmPassword: string;
-  role: UserRole;
+  role: Exclude<UserRole, 'aslab'>;
   identifier: string;
 };
 
