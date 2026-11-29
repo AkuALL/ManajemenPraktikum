@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import {
+  BarChart3,
   ChevronDown,
   ChevronLeft,
   ChevronRight,

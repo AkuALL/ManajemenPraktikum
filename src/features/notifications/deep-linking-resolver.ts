@@ -1,4 +1,4 @@
-import type { NotificationType, UserRole } from '@/types';
+import type { NotificationType, Sprint4NotificationType, UserRole } from '@/types';
 
 export type DeepLinkTarget = {
   pathname: string;
@@ -15,6 +15,8 @@ const ALLOWED_STATIC_ROUTES = new Set([
   '/review-izin',
   '/classes',
   '/rekap',
+  '/dashboard',
+  '/payments/history',
 ]);
 
 function readString(value: unknown): string | undefined {
@@ -23,13 +25,16 @@ function readString(value: unknown): string | undefined {
     : undefined;
 }
 
-function isNotificationType(value: unknown): value is NotificationType {
+function isNotificationType(value: unknown): value is NotificationType | Sprint4NotificationType {
   return (
     value === 'SESSION_OPENED' ||
     value === 'SCHEDULE_CHANGED' ||
     value === 'LEAVE_SUBMITTED' ||
     value === 'LEAVE_APPROVED' ||
-    value === 'LEAVE_REJECTED'
+    value === 'LEAVE_REJECTED' ||
+    value === 'FINE_ISSUED' ||
+    value === 'PAYMENT_SUCCESS' ||
+    value === 'PAYMENT_FAILED'
   );
 }
 
@@ -71,6 +76,14 @@ export function resolveNotificationTargetRoute(
       return { pathname: '/review-izin' };
     }
     return { pathname: '/kehadiran' };
+  }
+
+  if (
+    type === 'FINE_ISSUED' ||
+    type === 'PAYMENT_SUCCESS' ||
+    type === 'PAYMENT_FAILED'
+  ) {
+    return { pathname: '/payments/history' };
   }
 
   if (type === 'SCHEDULE_CHANGED') {

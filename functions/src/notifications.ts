@@ -1,6 +1,10 @@
 import { getMessaging } from 'firebase-admin/messaging';
 import { logger } from 'firebase-functions';
-import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
+import {
+  onDocumentCreated,
+  onDocumentUpdated,
+  onDocumentWritten,
+} from 'firebase-functions/v2/firestore';
 
 import { db, region } from './firebase-admin.js';
 
@@ -165,3 +169,61 @@ export const notifyLeaveDecision = onDocumentUpdated({ document: 'leaveRequests/
     data: { type: approved ? 'LEAVE_APPROVED' : 'LEAVE_REJECTED', sessionId: leave.sessionId, classId: leave.classId, leaveRequestId: event.params.leaveId, route: '/kehadiran' },
   });
 });
+
+function formatRupiah(amount: unknown): string {
+  const numeric = typeof amount === 'number' && Number.isFinite(amount) ? Math.round(amount) : 0;
+  return `Rp ${numeric.toLocaleString('id-ID')}`;
+}
+
+export const notifyFineCreated = onDocumentCreated({ document: 'fines/{fineId}', region }, async (event) => {
+  const fine = event.data?.data();
+  if (!fine || typeof fine.studentId !== 'string' || fine.isWaived === true || fine.status === 'waived') {
+    return;
+  }
+
+  const sessionTitle = typeof fine.sessionTitle === 'string' ? fine.sessionTitle : 'Sesi Praktikum';
+  const minutesLate = typeof fine.minutesLate === 'number' && Number.isFinite(fine.minutesLate) ? fine.minutesLate : 1;
+
+  await sendEventPush(event.id, [fine.studentId], {
+    title: 'Tagihan Denda Keterlambatan',
+    body: `Anda terlambat ${minutesLate} menit pada ${sessionTitle}. Tagihan sebesar ${formatRupiah(fine.amount)} telah diterbitkan.`,
+    data: {
+      type: 'FINE_ISSUED',
+      fineId: event.params.fineId,
+      sessionId: typeof fine.sessionId === 'string' ? fine.sessionId : '',
+      route: '/payments/history',
+    },
+  });
+});
+
+export const notifyPaymentTransactionStatus = onDocumentWritten(
+  { document: 'paymentTransactions/{orderId}', region },
+  async (event) => {
+    const after = event.data?.after.data();
+    const before = event.data?.before.data();
+    if (!after || typeof after.studentId !== 'string') return;
+
+    const prevStatus = typeof before?.transactionStatus === 'string' ? before.transactionStatus : null;
+    const nextStatus = typeof after.transactionStatus === 'string' ? after.transactionStatus : null;
+    if (!nextStatus || nextStatus === prevStatus || (nextStatus !== 'success' && nextStatus !== 'failed')) {
+      return;
+    }
+
+    const isSuccess = nextStatus === 'success';
+    const sessionTitle = typeof after.sessionTitle === 'string' ? after.sessionTitle : 'Sesi Praktikum';
+    const amountText = formatRupiah(after.grossAmount);
+
+    await sendEventPush(event.id, [after.studentId], {
+      title: isSuccess ? 'Pembayaran Denda Berhasil' : 'Pembayaran Denda Gagal',
+      body: isSuccess
+        ? `Pembayaran denda ${sessionTitle} sebesar ${amountText} telah diverifikasi.`
+        : `Transaksi pembayaran ${sessionTitle} sebesar ${amountText} gagal atau kedaluwarsa. Silakan coba lagi.`,
+      data: {
+        type: isSuccess ? 'PAYMENT_SUCCESS' : 'PAYMENT_FAILED',
+        fineId: typeof after.fineId === 'string' ? after.fineId : '',
+        orderId: event.params.orderId,
+        route: '/payments/history',
+      },
+    });
+  },
+);

@@ -1,5 +1,39 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model (Sprint 4 Extensions)
+// ===============================================================
+//
+// Collection: fines
+// Document ID: fine_{sessionId}_{studentId}
+// Fields:
+//   - id: string (required, immutable, equals document ID)
+//   - sessionId: string (required, immutable, 1..160 chars, no '/')
+//   - sessionTitle: string (required, immutable, 1..200 chars)
+//   - studentId: string (required, immutable, 1..160 chars, no '/')
+//   - studentName: string (required, immutable, 1..120 chars)
+//   - studentIdentifier: string (required, immutable, 1..60 chars)
+//   - attendanceId: string (required, immutable, equals {sessionId}_{studentId})
+//   - amount: number (required, immutable, > 0 and <= 10000000)
+//   - minutesLate: number (required, immutable, >= 1 and <= 10080)
+//   - status: string (required, enum: unpaid|pending|paid|waived|failed; create must be 'unpaid'; client update only to 'waived')
+//   - issuedAt: timestamp (required, immutable, == request.time on create)
+//   - paidAt: timestamp|null (required, immutable by clients, null on create)
+//   - transactionId: string|null (required, immutable by clients, null on create)
+//   - isWaived: bool (required, false on create, true on waive update)
+//   - waiveReason: string|null (required, null on create, 3..500 chars on waive update)
+//   - updatedAt: timestamp (optional, set == request.time on waive update)
+//
+// Collection: paymentTransactions
+// Document ID: {orderId}
+// Fields:
+//   - orderId, fineId, studentId, sessionTitle, grossAmount, paymentType,
+//     transactionStatus (pending|success|failed), snapToken, redirectUrl,
+//     createdAt, updatedAt
+//   - Read-only to student owner and assistant/aslab; written exclusively via Admin SDK.
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -18,6 +52,18 @@ service cloud.firestore {
       return signedIn()
         && exists(userProfilePath(request.auth.uid))
         && get(userProfilePath(request.auth.uid)).data.role == role;
+    }
+
+    function isAssistantOrAslab() {
+      return hasRole('assistant') || hasRole('aslab');
+    }
+
+    function isFineStaff() {
+      return hasRole('assistant') || hasRole('aslab') || hasRole('asprak');
+    }
+
+    function attendancePath(attendanceId) {
+      return /databases/$(database)/documents/attendance/$(attendanceId);
     }
 
     function classPath(classId) {
@@ -688,8 +734,102 @@ service cloud.firestore {
           (hasRole('assistant')
             && ['SESSION_OPENED', 'SCHEDULE_CHANGED', 'LEAVE_APPROVED', 'LEAVE_REJECTED']
               .hasAny([request.resource.data.type]))
+          || (isFineStaff()
+            && ['FINE_ISSUED', 'PAYMENT_SUCCESS', 'PAYMENT_FAILED']
+              .hasAny([request.resource.data.type]))
           || (hasRole('student') && request.resource.data.type == 'LEAVE_SUBMITTED')
         );
+    }
+
+    function validFineSchema(fineId) {
+      return request.resource.data.keys().hasOnly([
+          'id',
+          'sessionId',
+          'sessionTitle',
+          'studentId',
+          'studentName',
+          'studentIdentifier',
+          'attendanceId',
+          'amount',
+          'minutesLate',
+          'status',
+          'issuedAt',
+          'paidAt',
+          'transactionId',
+          'isWaived',
+          'waiveReason',
+          'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'id',
+          'sessionId',
+          'sessionTitle',
+          'studentId',
+          'studentName',
+          'studentIdentifier',
+          'attendanceId',
+          'amount',
+          'minutesLate',
+          'status',
+          'issuedAt',
+          'paidAt',
+          'transactionId',
+          'isWaived',
+          'waiveReason'
+        ])
+        && validText(request.resource.data.sessionId, 1, 160)
+        && request.resource.data.sessionId.matches('^[^/]+$')
+        && validText(request.resource.data.studentId, 1, 160)
+        && request.resource.data.studentId.matches('^[^/]+$')
+        && fineId == 'fine_' + request.resource.data.sessionId + '_' + request.resource.data.studentId
+        && request.resource.data.id == fineId
+        && request.resource.data.attendanceId == request.resource.data.sessionId + '_' + request.resource.data.studentId
+        && validText(request.resource.data.sessionTitle, 1, 200)
+        && validText(request.resource.data.studentName, 1, 120)
+        && validText(request.resource.data.studentIdentifier, 1, 60)
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.amount <= 10000000
+        && request.resource.data.minutesLate is number
+        && request.resource.data.minutesLate >= 1
+        && request.resource.data.minutesLate <= 10080
+        && ['unpaid', 'pending', 'paid', 'waived', 'failed'].hasAny([request.resource.data.status])
+        && request.resource.data.issuedAt is timestamp
+        && (request.resource.data.paidAt == null || request.resource.data.paidAt is timestamp)
+        && (request.resource.data.transactionId == null || validText(request.resource.data.transactionId, 1, 200))
+        && request.resource.data.isWaived is bool
+        && (request.resource.data.waiveReason == null || validText(request.resource.data.waiveReason, 3, 500))
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+    }
+
+    function validFineCreate(fineId) {
+      return validFineSchema(fineId)
+        && !('updatedAt' in request.resource.data)
+        && request.resource.data.status == 'unpaid'
+        && request.resource.data.isWaived == false
+        && request.resource.data.paidAt == null
+        && request.resource.data.transactionId == null
+        && request.resource.data.waiveReason == null
+        && request.resource.data.issuedAt == request.time
+        && exists(attendancePath(request.resource.data.attendanceId))
+        && get(attendancePath(request.resource.data.attendanceId)).data.studentId == request.resource.data.studentId
+        && get(attendancePath(request.resource.data.attendanceId)).data.sessionId == request.resource.data.sessionId;
+    }
+
+    function validFineWaive(fineId) {
+      return validFineSchema(fineId)
+        && resource.data.status != 'paid'
+        && resource.data.status != 'waived'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'isWaived',
+          'waiveReason',
+          'updatedAt'
+        ])
+        && request.resource.data.status == 'waived'
+        && request.resource.data.isWaived == true
+        && validText(request.resource.data.waiveReason, 3, 500)
+        && request.resource.data.updatedAt == request.time;
     }
 
     match /users/{userId} {
@@ -882,6 +1022,24 @@ service cloud.firestore {
       allow get, list: if signedIn() && resource.data.recipientUid == request.auth.uid;
       allow create: if signedIn() && validNotificationCreate();
       allow update, delete: if false;
+    }
+
+    match /fines/{fineId} {
+      allow get, list: if signedIn()
+        && (request.auth.uid == resource.data.studentId || isFineStaff());
+      allow create: if validFineCreate(fineId)
+        && (
+          isAssistantOrAslab()
+          || (hasRole('student') && request.resource.data.studentId == request.auth.uid)
+        );
+      allow update: if isFineStaff() && validFineWaive(fineId);
+      allow delete: if false;
+    }
+
+    match /paymentTransactions/{orderId} {
+      allow get, list: if signedIn()
+        && (request.auth.uid == resource.data.studentId || isAssistantOrAslab());
+      allow create, update, delete: if false;
     }
 
     match /{document=**} {
