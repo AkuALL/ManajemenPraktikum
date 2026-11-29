@@ -21,7 +21,7 @@ import {
 } from './port';
 
 function isUserRole(value: unknown): value is UserRole {
-  return value === 'student' || value === 'assistant';
+  return value === 'student' || value === 'assistant' || value === 'aslab';
 }
 
 function parseProfile(uid: string, data: Record<string, unknown> | undefined): AuthUser | null {

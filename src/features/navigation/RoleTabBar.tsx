@@ -57,20 +57,26 @@ export function RoleTabBar() {
           { key: 'rekap', label: 'Rekap', route: APP_ROUTES.ASSISTANT_REKAP },
           { key: 'izin', label: 'Izin', route: APP_ROUTES.ASSISTANT_LEAVE_REVIEW },
         ]
-      : [
-          { key: 'beranda', label: 'Beranda', route: APP_ROUTES.HOME },
-          { key: 'maps', label: 'Maps', route: APP_ROUTES.MAPS },
-          { key: 'scan', label: 'Scan', route: APP_ROUTES.SCAN, isScan: true },
-          { key: 'riwayat', label: 'Riwayat', route: APP_ROUTES.STUDENT_ATTENDANCE },
-          { key: 'profil', label: 'Profil', route: APP_ROUTES.PROFIL },
-        ];
+      : role === 'aslab'
+        ? [
+            { key: 'lab', label: 'Master Lab', route: APP_ROUTES.MASTER_LAB },
+            { key: 'maps', label: 'Maps', route: APP_ROUTES.MAPS },
+            { key: 'profil', label: 'Profil', route: APP_ROUTES.PROFIL },
+          ]
+        : [
+            { key: 'beranda', label: 'Beranda', route: APP_ROUTES.HOME },
+            { key: 'maps', label: 'Maps', route: APP_ROUTES.MAPS },
+            { key: 'scan', label: 'Scan', route: APP_ROUTES.SCAN, isScan: true },
+            { key: 'riwayat', label: 'Riwayat', route: APP_ROUTES.STUDENT_ATTENDANCE },
+            { key: 'profil', label: 'Profil', route: APP_ROUTES.PROFIL },
+          ];
 
   const isTabSelected = (tab: DockTab): boolean => {
     if (tab.key === 'beranda') {
       return pathname === '/' || pathname.startsWith('/schedule');
     }
     if (tab.key === 'kelas') {
-      return pathname === APP_ROUTES.CLASSES || pathname === APP_ROUTES.MASTER_LAB;
+      return pathname === APP_ROUTES.CLASSES;
     }
     return pathname === tab.route;
   };
@@ -88,6 +94,7 @@ export function RoleTabBar() {
       case 'profil':
         return <User size={size} color={color} strokeWidth={strokeWidth} />;
       case 'kelas':
+      case 'lab':
         return <Layers size={size} color={color} strokeWidth={strokeWidth} />;
       case 'rekap':
         return <List size={size} color={color} strokeWidth={strokeWidth} />;

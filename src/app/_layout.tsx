@@ -109,6 +109,7 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
   }
 
   const isAssistant = isAuthenticated && user.role === 'assistant';
+  const isAslab = isAuthenticated && user.role === 'aslab';
   const isStudent = isAuthenticated && user.role === 'student';
 
   return (
@@ -131,9 +132,11 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
             <Stack.Screen name="classes" />
             <Stack.Screen name="rekap" />
             <Stack.Screen name={'review-izin' as never} />
-            <Stack.Screen name={'master-lab' as never} />
-            <Stack.Screen name={'dashboard' as never} />
             <Stack.Screen name="assistant-actions-demo" />
+          </Stack.Protected>
+          <Stack.Protected guard={isAslab} redirectTo={isAuthenticated ? '/' : '/login'}>
+            <Stack.Screen name="aslab/master-lab" />
+            <Stack.Screen name="master-lab" />
           </Stack.Protected>
           <Stack.Protected guard={isStudent} redirectTo={isAuthenticated ? '/' : '/login'}>
             <Stack.Screen name="kehadiran" />
@@ -144,7 +147,9 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
         </Stack>
       </View>
       {isAuthenticated ? <RoleTabBar /> : null}
-      {isAuthenticated ? <ForegroundNotificationHost key={`${user.uid}:${user.role}`} role={user.role} /> : null}
+      {isAuthenticated && user.role !== 'aslab'
+        ? <ForegroundNotificationHost key={`${user.uid}:${user.role}`} role={user.role} />
+        : null}
     </SafeAreaView>
   );
 }

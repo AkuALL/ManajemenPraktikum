@@ -935,25 +935,53 @@ service cloud.firestore {
     }
 
     match /labs/{labId} {
+      function labConfigFields() {
+        return [
+          'id', 'name', 'building', 'floor', 'capacity', 'roomCode',
+          'courseId', 'courseName', 'latitude', 'longitude', 'radiusMeters',
+          'defaultGracePeriodMinutes', 'defaultFineAmount', 'managedBy', 'updatedAt'
+        ];
+      }
+
+      function validLabConfig(data) {
+        return data.keys().hasAll(labConfigFields())
+          && data.id == labId
+          && validText(data.name, 2, 120)
+          && validText(data.building, 2, 160)
+          && (data.floor == null || data.floor is int && data.floor >= 0)
+          && data.capacity is int && data.capacity > 0
+          && validText(data.roomCode, 1, 160)
+          && validText(data.courseId, 1, 160)
+          && validText(data.courseName, 1, 160)
+          && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+          && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
+          && data.radiusMeters is number && data.radiusMeters >= 10 && data.radiusMeters <= 500
+          && data.defaultGracePeriodMinutes is int && data.defaultGracePeriodMinutes >= 0
+          && data.defaultFineAmount is int && data.defaultFineAmount >= 0
+          && validText(data.managedBy, 1, 128)
+          && data.updatedAt == request.time;
+      }
+
       allow get, list: if signedIn();
-      allow create, update: if hasRole('assistant')
-        && request.resource.data.keys().hasAll([
-          'id', 'name', 'building', 'latitude', 'longitude', 'radiusMeters', 'isActive'
-        ])
-        && request.resource.data.id == labId
-        && validText(request.resource.data.name, 2, 120)
-        && validText(request.resource.data.building, 2, 160)
-        && request.resource.data.latitude is number
-        && request.resource.data.latitude >= -90
-        && request.resource.data.latitude <= 90
-        && request.resource.data.longitude is number
-        && request.resource.data.longitude >= -180
-        && request.resource.data.longitude <= 180
-        && request.resource.data.radiusMeters is number
-        && request.resource.data.radiusMeters >= 10
-        && request.resource.data.radiusMeters <= 500
-        && request.resource.data.isActive is bool;
-      allow delete: if hasRole('assistant');
+      allow create: if hasRole('aslab')
+        && request.resource.data.keys().hasOnly(
+          labConfigFields().concat(['isActive', 'createdBy', 'createdAt'])
+        )
+        && validLabConfig(request.resource.data)
+        && request.resource.data.managedBy == request.auth.uid
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.isActive == true;
+      allow update: if hasRole('aslab')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(labConfigFields())
+        && validLabConfig(request.resource.data)
+        && request.resource.data.managedBy == resource.data.get('managedBy', request.auth.uid);
+      // Status can be changed on legacy labs before their Sprint 4 fields are filled.
+      allow update: if hasRole('aslab')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive', 'updatedAt'])
+        && request.resource.data.isActive is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
     }
 
     match /attendance/{attendanceId} {

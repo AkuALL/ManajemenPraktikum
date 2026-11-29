@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   collection,
-  deleteDoc,
   doc,
-  getDoc,
   onSnapshot,
   serverTimestamp,
   setDoc,
@@ -12,7 +10,7 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '@/lib/firebase';
-import { DEFAULT_LAB_RADIUS_METERS, FSM_UNDIP_LABS } from './fsm-undip-labs';
+import { DEFAULT_LAB_RADIUS_METERS } from './fsm-undip-labs';
 
 export type StoredLab = {
   id: string;
@@ -24,6 +22,12 @@ export type StoredLab = {
   longitude: number;
   radiusMeters: number;
   isActive: boolean;
+  courseId?: string;
+  courseName?: string;
+  defaultGracePeriodMinutes?: number;
+  defaultFineAmount?: number;
+  managedBy?: string;
+  roomCode?: string;
   plusCode?: string;
   pointType?: string;
   roomCenterVerified?: boolean;
@@ -43,6 +47,14 @@ function readLab(id: string, value: Record<string, unknown>): StoredLab | null {
     radiusMeters:
       typeof value.radiusMeters === 'number' ? value.radiusMeters : DEFAULT_LAB_RADIUS_METERS,
     isActive: value.isActive !== false,
+    courseId: typeof value.courseId === 'string' ? value.courseId : undefined,
+    courseName: typeof value.courseName === 'string' ? value.courseName : undefined,
+    defaultGracePeriodMinutes:
+      typeof value.defaultGracePeriodMinutes === 'number' ? value.defaultGracePeriodMinutes : undefined,
+    defaultFineAmount:
+      typeof value.defaultFineAmount === 'number' ? value.defaultFineAmount : undefined,
+    managedBy: typeof value.managedBy === 'string' ? value.managedBy : undefined,
+    roomCode: typeof value.roomCode === 'string' ? value.roomCode : undefined,
     plusCode: typeof value.plusCode === 'string' ? value.plusCode : undefined,
     pointType: typeof value.pointType === 'string' ? value.pointType : undefined,
     roomCenterVerified:
@@ -54,6 +66,7 @@ export function useLabs() {
   const [labs, setLabs] = useState<StoredLab[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const unsubscribe: Unsubscribe = onSnapshot(
@@ -73,67 +86,56 @@ export function useLabs() {
       },
     );
     return unsubscribe;
-  }, []);
+  }, [attempt]);
 
-  const saveLab = async (lab: StoredLab, userId: string) => {
-    await setDoc(
-      doc(db, 'labs', lab.id),
-      { ...lab, updatedAt: serverTimestamp(), createdBy: userId },
-      { merge: true },
-    );
-  };
+  function retry() {
+    setLoading(true);
+    setError(null);
+    setAttempt((value) => value + 1);
+  }
 
-  const deleteLab = async (labId: string) => {
-    await deleteDoc(doc(db, 'labs', labId));
-  };
+  return { labs, loading, error, retry };
+}
 
-  const seedFsmLabs = async (userId: string) => {
-    await Promise.all(
-      FSM_UNDIP_LABS.map((lab) =>
-        setDoc(
-          doc(db, 'labs', lab.id),
-          {
-            id: lab.id,
-            name: lab.name,
-            building: lab.building,
-            floor: lab.floor,
-            capacity: 32,
-            latitude: lab.latitude,
-            longitude: lab.longitude,
-            radiusMeters: lab.radiusMeters,
-            isActive: lab.isActive,
-            plusCode: lab.plusCode,
-            pointType: lab.pointType,
-            roomCenterVerified: lab.roomCenterVerified,
-            createdBy: userId,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true },
-        ),
-      ),
-    );
-  };
+export type LabInput = {
+  name: string;
+  building: string;
+  floor: number | null;
+  capacity: number;
+  roomCode: string;
+  courseId: string;
+  courseName: string;
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+  defaultGracePeriodMinutes: number;
+  defaultFineAmount: number;
+};
 
-  /** Memigrasikan radius data referensi lama (10 m / 65 m) ke kebijakan 50 m tanpa menyentuh lab kustom. */
-  const syncDefaultLabRadius = async () => {
-    const legacyDefaultRadii = new Set([10, 65]);
-    const seededLabIds = Array.from(
-      new Set(['lab-informatika-a', ...FSM_UNDIP_LABS.map((lab) => lab.id)]),
-    );
-    await Promise.all(
-      seededLabIds.map(async (labId) => {
-        const reference = doc(db, 'labs', labId);
-        const snapshot = await getDoc(reference);
-        if (snapshot.exists() && legacyDefaultRadii.has(snapshot.data().radiusMeters)) {
-          await updateDoc(reference, {
-            radiusMeters: DEFAULT_LAB_RADIUS_METERS,
-            updatedAt: serverTimestamp(),
-          });
-        }
-      }),
-    );
-  };
+export async function saveLab(input: LabInput, userId: string, existing?: StoredLab): Promise<string> {
+  if (existing) {
+    await updateDoc(doc(db, 'labs', existing.id), {
+      ...input,
+      id: existing.id,
+      managedBy: existing.managedBy ?? userId,
+      updatedAt: serverTimestamp(),
+    });
+    return existing.id;
+  }
 
-  return { labs, loading, error, saveLab, deleteLab, seedFsmLabs, syncDefaultLabRadius };
+  const reference = doc(collection(db, 'labs'));
+  await setDoc(reference, {
+    ...input,
+    id: reference.id,
+    isActive: true,
+    managedBy: userId,
+    createdBy: userId,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return reference.id;
+}
+
+export async function setLabActive(labId: string, isActive: boolean): Promise<void> {
+  await updateDoc(doc(db, 'labs', labId), { isActive, updatedAt: serverTimestamp() });
 }
