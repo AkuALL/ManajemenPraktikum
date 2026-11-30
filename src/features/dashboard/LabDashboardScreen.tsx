@@ -12,9 +12,10 @@ import {
 } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { SubScreenHeader } from '@/components/ui/app-header';
+import { AppHeader, getFirstName } from '@/components/ui/app-header';
 import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { useAuth } from '@/features/auth';
 import {
   formatSessionDate,
   formatSessionTime,
@@ -73,9 +74,23 @@ function getFineStatusBadge(
 export function LabDashboardScreen() {
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
+  const { user } = useAuth();
   const { period, setPeriod, metrics, loading, error, retry } = useLabDashboard();
 
   const { financialSummary } = metrics;
+
+  if (user?.role !== 'aslab') {
+    return (
+      <View style={[styles.guard, { backgroundColor: colors.background }]}>
+        <Text style={[styles.guardTitle, { color: colors.textPrimary }]}>
+          Halaman tidak tersedia
+        </Text>
+        <Text style={[styles.guardBody, { color: colors.textSecondary }]}>
+          Dashboard Laboratorium hanya tersedia secara eksklusif untuk Asisten Lab (Aslab).
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -83,13 +98,11 @@ export function LabDashboardScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <SubScreenHeader
-          backLabel="Beranda"
-          onBack={() => router.back()}
-          title="Dashboard Laboratorium"
-          subtitle="Pantau keberlangsungan lab, jadwal sesi, dan kas denda secara real-time."
-          rightBadgeLabel={`${metrics.ongoingCount} Berlangsung`}
-          rightBadgeTone={metrics.ongoingCount > 0 ? 'rosy' : 'pacific'}
+        <AppHeader
+          eyebrow="Dashboard Keberlangsungan Lab"
+          title={`Hai, ${getFirstName(user.displayName)}`}
+          monoBadge={user.identifier}
+          statusBadge={`${metrics.ongoingCount} Berlangsung`}
         />
 
         <View style={styles.bodyContainer}>
@@ -561,6 +574,24 @@ function FinanceStat({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  guard: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+    gap: 8,
+  },
+  guardTitle: {
+    fontFamily: FontFamily.displayBold,
+    fontSize: 18,
+    textAlign: 'center',
+  },
+  guardBody: {
+    fontFamily: FontFamily.sansRegular,
+    fontSize: 13.5,
+    textAlign: 'center',
+    lineHeight: 19,
+  },
   scrollContent: { paddingBottom: 112, gap: 14 },
   bodyContainer: {
     width: '100%',

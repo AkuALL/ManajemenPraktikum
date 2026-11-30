@@ -20,7 +20,7 @@ export const ASSISTANT_FIXTURES: IdentityFixtureItem[] = [
     name: 'Siti Rahmawati',
     identifier: 'AS-202402',
     role: 'assistant',
-    description: 'Asisten Lab',
+    description: 'Asisten Praktikum',
   },
 ];
 
@@ -41,7 +41,17 @@ export const STUDENT_FIXTURES: IdentityFixtureItem[] = [
   },
 ];
 
+export const ASLAB_FIXTURES: IdentityFixtureItem[] = [
+  {
+    id: 'ASLAB-001',
+    name: 'Asisten Laboratorium',
+    identifier: 'ASLAB-001',
+    role: 'aslab',
+    description: 'Asisten Lab',
+  },
+];
+
 export function getIdentitiesByRole(role: UserRole): IdentityFixtureItem[] {
-  if (role === 'aslab') return [];
+  if (role === 'aslab') return ASLAB_FIXTURES;
   return role === 'assistant' ? ASSISTANT_FIXTURES : STUDENT_FIXTURES;
 }

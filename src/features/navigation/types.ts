@@ -14,6 +14,7 @@ export interface RouteDefinition {
 
 export const APP_ROUTES = {
   HOME: '/',
+  DASHBOARD: '/dashboard',
   SCHEDULE: '/schedule',
   MAPS: '/maps',
   PRESENSI: '/presensi',

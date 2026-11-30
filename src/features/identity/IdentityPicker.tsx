@@ -22,7 +22,12 @@ export function IdentityPicker({
   const colors = isDark ? Colors.dark : Colors.light;
 
   const identities = getIdentitiesByRole(role);
-  const sectionLabel = role === 'assistant' ? 'IDENTITAS ASISTEN' : 'IDENTITAS PRAKTIKAN';
+  const sectionLabel =
+    role === 'aslab'
+      ? 'IDENTITAS ASISTEN LAB'
+      : role === 'assistant'
+        ? 'IDENTITAS ASISTEN PRAKTIKUM'
+        : 'IDENTITAS PRAKTIKAN';
 
   return (
     <View style={styles.container}>

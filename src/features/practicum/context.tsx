@@ -94,7 +94,7 @@ export function PracticumProvider({ children }: { children: ReactNode }) {
   const adapter = useMemo(() => getPracticumAdapter(), []);
   const isFirebaseActive = useMemo(() => isFirebaseConfigured(), []);
   const currentUserId = activeIdentity?.userId ?? '';
-  const currentUserRole = activeIdentity?.role === 'aslab' ? undefined : activeIdentity?.role;
+  const currentUserRole = activeIdentity?.role;
   const currentStudentNim = activeIdentity?.identifier?.trim() || currentUserId;
   const activeKey =
     activeIdentity && currentUserRole

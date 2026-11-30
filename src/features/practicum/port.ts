@@ -8,6 +8,7 @@ import type {
   StudentCandidate,
   UpdateClassInput,
   UpdateSessionInput,
+  UserRole,
 } from './types';
 
 export type PracticumSnapshotMeta = {
@@ -47,7 +48,7 @@ export interface PracticumPort {
   subscribeSessions(
     classId: string | undefined,
     studentId: string | undefined,
-    role: 'assistant' | 'student',
+    role: UserRole,
     onData: (sessions: PracticumSession[], meta: PracticumSnapshotMeta) => void,
     onError?: (err: Error) => void,
     knownClassIds?: string[]

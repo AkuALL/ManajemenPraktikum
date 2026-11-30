@@ -36,20 +36,36 @@ type QuickProfile = {
 
 const QUICK_PROFILES: readonly QuickProfile[] = [
   {
-    id: 'student-demo',
+    id: 'student-wawan',
     role: 'student',
-    displayName: 'Al Rivaldi',
-    subtitle: '2402030201 · Praktikan',
-    email: 'praktikan1@praktikum.ac.id',
-    identifier: '2402030201',
+    displayName: 'Wawan Sumanto',
+    subtitle: '24060124130056 · Praktikan',
+    email: 'praktikan24.056@praktikum.ac.id',
+    identifier: '24060124130056',
   },
   {
-    id: 'assistant-demo',
+    id: 'assistant-galang',
     role: 'assistant',
     displayName: 'Galang Bintang',
-    subtitle: '2402030101 · Asisten Praktikum',
-    email: 'asisten1@praktikum.ac.id',
-    identifier: '2402030101',
+    subtitle: '24060122140123 · Asisten Praktikum',
+    email: 'asprak.galang@praktikum.ac.id',
+    identifier: '24060122140123',
+  },
+  {
+    id: 'assistant-al',
+    role: 'assistant',
+    displayName: 'Al Rivaldi',
+    subtitle: '24060122120001 · Asisten Praktikum',
+    email: 'asprak.al@praktikum.ac.id',
+    identifier: '24060122120001',
+  },
+  {
+    id: 'aslab-demo',
+    role: 'aslab',
+    displayName: 'Asisten Laboratorium',
+    subtitle: 'ASLAB-001 · Asisten Lab',
+    email: 'aslab1@praktikum.ac.id',
+    identifier: 'ASLAB-001',
   },
 ];
 
@@ -119,9 +135,14 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   }
 
   const isRegister = mode === 'register';
-  const identifierLabel = role === 'assistant' ? 'Kode asisten' : 'NIM';
+  const identifierLabel =
+    role === 'assistant' ? 'Kode asprak' : role === 'aslab' ? 'Kode aslab' : 'NIM';
   const identifierPlaceholder =
-    role === 'assistant' ? 'Contoh: 2402030101' : 'Contoh: 2402030201';
+    role === 'assistant'
+      ? 'Contoh: 24060122120001'
+      : role === 'aslab'
+        ? 'Contoh: ASLAB-001'
+        : 'Contoh: 24060124130056';
 
   const applyQuickProfile = (profile: QuickProfile) => {
     setRole(profile.role);
@@ -217,6 +238,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             [
               { value: 'student', label: 'Praktikan' },
               { value: 'assistant', label: 'Asisten Praktikum' },
+              { value: 'aslab', label: 'Asisten Lab' },
             ] as const
           ).map((option) => {
             const selected = role === option.value;
@@ -285,7 +307,11 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             label="Email kampus"
             onChangeText={setEmail}
             placeholder={
-              role === 'assistant' ? 'asisten1@praktikum.ac.id' : 'praktikan1@praktikum.ac.id'
+              role === 'assistant'
+                ? 'asprak.al@praktikum.ac.id'
+                : role === 'aslab'
+                  ? 'aslab1@praktikum.ac.id'
+                  : 'praktikan24.056@praktikum.ac.id'
             }
             value={email}
           />

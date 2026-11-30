@@ -127,7 +127,7 @@ service cloud.firestore {
         ])
         && request.resource.data.uid == uid
         && request.resource.data.email == request.auth.token.email
-        && ['student', 'assistant'].hasAny([request.resource.data.role])
+        && ['student', 'assistant', 'aslab'].hasAny([request.resource.data.role])
         && validText(request.resource.data.displayName, 2, 100)
         && validText(request.resource.data.identifier, 3, 40)
         && request.resource.data.createdAt == request.time;
@@ -857,14 +857,16 @@ service cloud.firestore {
 
     match /classes/{classId} {
       allow get: if signedIn()
-        && (request.auth.uid in resource.data.assistantIds
+        && (hasRole('aslab')
+          || request.auth.uid in resource.data.assistantIds
           || ('memberUids' in resource.data
             && (currentUserIdentifier() in resource.data.memberUids
               || request.auth.uid in resource.data.memberUids))
           || exists(memberPath(classId, currentUserIdentifier()))
           || exists(memberPath(classId, request.auth.uid)));
       allow list: if signedIn()
-        && (request.auth.uid in resource.data.assistantIds
+        && (hasRole('aslab')
+          || request.auth.uid in resource.data.assistantIds
           || currentUserIdentifier() in resource.data.memberUids
           || request.auth.uid in resource.data.memberUids);
       allow create: if hasRole('assistant') && validClassCreate();
@@ -894,7 +896,8 @@ service cloud.firestore {
     }
 
     match /sessions/{sessionId} {
-      allow get, list: if isClassAssistant(resource.data.classId)
+      allow get, list: if hasRole('aslab')
+        || isClassAssistant(resource.data.classId)
         || (signedIn()
           && (exists(memberPath(resource.data.classId, currentUserIdentifier()))
             || exists(memberPath(resource.data.classId, request.auth.uid))))

@@ -327,5 +327,5 @@ const styles = StyleSheet.create({
   field: { gap: 4 },
   input: { minHeight: 44, borderWidth: 1, paddingHorizontal: 10, borderRadius: 10, fontFamily: FontFamily.sansRegular },
   label: { fontFamily: FontFamily.sansSemiBold, fontSize: 14 },
-  footer: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 9, gap: 6, borderTopWidth: 1 },
+  footer: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: 16, paddingTop: 9, paddingBottom: 92, gap: 6, borderTopWidth: 1 },
 });

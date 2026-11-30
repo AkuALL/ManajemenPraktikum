@@ -3,7 +3,7 @@
  * Sesuai SRS & Jobdesc Sprint 1 (Bagian 2 & 3)
  */
 
-export type UserRole = 'assistant' | 'student' | 'aslab';
+export type UserRole = 'aslab' | 'assistant' | 'student';
 
 export type SessionStatus = 'upcoming' | 'open' | 'closed';
 

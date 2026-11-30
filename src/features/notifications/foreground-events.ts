@@ -1,5 +1,5 @@
 import type { PracticumSession } from '../practicum/types';
-import type { LeaveRequest } from '../../types';
+import type { LeaveRequest, UserRole } from '../../types';
 
 export type ForegroundEvent = { id: string; title: string; body: string; route: string; sessionId?: string };
 
@@ -26,7 +26,8 @@ export function getSessionEvents(previous: PracticumSession[], current: Practicu
   });
 }
 
-export function getLeaveEvents(previous: LeaveRequest[], current: LeaveRequest[], role: 'student' | 'assistant'): ForegroundEvent[] {
+export function getLeaveEvents(previous: LeaveRequest[], current: LeaveRequest[], role: UserRole): ForegroundEvent[] {
+  if (role === 'aslab') return [];
   const old = new Map(previous.map((request) => [request.id, request]));
   return current.flatMap((request) => {
     const prior = old.get(request.id);

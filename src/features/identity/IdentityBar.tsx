@@ -15,8 +15,10 @@ export function IdentityBar({ title = 'Praktikum' }: IdentityBarProps) {
   const colors = isDark ? Colors.dark : Colors.light;
 
   const roleLabel =
-    activeIdentity?.role === 'assistant'
-      ? 'Asisten'
+    activeIdentity?.role === 'aslab'
+      ? 'Asisten Lab'
+      : activeIdentity?.role === 'assistant'
+      ? 'Asisten Praktikum'
       : activeIdentity?.role === 'student'
       ? 'Praktikan'
       : 'Belum dipilih';

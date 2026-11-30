@@ -213,7 +213,7 @@ export default function LeaveReviewScreen() {
     });
   };
 
-  const primaryLab = classes[0]?.lab ?? 'Asisten Lab';
+  const primaryLab = classes[0]?.lab ?? 'Asisten Praktikum';
   const filterLabel =
     FILTER_OPTIONS.find((opt) => opt.value === filterMode)?.label ?? 'Semua';
 

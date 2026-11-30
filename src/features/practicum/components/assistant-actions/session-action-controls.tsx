@@ -102,7 +102,7 @@ export function AssistantSessionActionControls({
                 styles.roleBadgeText,
                 isDark ? styles.textPrimaryDark : styles.textPrimaryLight,
               ]}>
-              Asisten Lab
+              Asisten Praktikum
             </Text>
           </View>
         </View>
