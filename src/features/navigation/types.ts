@@ -21,6 +21,8 @@ export const APP_ROUTES = {
   PROFIL: '/profil',
   CLASSES: '/classes',
   MASTER_LAB: '/aslab/master-lab',
+  BULK_INSERT: '/aslab/bulk-insert',
+  PAYMENT_HISTORY: '/payments/history',
   SESSION_DETAIL: '/detail',
   ASSISTANT_REKAP: '/rekap',
   ASSISTANT_LEAVE_REVIEW: '/review-izin',

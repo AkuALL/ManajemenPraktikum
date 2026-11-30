@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -18,6 +19,7 @@ import { useAuth } from '@/features/auth';
 import { DEFAULT_LAB_RADIUS_METERS, FSM_UNDIP_LABS } from '@/features/labs/fsm-undip-labs';
 import { saveLab, setLabActive, useLabs } from '@/features/labs/firestore-labs';
 import { LabCoordinatePicker } from '@/features/maps/lab-coordinate-picker';
+import { APP_ROUTES } from '@/features/navigation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { confirmAction, showAlert } from '@/lib/cross-platform-alert';
 
@@ -173,6 +175,11 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
         statusBadge="Aslab"
       />
       <View style={styles.body}>
+        <Link href={APP_ROUTES.BULK_INSERT} asChild>
+          <Pressable accessibilityRole="link" style={[styles.button, { backgroundColor: colors.pacificSoft }]}>
+            <Text style={[styles.label, { color: colors.pacificDark }]}>Impor data lab dan anggota</Text>
+          </Pressable>
+        </Link>
         {loading ? (
           <ActivityIndicator accessibilityLabel="Memuat data laboratorium" color={colors.baltic} />
         ) : error ? (

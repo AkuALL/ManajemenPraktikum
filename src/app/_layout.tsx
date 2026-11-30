@@ -136,6 +136,7 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
           </Stack.Protected>
           <Stack.Protected guard={isAslab} redirectTo={isAuthenticated ? '/' : '/login'}>
             <Stack.Screen name="aslab/master-lab" />
+            <Stack.Screen name="aslab/bulk-insert" />
             <Stack.Screen name="master-lab" />
           </Stack.Protected>
           <Stack.Protected guard={isStudent} redirectTo={isAuthenticated ? '/' : '/login'}>
