@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '@/lib/firebase';
+import { syncLateAttendanceFines } from '@/features/fines';
 import { buildAttendanceDocId, type AttendanceEntry, type AuthUser } from '@/types';
 import type { PracticumSession } from '@/features/practicum';
 
@@ -202,6 +203,10 @@ export const firestoreAttendanceAdapter: AttendancePort = {
       });
 
       const created = await findExistingAttendance(session.id, user.uid);
+
+      void syncLateAttendanceFines(user).catch((err) => {
+        console.warn('Gagal evaluasi denda otomatis saat presensi:', err);
+      });
       return {
         ok: true,
         record: created ?? {

@@ -175,7 +175,7 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
         statusBadge="Aslab"
       />
       <View style={styles.body}>
-        <Link href={APP_ROUTES.BULK_INSERT} asChild>
+        <Link href={APP_ROUTES.BULK_INSERT as never} asChild>
           <Pressable accessibilityRole="link" style={[styles.button, { backgroundColor: colors.pacificSoft }]}>
             <Text style={[styles.label, { color: colors.pacificDark }]}>Impor data lab dan anggota</Text>
           </Pressable>

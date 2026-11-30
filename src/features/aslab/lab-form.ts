@@ -1,5 +1,5 @@
-import { DEFAULT_LAB_RADIUS_METERS, FSM_UNDIP_LABS } from '@/features/labs/fsm-undip-labs';
 import type { LabInput, StoredLab } from '@/features/labs/firestore-labs';
+import { DEFAULT_LAB_RADIUS_METERS, FSM_UNDIP_LABS } from '@/features/labs/fsm-undip-labs';
 
 export type LabDraft = Record<keyof LabInput, string>;
 
@@ -16,7 +16,7 @@ export function makeLabDraft(lab?: StoredLab): LabDraft {
     latitude: String(location.latitude),
     longitude: String(location.longitude),
     radiusMeters: String(lab?.radiusMeters ?? DEFAULT_LAB_RADIUS_METERS),
-    defaultGracePeriodMinutes: String(lab?.defaultGracePeriodMinutes ?? 15),
+    defaultGracePeriodMinutes: String(lab?.defaultGracePeriodMinutes ?? 1),
     defaultFineAmount: lab?.defaultFineAmount?.toString() ?? '',
   };
 }
