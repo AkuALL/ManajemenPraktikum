@@ -170,7 +170,7 @@ export default function ClassesScreen() {
     );
   }
 
-  const primaryLab = classes[0]?.lab ?? 'Asisten Lab';
+  const primaryLab = classes[0]?.lab ?? 'Asisten Praktikum';
   const filterLabel =
     FILTER_OPTIONS.find((opt) => opt.value === filterMode)?.label ?? 'Semua';
 
@@ -178,7 +178,7 @@ export default function ClassesScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <AppHeader
-          eyebrow={`Asisten Lab · ${primaryLab}`}
+          eyebrow={`Asisten Praktikum · ${primaryLab}`}
           title={`Hai, ${getFirstName(activeIdentity?.displayName)}`}
           monoBadge={activeIdentity?.identifier ?? 'AST-LAB'}
           statusBadge={`${classes.length} Kelas Aktif`}

@@ -14,54 +14,58 @@ import {
 
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import type { UserRole } from '@/types';
 
 import { useAuth } from './context';
 import {
   AuthPortError,
   validateLoginInput,
   validateRegisterInput,
+  type RegisterInput,
 } from './port';
 
 type AuthMode = 'login' | 'register';
 
 type QuickProfile = {
   id: string;
-  role: UserRole;
+  role: RegisterInput['role'];
   displayName: string;
   subtitle: string;
   email: string;
   identifier: string;
-  password: string;
 };
 
 const QUICK_PROFILES: readonly QuickProfile[] = [
   {
-    id: 'student-demo',
+    id: 'student-wawan',
     role: 'student',
-    displayName: 'Al Rivaldi',
-    subtitle: '2402030201 · Praktikan',
-    email: 'praktikan1@praktikum.ac.id',
-    identifier: '2402030201',
-    password: 'Password123!',
+    displayName: 'Wawan Sumanto',
+    subtitle: '24060124130056 · Praktikan',
+    email: 'praktikan24.056@praktikum.ac.id',
+    identifier: '24060124130056',
   },
   {
-    id: 'assistant-demo',
+    id: 'assistant-galang',
     role: 'assistant',
     displayName: 'Galang Bintang',
-    subtitle: '2402030101 · Asisten Lab',
-    email: 'asisten1@praktikum.ac.id',
-    identifier: '2402030101',
-    password: 'Password123!',
+    subtitle: '24060122140123 · Asisten Praktikum',
+    email: 'asprak.galang@praktikum.ac.id',
+    identifier: '24060122140123',
   },
   {
-    id: 'admin-demo',
-    role: 'admin',
-    displayName: 'Admin Laboratorium',
-    subtitle: 'ADM-001 · Admin Lab',
-    email: 'admin1@praktikum.ac.id',
-    identifier: 'ADM-001',
-    password: 'Password123!',
+    id: 'assistant-al',
+    role: 'assistant',
+    displayName: 'Al Rivaldi',
+    subtitle: '24060122120001 · Asisten Praktikum',
+    email: 'asprak.al@praktikum.ac.id',
+    identifier: '24060122120001',
+  },
+  {
+    id: 'aslab-demo',
+    role: 'aslab',
+    displayName: 'Asisten Laboratorium',
+    subtitle: 'ASLAB-001 · Asisten Lab',
+    email: 'aslab1@praktikum.ac.id',
+    identifier: 'ASLAB-001',
   },
 ];
 
@@ -72,7 +76,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [identifier, setIdentifier] = useState('');
-  const [role, setRole] = useState<UserRole>('student');
+  const [role, setRole] = useState<RegisterInput['role']>('student');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -132,19 +136,19 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 
   const isRegister = mode === 'register';
   const identifierLabel =
-    role === 'assistant' ? 'Kode asisten' : role === 'admin' ? 'Kode admin' : 'NIM';
+    role === 'assistant' ? 'Kode asprak' : role === 'aslab' ? 'Kode aslab' : 'NIM';
   const identifierPlaceholder =
     role === 'assistant'
-      ? 'Contoh: 2402030101'
-      : role === 'admin'
-        ? 'Contoh: ADM-001'
-        : 'Contoh: 2402030201';
+      ? 'Contoh: 24060122120001'
+      : role === 'aslab'
+        ? 'Contoh: ASLAB-001'
+        : 'Contoh: 24060124130056';
 
   const applyQuickProfile = (profile: QuickProfile) => {
     setRole(profile.role);
     setEmail(profile.email);
     setIdentifier(profile.identifier);
-    setPassword(profile.password);
+    setPassword('');
     setFormError(null);
   };
 
@@ -233,8 +237,8 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
           {(
             [
               { value: 'student', label: 'Praktikan' },
-              { value: 'assistant', label: 'Asisten Lab' },
-              { value: 'admin', label: 'Admin' },
+              { value: 'assistant', label: 'Asisten Praktikum' },
+              { value: 'aslab', label: 'Asisten Lab' },
             ] as const
           ).map((option) => {
             const selected = role === option.value;
@@ -304,10 +308,10 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             onChangeText={setEmail}
             placeholder={
               role === 'assistant'
-                ? 'asisten1@praktikum.ac.id'
-                : role === 'admin'
-                  ? 'admin1@praktikum.ac.id'
-                  : 'praktikan1@praktikum.ac.id'
+                ? 'asprak.al@praktikum.ac.id'
+                : role === 'aslab'
+                  ? 'aslab1@praktikum.ac.id'
+                  : 'praktikan24.056@praktikum.ac.id'
             }
             value={email}
           />

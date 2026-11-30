@@ -7,7 +7,7 @@ import { BerandaScreen } from '@/features/schedule/BerandaScreen';
 export default function HomeScreen() {
   const { user } = useAuth();
 
-  if (user?.role === 'admin') {
+  if (user?.role === 'aslab') {
     return <Redirect href={APP_ROUTES.DASHBOARD as never} />;
   }
 

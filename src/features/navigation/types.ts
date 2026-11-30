@@ -14,14 +14,15 @@ export interface RouteDefinition {
 
 export const APP_ROUTES = {
   HOME: '/',
+  DASHBOARD: '/dashboard',
   SCHEDULE: '/schedule',
   MAPS: '/maps',
   PRESENSI: '/presensi',
   SCAN: '/scan',
   PROFIL: '/profil',
   CLASSES: '/classes',
-  MASTER_LAB: '/master-lab',
-  DASHBOARD: '/dashboard',
+  MASTER_LAB: '/aslab/master-lab',
+  BULK_INSERT: '/aslab/bulk-insert',
   PAYMENT_HISTORY: '/payments/history',
   SESSION_DETAIL: '/detail',
   ASSISTANT_REKAP: '/rekap',

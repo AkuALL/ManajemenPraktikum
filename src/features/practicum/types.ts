@@ -4,7 +4,7 @@
  * Sesuai SRS_Manajemen_Praktikum_Sprint_2 & firestore.rules
  */
 
-export type UserRole = 'admin' | 'assistant' | 'student';
+export type UserRole = 'aslab' | 'assistant' | 'student';
 
 export type SessionStatus = 'scheduled' | 'open' | 'closed';
 

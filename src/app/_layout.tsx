@@ -108,8 +108,8 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
     );
   }
 
-  const isAdmin = isAuthenticated && user.role === 'admin';
   const isAssistant = isAuthenticated && user.role === 'assistant';
+  const isAslab = isAuthenticated && user.role === 'aslab';
   const isStudent = isAuthenticated && user.role === 'student';
 
   return (
@@ -128,10 +128,7 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
             <Stack.Screen name={'profil' as never} />
             <Stack.Screen name={'payments/history' as never} />
           </Stack.Protected>
-          <Stack.Protected guard={isAdmin} redirectTo={isAuthenticated ? '/' : '/login'}>
-            <Stack.Screen name={'dashboard' as never} />
-          </Stack.Protected>
-          <Stack.Protected guard={isAdmin || isAssistant} redirectTo={isAuthenticated ? '/' : '/login'}>
+          <Stack.Protected guard={isAslab || isAssistant} redirectTo={isAuthenticated ? '/' : '/login'}>
             <Stack.Screen name={'master-lab' as never} />
           </Stack.Protected>
           <Stack.Protected guard={isAssistant} redirectTo={isAuthenticated ? '/' : '/login'}>
@@ -139,6 +136,11 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
             <Stack.Screen name="rekap" />
             <Stack.Screen name={'review-izin' as never} />
             <Stack.Screen name="assistant-actions-demo" />
+          </Stack.Protected>
+          <Stack.Protected guard={isAslab} redirectTo={isAuthenticated ? '/' : '/login'}>
+            <Stack.Screen name={'dashboard' as never} />
+            <Stack.Screen name="aslab/master-lab" />
+            <Stack.Screen name="aslab/bulk-insert" />
           </Stack.Protected>
           <Stack.Protected guard={isStudent} redirectTo={isAuthenticated ? '/' : '/login'}>
             <Stack.Screen name="kehadiran" />
@@ -149,7 +151,9 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
         </Stack>
       </View>
       {isAuthenticated ? <RoleTabBar /> : null}
-      {isAuthenticated ? <ForegroundNotificationHost key={`${user.uid}:${user.role}`} role={user.role} /> : null}
+      {isAuthenticated && user.role !== 'aslab'
+        ? <ForegroundNotificationHost key={`${user.uid}:${user.role}`} role={user.role} />
+        : null}
     </SafeAreaView>
   );
 }

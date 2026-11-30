@@ -21,7 +21,7 @@ export function RolePicker({ selectedRole, onSelectRole }: RolePickerProps) {
         <TouchableOpacity
           activeOpacity={0.7}
           accessibilityRole="button"
-          accessibilityLabel="Pilih peran Asisten"
+          accessibilityLabel="Pilih peran Asisten Praktikum"
           accessibilityState={{ selected: selectedRole === 'assistant' }}
           onPress={() => onSelectRole('assistant')}
           style={[
@@ -46,7 +46,7 @@ export function RolePicker({ selectedRole, onSelectRole }: RolePickerProps) {
               },
             ]}
           >
-            Asisten
+            Asisten Praktikum
           </Text>
         </TouchableOpacity>
 

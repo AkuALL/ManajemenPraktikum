@@ -32,7 +32,10 @@ function readEnv(name) {
   return value;
 }
 
-const SEED_PASSWORD = 'Password123!';
+const IS_DRY_RUN = process.argv.includes('--dry-run');
+const SEED_PASSWORD = IS_DRY_RUN
+  ? (process.env.SEED_PASSWORD?.trim() || 'DRY_RUN_PLACEHOLDER')
+  : readEnv('SEED_PASSWORD');
 
 /**
  * Format NIM tetap 14 karakter (Char(14)):
@@ -260,18 +263,18 @@ const SEED_STUDENTS = [
   ...buildStudentsForAngkatan(25, STUDENT_PROFILES_25),
 ];
 
-const SEED_ADMIN = [
+const SEED_ASLAB = [
   {
-    key: 'admin1',
-    email: 'admin1@praktikum.ac.id',
+    key: 'aslab1',
+    email: 'aslab1@praktikum.ac.id',
     password: SEED_PASSWORD,
-    displayName: 'Admin Laboratorium',
-    role: 'admin',
-    identifier: 'ADM-001',
+    displayName: 'Asisten Laboratorium',
+    role: 'aslab',
+    identifier: 'ASLAB-001',
   },
 ];
 
-const SEED_ACCOUNTS = [...SEED_ADMIN, ...SEED_ASPRAK, ...SEED_STUDENTS];
+const SEED_ACCOUNTS = [...SEED_ASLAB, ...SEED_ASPRAK, ...SEED_STUDENTS];
 
 const SEED_LABS = [
   {
@@ -393,20 +396,31 @@ const SEED_PRACTICUM_COURSES = [
 ];
 
 function assertSeedDatasetIntegrity() {
-  const nimSet = new Set();
+  const identifierSet = new Set();
   const absenPerAngkatan = new Map();
 
   for (const acc of SEED_ACCOUNTS) {
+    if (acc.role === 'aslab') {
+      if (typeof acc.identifier !== 'string' || acc.identifier.trim().length < 3) {
+        throw new Error(`Kode aslab invalid untuk ${acc.displayName}: ${acc.identifier}`);
+      }
+      if (identifierSet.has(acc.identifier)) {
+        throw new Error(`Identifier duplikat ditemukan di seeder: ${acc.identifier}`);
+      }
+      identifierSet.add(acc.identifier);
+      continue;
+    }
+
     if (typeof acc.identifier !== 'string' || acc.identifier.length !== 14) {
       throw new Error(`NIM invalid untuk ${acc.displayName}: ${acc.identifier}`);
     }
     if (!acc.identifier.startsWith('240601')) {
       throw new Error(`Prefix NIM harus 240601 untuk ${acc.displayName}: ${acc.identifier}`);
     }
-    if (nimSet.has(acc.identifier)) {
+    if (identifierSet.has(acc.identifier)) {
       throw new Error(`NIM duplikat ditemukan di seeder: ${acc.identifier}`);
     }
-    nimSet.add(acc.identifier);
+    identifierSet.add(acc.identifier);
 
     const range = JALUR_RANGES[acc.jalurMasuk];
     if (!range || acc.nomorAbsen < range.min || acc.nomorAbsen > range.max) {
@@ -544,6 +558,7 @@ function buildDryRunSummary() {
 
   return {
     totalUsers: SEED_ACCOUNTS.length,
+    totalAslab: SEED_ASLAB.length,
     totalAsprak: SEED_ASPRAK.length,
     totalPraktikan: SEED_STUDENTS.length,
     totalLabs: SEED_LABS.length,
@@ -560,7 +575,7 @@ async function main() {
     const summary = buildDryRunSummary();
     console.log('=== DRY RUN VERIFIKASI SEEDER ===');
     console.log(
-      `Total Akun: ${summary.totalUsers} (${summary.totalAsprak} Asprak, ${summary.totalPraktikan} Praktikan)`,
+      `Total Akun: ${summary.totalUsers} (${summary.totalAslab} Aslab, ${summary.totalAsprak} Asprak, ${summary.totalPraktikan} Praktikan)`,
     );
     console.log(`Total Lab Fisik: ${summary.totalLabs}, Total Kelas Praktikum: ${summary.totalClasses}`);
     console.log('\n=== CONTOH AKUN ASPRAK (CHAR 14) ===');
@@ -603,7 +618,7 @@ async function main() {
 
   try {
     console.log(
-      `1. Membuat / memverifikasi ${SEED_ACCOUNTS.length} akun (${SEED_ADMIN.length} Admin, ${SEED_ASPRAK.length} Asprak, ${SEED_STUDENTS.length} Praktikan)...`,
+      `1. Membuat / memverifikasi ${SEED_ACCOUNTS.length} akun (${SEED_ASLAB.length} Aslab, ${SEED_ASPRAK.length} Asprak, ${SEED_STUDENTS.length} Praktikan)...`,
     );
     const seededAccounts = [];
     for (const account of SEED_ACCOUNTS) {

@@ -79,14 +79,14 @@ export function LabDashboardScreen() {
 
   const { financialSummary } = metrics;
 
-  if (user?.role !== 'admin') {
+  if (user?.role !== 'aslab') {
     return (
       <View style={[styles.guard, { backgroundColor: colors.background }]}>
         <Text style={[styles.guardTitle, { color: colors.textPrimary }]}>
           Halaman tidak tersedia
         </Text>
         <Text style={[styles.guardBody, { color: colors.textSecondary }]}>
-          Dashboard Laboratorium hanya tersedia secara eksklusif untuk Admin.
+          Dashboard Laboratorium hanya tersedia secara eksklusif untuk Asisten Lab (Aslab).
         </Text>
       </View>
     );

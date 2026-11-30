@@ -15,10 +15,10 @@ export function AccountBar() {
   if (!user) return null;
 
   const roleLabel =
-    user.role === 'admin'
-      ? 'Admin Lab'
+    user.role === 'aslab'
+      ? 'Asisten Lab'
       : user.role === 'assistant'
-        ? 'Asisten'
+        ? 'Asisten Praktikum'
         : 'Praktikan';
 
   const handleLogout = async () => {

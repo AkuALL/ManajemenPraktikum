@@ -27,7 +27,7 @@ export function getSessionEvents(previous: PracticumSession[], current: Practicu
 }
 
 export function getLeaveEvents(previous: LeaveRequest[], current: LeaveRequest[], role: UserRole): ForegroundEvent[] {
-  if (role === 'admin') return [];
+  if (role === 'aslab') return [];
   const old = new Map(previous.map((request) => [request.id, request]));
   return current.flatMap((request) => {
     const prior = old.get(request.id);

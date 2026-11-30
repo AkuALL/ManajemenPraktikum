@@ -9,9 +9,9 @@ import {
   Layers,
   List,
   MapPin,
-  Receipt,
   ScanLine,
   SlidersHorizontal,
+  Upload,
   User,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -52,12 +52,12 @@ export function RoleTabBar() {
   const role = activeIdentity.role;
 
   const tabs: DockTab[] =
-    role === 'admin'
+    role === 'aslab'
       ? [
           { key: 'dashboard', label: 'Dashboard', route: APP_ROUTES.DASHBOARD },
           { key: 'master-lab', label: 'Master Lab', route: APP_ROUTES.MASTER_LAB },
+          { key: 'bulk-insert', label: 'Bulk Data', route: APP_ROUTES.BULK_INSERT },
           { key: 'maps', label: 'Maps', route: APP_ROUTES.MAPS },
-          { key: 'pembayaran', label: 'Denda', route: APP_ROUTES.PAYMENT_HISTORY },
           { key: 'profil', label: 'Profil', route: APP_ROUTES.PROFIL },
         ]
       : role === 'assistant'
@@ -84,7 +84,7 @@ export function RoleTabBar() {
       return pathname === '/' || pathname.startsWith('/schedule');
     }
     if (tab.key === 'kelas') {
-      return pathname === APP_ROUTES.CLASSES || pathname === APP_ROUTES.MASTER_LAB;
+      return pathname === APP_ROUTES.CLASSES;
     }
     return pathname === tab.route;
   };
@@ -97,8 +97,8 @@ export function RoleTabBar() {
         return <BarChart3 size={size} color={color} strokeWidth={strokeWidth} />;
       case 'master-lab':
         return <SlidersHorizontal size={size} color={color} strokeWidth={strokeWidth} />;
-      case 'pembayaran':
-        return <Receipt size={size} color={color} strokeWidth={strokeWidth} />;
+      case 'bulk-insert':
+        return <Upload size={size} color={color} strokeWidth={strokeWidth} />;
       case 'beranda':
         return <Home size={size} color={color} strokeWidth={strokeWidth} />;
       case 'maps':
@@ -108,6 +108,7 @@ export function RoleTabBar() {
       case 'profil':
         return <User size={size} color={color} strokeWidth={strokeWidth} />;
       case 'kelas':
+      case 'lab':
         return <Layers size={size} color={color} strokeWidth={strokeWidth} />;
       case 'rekap':
         return <List size={size} color={color} strokeWidth={strokeWidth} />;

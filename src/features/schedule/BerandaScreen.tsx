@@ -210,7 +210,7 @@ export function BerandaScreen() {
     });
   }, []);
 
-  const firstClassName = classes[0]?.className ?? (isAssistant ? 'Asisten Lab' : 'Praktikum');
+  const firstClassName = classes[0]?.className ?? (isAssistant ? 'Asisten Praktikum' : 'Praktikum');
 
   const handleOpenCreateSession = () => {
     if (classes.length === 0) {

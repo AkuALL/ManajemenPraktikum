@@ -23,10 +23,10 @@ export function IdentityPicker({
 
   const identities = getIdentitiesByRole(role);
   const sectionLabel =
-    role === 'admin'
-      ? 'IDENTITAS ADMIN'
+    role === 'aslab'
+      ? 'IDENTITAS ASISTEN LAB'
       : role === 'assistant'
-        ? 'IDENTITAS ASISTEN'
+        ? 'IDENTITAS ASISTEN PRAKTIKUM'
         : 'IDENTITAS PRAKTIKAN';
 
   return (

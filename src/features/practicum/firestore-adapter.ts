@@ -195,7 +195,7 @@ export class FirestorePracticumAdapter implements PracticumPort {
             }
           );
         } else {
-          // Admin membaca seluruh kelas aktif untuk Dashboard Monitoring Lab
+          // Aslab membaca seluruh kelas aktif untuk Dashboard Monitoring Lab
           const classesRef = collection(db, 'classes');
           unsubscribe = onSnapshot(
             classesRef,
@@ -497,7 +497,7 @@ export class FirestorePracticumAdapter implements PracticumPort {
   subscribeSessions(
     classId: string | undefined,
     studentId: string | undefined,
-    role: 'admin' | 'assistant' | 'student',
+    role: 'aslab' | 'assistant' | 'student',
     onData: (sessions: PracticumSession[], meta: { fromCache: boolean }) => void,
     onError?: (err: Error) => void,
     knownClassIds?: string[]
@@ -553,7 +553,7 @@ export class FirestorePracticumAdapter implements PracticumPort {
         } else if (knownClassIds !== undefined) {
           // Reuse already-subscribed class IDs to avoid opening a duplicate classes listener.
           unsubscribe = subscribeForClassIds(Array.from(new Set(knownClassIds)).filter(Boolean));
-        } else if ((role === 'student' && studentId) || role === 'assistant' || role === 'admin') {
+        } else if ((role === 'student' && studentId) || role === 'assistant' || role === 'aslab') {
           const classesRef = collection(db, 'classes');
           const qClasses =
             role === 'student'
