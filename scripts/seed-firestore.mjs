@@ -286,13 +286,15 @@ const SEED_LABS = [
     building: 'Gedung E FSM UNDIP',
     floor: 2,
     capacity: 32,
+    roomCode: 'E201',
+    courseId: 'IF205',
+    courseName: 'Sistem Operasi',
     latitude: -7.0482375,
     longitude: 110.440765625,
     radiusMeters: 50,
+    defaultGracePeriodMinutes: 15,
+    defaultFineAmount: 10000,
     isActive: true,
-    plusCode: '6P4GXC2R+P82',
-    pointType: 'building_map_reference',
-    roomCenterVerified: false,
   },
   {
     id: 'lab-informatika-b',
@@ -300,39 +302,47 @@ const SEED_LABS = [
     building: 'Gedung E FSM UNDIP',
     floor: 2,
     capacity: 32,
+    roomCode: 'E202',
+    courseId: 'IF101',
+    courseName: 'Dasar Pemrograman',
     latitude: -7.0482375,
     longitude: 110.440765625,
     radiusMeters: 50,
+    defaultGracePeriodMinutes: 15,
+    defaultFineAmount: 10000,
     isActive: true,
-    plusCode: '6P4GXC2R+P82',
-    pointType: 'building_map_reference',
-    roomCenterVerified: false,
   },
   {
     id: 'lab-informatika-c',
     name: 'Lab Informatika C',
     building: 'Gedung E FSM UNDIP',
     floor: 2,
+    capacity: 32,
+    roomCode: 'E203',
+    courseId: 'IF102',
+    courseName: 'Dasar Pemrograman',
     latitude: -7.0482375,
     longitude: 110.440765625,
     radiusMeters: 50,
+    defaultGracePeriodMinutes: 15,
+    defaultFineAmount: 10000,
     isActive: true,
-    plusCode: '6P4GXC2R+P82',
-    pointType: 'building_map_reference',
-    roomCenterVerified: false,
   },
   {
     id: 'lab-informatika-d',
     name: 'Lab Informatika D',
     building: 'Gedung E FSM UNDIP',
     floor: 2,
+    capacity: 32,
+    roomCode: 'E204',
+    courseId: 'IF201',
+    courseName: 'Struktur Data',
     latitude: -7.0482375,
     longitude: 110.440765625,
     radiusMeters: 50,
+    defaultGracePeriodMinutes: 15,
+    defaultFineAmount: 10000,
     isActive: true,
-    plusCode: '6P4GXC2R+P82',
-    pointType: 'building_map_reference',
-    roomCenterVerified: false,
   },
   {
     id: 'dekanat-fsm',
@@ -340,13 +350,15 @@ const SEED_LABS = [
     building: 'Gedung Dekanat FSM UNDIP',
     floor: null,
     capacity: 32,
+    roomCode: 'DEK-AP',
+    courseId: 'IF203',
+    courseName: 'Basis Data',
     latitude: -7.0490375,
     longitude: 110.441484375,
     radiusMeters: 50,
+    defaultGracePeriodMinutes: 15,
+    defaultFineAmount: 10000,
     isActive: true,
-    plusCode: '6P4GXC2R+9HQ',
-    pointType: 'building_map_reference',
-    roomCenterVerified: false,
   },
 ];
 
@@ -539,15 +551,69 @@ async function ensureAccount(auth, db, account) {
   return { ...account, uid, status };
 }
 
+function nextWeekdayAt(baseDate, daysAhead, hour) {
+  const target = new Date(baseDate);
+  target.setDate(target.getDate() + daysAhead);
+  while (target.getDay() === 0 || target.getDay() === 6) {
+    target.setDate(target.getDate() + 1);
+  }
+  target.setHours(hour, 0, 0, 0);
+  return target;
+}
+
+function buildSessionBlueprints(course, index, approxServerNowMs) {
+  const p3Start = nextWeekdayAt(new Date(approxServerNowMs), index + 1, 8);
+  const p3End = new Date(p3Start.getTime() + 2 * 60 * 60 * 1000);
+  const p4Start = nextWeekdayAt(new Date(approxServerNowMs), index + 8, 10);
+  const p4End = new Date(p4Start.getTime() + 2 * 60 * 60 * 1000);
+
+  return [
+    {
+      title: `Pertemuan 1 - Pengenalan ${course.courseName} (${course.className})`,
+      targetStatus: 'closed',
+      startsAt: new Date(approxServerNowMs - 90 * 1000),
+      endsAt: new Date(approxServerNowMs + 2 * 60 * 60 * 1000),
+      seedAttendanceIndices: [0, 1, 2, 3, 4, 5],
+    },
+    {
+      title: `Pertemuan 2 - Praktik Modul 1 ${course.courseName} (${course.className})`,
+      targetStatus: 'open',
+      startsAt: new Date(approxServerNowMs - 60 * 1000),
+      endsAt: new Date(approxServerNowMs + 2 * 60 * 60 * 1000),
+      // Sisakan index 0 (mis. Wawan Sumanto di Daspro A1) belum presensi agar bisa uji scan QR live.
+      seedAttendanceIndices: [1, 2, 3],
+    },
+    {
+      title: `Pertemuan 3 - Studi Kasus ${course.courseName} (${course.className})`,
+      targetStatus: 'scheduled',
+      startsAt: p3Start,
+      endsAt: p3End,
+      seedAttendanceIndices: [],
+    },
+    {
+      title: `Pertemuan 4 - Responsi ${course.courseName} (${course.className})`,
+      targetStatus: 'scheduled',
+      startsAt: p4Start,
+      endsAt: p4End,
+      seedAttendanceIndices: [],
+    },
+  ];
+}
+
 function buildDryRunSummary() {
   const asprakByKey = new Map(SEED_ASPRAK.map((a) => [a.key, a]));
-  const classesSummary = SEED_PRACTICUM_COURSES.map((cls) => {
+  const classesSummary = SEED_PRACTICUM_COURSES.map((cls, idx) => {
     const [startIdx, endIdx] = cls.studentRange;
     const students = SEED_STUDENTS.slice(startIdx, endIdx);
     const aspraks = cls.asprakKeys.map((k) => {
       const a = asprakByKey.get(k);
       return `${a.displayName} (${a.identifier})`;
     });
+    const blueprints = buildSessionBlueprints(cls, idx, Date.now());
+    const sampleAttendance = blueprints.reduce(
+      (sum, item) => sum + item.seedAttendanceIndices.length,
+      0,
+    );
     return {
       mataKuliah: cls.courseName,
       kelas: cls.className,
@@ -555,9 +621,14 @@ function buildDryRunSummary() {
       angkatanAsprak: asprakByKey.get(cls.asprakKeys[0])?.angkatan,
       angkatanPraktikan: students[0]?.angkatan,
       jumlahPraktikan: students.length,
+      jumlahSesi: blueprints.length,
+      presensiAwal: sampleAttendance,
       asprak: aspraks.join(' & '),
     };
   });
+
+  const totalSessions = classesSummary.reduce((sum, item) => sum + item.jumlahSesi, 0);
+  const totalSampleAttendance = classesSummary.reduce((sum, item) => sum + item.presensiAwal, 0);
 
   return {
     totalUsers: SEED_ACCOUNTS.length,
@@ -566,6 +637,8 @@ function buildDryRunSummary() {
     totalPraktikan: SEED_STUDENTS.length,
     totalLabs: SEED_LABS.length,
     totalClasses: SEED_PRACTICUM_COURSES.length,
+    totalSessions,
+    totalSampleAttendance,
     classesSummary,
   };
 }
@@ -580,7 +653,9 @@ async function main() {
     console.log(
       `Total Akun: ${summary.totalUsers} (${summary.totalAslab} Aslab, ${summary.totalAsprak} Asprak, ${summary.totalPraktikan} Praktikan)`,
     );
-    console.log(`Total Lab Fisik: ${summary.totalLabs}, Total Kelas Praktikum: ${summary.totalClasses}`);
+    console.log(
+      `Total Lab Fisik: ${summary.totalLabs}, Total Kelas: ${summary.totalClasses}, Total Sesi: ${summary.totalSessions}, Presensi Awal: ${summary.totalSampleAttendance}`,
+    );
     console.log('\n=== CONTOH AKUN ASPRAK (CHAR 14) ===');
     console.table(
       SEED_ASPRAK.map(({ displayName, angkatan, identifier, email }) => ({
@@ -635,31 +710,66 @@ async function main() {
       return;
     }
 
+    const aslabs = seededAccounts.filter((acc) => acc.role === 'aslab');
     const assistants = seededAccounts.filter((acc) => acc.role === 'assistant');
     const students = seededAccounts.filter((acc) => acc.role === 'student');
     const assistantByKey = new Map(assistants.map((a) => [a.key, a]));
-    const primaryAssistant = assistants[0];
+    const primaryAslab = aslabs[0];
 
-    await signInWithEmailAndPassword(auth, primaryAssistant.email, primaryAssistant.password);
+    await signInWithEmailAndPassword(auth, primaryAslab.email, primaryAslab.password);
 
     console.log(`2. Membuat / memverifikasi ${SEED_LABS.length} master data laboratorium (koleksi labs)...`);
     const labById = new Map(SEED_LABS.map((lab) => [lab.id, lab]));
     for (const lab of SEED_LABS) {
-      await setDoc(
-        doc(db, 'labs', lab.id),
-        {
-          ...lab,
-          createdBy: primaryAssistant.uid,
+      const labRef = doc(db, 'labs', lab.id);
+      const existingLab = await getDoc(labRef);
+      const labConfigPayload = {
+        id: lab.id,
+        name: lab.name,
+        building: lab.building,
+        floor: lab.floor,
+        capacity: lab.capacity,
+        roomCode: lab.roomCode,
+        courseId: lab.courseId,
+        courseName: lab.courseName,
+        latitude: lab.latitude,
+        longitude: lab.longitude,
+        radiusMeters: lab.radiusMeters,
+        defaultGracePeriodMinutes: lab.defaultGracePeriodMinutes,
+        defaultFineAmount: lab.defaultFineAmount,
+        managedBy: existingLab.exists()
+          ? (existingLab.data().managedBy ?? primaryAslab.uid)
+          : primaryAslab.uid,
+        updatedAt: serverTimestamp(),
+      };
+
+      if (!existingLab.exists()) {
+        await setDoc(labRef, {
+          ...labConfigPayload,
+          isActive: true,
+          createdBy: primaryAslab.uid,
           createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true },
-      );
+        });
+      } else {
+        await updateDoc(labRef, labConfigPayload);
+        if (existingLab.data().isActive !== true) {
+          await updateDoc(labRef, {
+            isActive: true,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
     }
+
+    const firstLabSnap = await getDoc(doc(db, 'labs', SEED_LABS[0].id));
+    const serverNowMs = firstLabSnap.data()?.updatedAt?.toMillis?.() ?? Date.now();
+    const serverClockOffsetMs = serverNowMs - Date.now();
+    const approxServerNow = () => Date.now() + serverClockOffsetMs;
+
     await signOut(auth);
 
     const seededClasses = [];
-    console.log(`3. Membuat / memverifikasi ${SEED_PRACTICUM_COURSES.length} kelas praktikum beserta ~20 praktikan & 2 asprak...`);
+    console.log(`3. Membuat / memverifikasi ${SEED_PRACTICUM_COURSES.length} kelas praktikum beserta praktikan, 4 sesi/kelas, & presensi awal...`);
 
     for (let index = 0; index < SEED_PRACTICUM_COURSES.length; index += 1) {
       const course = SEED_PRACTICUM_COURSES[index];
@@ -750,36 +860,88 @@ async function main() {
       const existingSessions = await getDocs(
         query(collection(db, 'sessions'), where('classId', '==', classId)),
       );
-      const hasActiveSession = existingSessions.docs.some((d) => d.data().status !== 'cancelled');
-      let sessionCreated = false;
-      if (!hasActiveSession) {
-        const start = new Date();
-        start.setDate(start.getDate() + index + 1);
-        while (start.getDay() === 0 || start.getDay() === 6) {
-          start.setDate(start.getDate() + 1);
-        }
-        start.setHours(8, 0, 0, 0);
-        const end = new Date(start);
-        end.setHours(10, 0, 0, 0);
-        const labData = labById.get(course.labId) ?? SEED_LABS[0];
+      const existingByTitle = new Map(
+        existingSessions.docs
+          .filter((d) => d.data().status !== 'cancelled')
+          .map((d) => [d.data().title, d]),
+      );
+      const labData = labById.get(course.labId) ?? SEED_LABS[0];
+      const blueprints = buildSessionBlueprints(course, index, approxServerNow());
 
-        await addDoc(collection(db, 'sessions'), {
+      let createdSessionCount = 0;
+      let existingSessionCount = 0;
+      let seededAttendanceCount = 0;
+
+      for (const blueprint of blueprints) {
+        const existingDoc = existingByTitle.get(blueprint.title);
+        if (existingDoc) {
+          existingSessionCount += 1;
+          continue;
+        }
+
+        const sessionRef = await addDoc(collection(db, 'sessions'), {
           classId,
-          title: `Pertemuan 1 - Pengenalan ${course.courseName} (${course.className})`,
+          title: blueprint.title,
           location: labData.name,
           labId: labData.id,
           locationName: labData.name,
           latitude: labData.latitude,
           longitude: labData.longitude,
           radiusMeters: labData.radiusMeters,
-          startsAt: Timestamp.fromDate(start),
-          endsAt: Timestamp.fromDate(end),
+          startsAt: Timestamp.fromDate(blueprint.startsAt),
+          endsAt: Timestamp.fromDate(blueprint.endsAt),
           status: 'scheduled',
           createdBy: leadAssistant.uid,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-        sessionCreated = true;
+        createdSessionCount += 1;
+
+        if (blueprint.targetStatus === 'open' || blueprint.targetStatus === 'closed') {
+          await updateDoc(sessionRef, {
+            status: 'open',
+            openedBy: leadAssistant.uid,
+            openedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+
+          for (const studentIdx of blueprint.seedAttendanceIndices) {
+            const student = classStudents[studentIdx];
+            if (!student) continue;
+
+            const attendanceId = `${sessionRef.id}_${student.uid}`;
+            const attendanceRef = doc(db, 'attendance', attendanceId);
+            const existingAttendance = await getDoc(attendanceRef);
+            if (!existingAttendance.exists()) {
+              await setDoc(attendanceRef, {
+                sessionId: sessionRef.id,
+                classId,
+                studentId: student.uid,
+                studentName: student.displayName,
+                studentIdentifier: student.identifier,
+                attendedAt: serverTimestamp(),
+                latitude: labData.latitude,
+                longitude: labData.longitude,
+                accuracy: 0,
+                distanceMeters: 0,
+                isWithinRadius: false,
+                attendanceMethod: 'assistant_override',
+                recordedBy: leadAssistant.uid,
+                assistanceReason: 'Data presensi awal seeder untuk verifikasi rekap',
+              });
+              seededAttendanceCount += 1;
+            }
+          }
+
+          if (blueprint.targetStatus === 'closed') {
+            await updateDoc(sessionRef, {
+              status: 'closed',
+              closedBy: leadAssistant.uid,
+              closedAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
+        }
       }
 
       await signOut(auth);
@@ -792,7 +954,8 @@ async function main() {
         asprak: classAssistants.map((a) => `${a.displayName} (${a.identifier})`).join(' & '),
         jumlahPraktikan: classStudents.length,
         state: classState,
-        session: sessionCreated ? 'created' : 'existing',
+        sesi: `${createdSessionCount} baru / ${existingSessionCount} ada`,
+        presensiAwal: seededAttendanceCount,
       });
     }
 
