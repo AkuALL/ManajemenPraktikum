@@ -176,7 +176,10 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
       />
       <View style={styles.body}>
         <Link href={APP_ROUTES.BULK_INSERT as never} asChild>
-          <Pressable accessibilityRole="link" style={[styles.button, { backgroundColor: colors.pacificSoft }]}>
+          <Pressable
+            accessibilityRole="link"
+            style={StyleSheet.flatten([styles.button, { backgroundColor: colors.pacificSoft }])}
+          >
             <Text style={[styles.label, { color: colors.pacificDark }]}>Impor data lab dan anggota</Text>
           </Pressable>
         </Link>
@@ -305,7 +308,7 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: 28 },
+  content: { paddingBottom: 112 },
   body: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 16, gap: 14 },
   card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 14 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
