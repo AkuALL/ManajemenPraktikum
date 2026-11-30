@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
     Animated,
     PanResponder,
@@ -13,11 +13,14 @@ import {
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
 import { Colors, FontFamily } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
+import { subscribeAllFines } from '@/features/fines';
 import { useAssistantLeaveRequests, useLeave } from '@/features/leave';
 import { APP_ROUTES } from '@/features/navigation';
+import { formatRupiah } from '@/features/payments/payment-history-service';
 import { formatSessionTime, usePracticum } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { confirmAction } from '@/lib/cross-platform-alert';
+import type { FineRecord } from '@/types';
 
 type NotificationsBottomSheetProps = {
   visible: boolean;
@@ -93,9 +96,10 @@ function parseIsoMs(value?: string): number {
 function useNotificationItems(enabled: boolean): NotificationItem[] {
   const { user } = useAuth();
   const isAssistant = user?.role === 'assistant';
+  const isAslab = user?.role === 'aslab';
   const { classes, sessions } = usePracticum({
     classes: enabled && isAssistant,
-    sessions: enabled,
+    sessions: enabled && !isAslab,
   });
   const classIds = useMemo(() => classes.map((c) => c.id), [classes]);
   const classById = useMemo(() => new Map(classes.map((c) => [c.id, c])), [classes]);
@@ -105,14 +109,44 @@ function useNotificationItems(enabled: boolean): NotificationItem[] {
     enabled && isAssistant,
   );
   const { requests } = useLeave();
+  const [aslabFines, setAslabFines] = useState<FineRecord[]>([]);
   const { readIds, dismissedIds } = useSyncExternalStore(
     subscribe,
     getSnapshot,
     getSnapshot,
   );
 
+  useEffect(() => {
+    if (!enabled || !isAslab) {
+      return undefined;
+    }
+    return subscribeAllFines(setAslabFines);
+  }, [enabled, isAslab]);
+
   return useMemo<NotificationItem[]>(() => {
     const result: NotificationItem[] = [];
+
+    if (isAslab) {
+      aslabFines
+        .filter((fine) => !fine.isWaived && fine.status !== 'waived')
+        .map((fine) => {
+          const id = `${user?.uid}-aslab-fine-${fine.id}-${fine.status}`;
+          const isPaid = fine.status === 'paid';
+          return {
+            id,
+            title: isPaid
+              ? `Pembayaran denda masuk · ${formatRupiah(fine.amount)}`
+              : `Denda masuk · ${formatRupiah(fine.amount)}`,
+            meta: `${fine.studentName} · ${fine.sessionTitle}`,
+            unread: !readIds.includes(id),
+            targetRoute: APP_ROUTES.PAYMENT_HISTORY,
+            timestampMs: parseIsoMs(isPaid ? (fine.paidAt ?? fine.issuedAt) : fine.issuedAt),
+          };
+        })
+        .sort((a, b) => b.timestampMs - a.timestampMs)
+        .slice(0, 10)
+        .forEach((item) => result.push(item));
+    }
 
     if (isAssistant) {
       assistantRequests
@@ -163,51 +197,55 @@ function useNotificationItems(enabled: boolean): NotificationItem[] {
         .forEach((item) => result.push(item));
     }
 
-    sessions
-      .filter((s) => s.status === 'open')
-      .map((s) => ({
-        session: s,
-        timestampMs: parseIsoMs(s.openedAt ?? s.updatedAt ?? s.startsAt),
-      }))
-      .sort((a, b) => b.timestampMs - a.timestampMs)
-      .slice(0, 2)
-      .forEach(({ session: s, timestampMs }) => {
-        const id = `${user?.uid}-session-${s.id}`;
-        result.push({
-          id,
-          title: `${s.courseName ?? s.title} sedang dibuka`,
-          meta: `${formatSessionTime(s.startsAt)} · ${s.location}`,
-          unread: !readIds.includes(id),
-          timestampMs,
+    if (!isAslab) {
+      sessions
+        .filter((s) => s.status === 'open')
+        .map((s) => ({
+          session: s,
+          timestampMs: parseIsoMs(s.openedAt ?? s.updatedAt ?? s.startsAt),
+        }))
+        .sort((a, b) => b.timestampMs - a.timestampMs)
+        .slice(0, 2)
+        .forEach(({ session: s, timestampMs }) => {
+          const id = `${user?.uid}-session-${s.id}`;
+          result.push({
+            id,
+            title: `${s.courseName ?? s.title} sedang dibuka`,
+            meta: `${formatSessionTime(s.startsAt)} · ${s.location}`,
+            unread: !readIds.includes(id),
+            timestampMs,
+          });
         });
-      });
 
-    sessions
-      .filter((s) => s.status === 'scheduled')
-      .map((s) => ({
-        session: s,
-        timestampMs: parseIsoMs(s.updatedAt ?? s.createdAt ?? s.startsAt),
-      }))
-      .sort((a, b) => b.timestampMs - a.timestampMs)
-      .slice(0, 2)
-      .forEach(({ session: s, timestampMs }) => {
-        result.push({
-          id: `${user?.uid}-upcoming-${s.id}`,
-          title: `Sesi baru ? ${s.title}`,
-          meta: `${formatSessionTime(s.startsAt)} · ${s.location}`,
-          unread: user?.role === 'student' && !readIds.includes(`${user.uid}-upcoming-${s.id}`),
-          targetRoute: APP_ROUTES.SCHEDULE,
-          timestampMs,
+      sessions
+        .filter((s) => s.status === 'scheduled')
+        .map((s) => ({
+          session: s,
+          timestampMs: parseIsoMs(s.updatedAt ?? s.createdAt ?? s.startsAt),
+        }))
+        .sort((a, b) => b.timestampMs - a.timestampMs)
+        .slice(0, 2)
+        .forEach(({ session: s, timestampMs }) => {
+          result.push({
+            id: `${user?.uid}-upcoming-${s.id}`,
+            title: `Sesi baru ? ${s.title}`,
+            meta: `${formatSessionTime(s.startsAt)} · ${s.location}`,
+            unread: user?.role === 'student' && !readIds.includes(`${user.uid}-upcoming-${s.id}`),
+            targetRoute: APP_ROUTES.SCHEDULE,
+            timestampMs,
+          });
         });
-      });
+    }
 
     return result
       .filter((item) => !dismissedIds.includes(item.id))
       .sort((a, b) => b.timestampMs - a.timestampMs);
   }, [
+    aslabFines,
     assistantRequests,
     classById,
     dismissedIds,
+    isAslab,
     isAssistant,
     readIds,
     requests,

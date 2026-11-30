@@ -54,6 +54,20 @@ export function resolveNotificationTargetRoute(
   const sessionId = readString(data.sessionId);
   const rawRoute = readString(data.route);
 
+  if (role === 'aslab') {
+    if (
+      type === 'FINE_ISSUED' ||
+      type === 'PAYMENT_SUCCESS' ||
+      type === 'PAYMENT_FAILED'
+    ) {
+      return { pathname: '/payments/history' };
+    }
+    if (rawRoute === '/payments/history' || rawRoute === '/dashboard') {
+      return { pathname: rawRoute };
+    }
+    return null;
+  }
+
   if (type === 'SESSION_OPENED') {
     if (role === 'assistant') {
       return sessionId

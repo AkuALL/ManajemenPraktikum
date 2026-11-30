@@ -150,7 +150,7 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
         </Stack>
       </View>
       {isAuthenticated ? <RoleTabBar /> : null}
-      {isAuthenticated && user.role !== 'aslab'
+      {isAuthenticated
         ? <ForegroundNotificationHost key={`${user.uid}:${user.role}`} role={user.role} />
         : null}
     </SafeAreaView>

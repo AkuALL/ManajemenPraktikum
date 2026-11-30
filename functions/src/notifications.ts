@@ -36,6 +36,11 @@ async function assistantsForClass(classId: string): Promise<string[]> {
   return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string' && id.length > 0) : [];
 }
 
+async function aslabUids(): Promise<string[]> {
+  const snap = await db.collection('users').where('role', '==', 'aslab').get();
+  return snap.docs.map((doc) => doc.id);
+}
+
 async function sendWebPush(eventId: string, uids: string[], message: PushMessage): Promise<void> {
   const snapshots = await Promise.all(uids.map((uid) => db.collection('users').doc(uid).collection('webPushTokens').get()));
   const registrations = snapshots.flatMap((snapshot) => snapshot.docs);
@@ -182,7 +187,9 @@ export const notifyFineCreated = onDocumentCreated({ document: 'fines/{fineId}',
   }
 
   const sessionTitle = typeof fine.sessionTitle === 'string' ? fine.sessionTitle : 'Sesi Praktikum';
+  const studentName = typeof fine.studentName === 'string' && fine.studentName.trim().length > 0 ? fine.studentName.trim() : 'Praktikan';
   const minutesLate = typeof fine.minutesLate === 'number' && Number.isFinite(fine.minutesLate) ? fine.minutesLate : 1;
+  const sessionId = typeof fine.sessionId === 'string' ? fine.sessionId : '';
 
   await sendEventPush(event.id, [fine.studentId], {
     title: 'Tagihan Denda Keterlambatan',
@@ -190,10 +197,24 @@ export const notifyFineCreated = onDocumentCreated({ document: 'fines/{fineId}',
     data: {
       type: 'FINE_ISSUED',
       fineId: event.params.fineId,
-      sessionId: typeof fine.sessionId === 'string' ? fine.sessionId : '',
+      sessionId,
       route: '/payments/history',
     },
   });
+
+  const aslabIds = await aslabUids();
+  if (aslabIds.length > 0) {
+    await sendEventPush(`${event.id}:aslab`, aslabIds, {
+      title: 'Denda Masuk',
+      body: `${studentName} terlambat ${minutesLate} menit pada ${sessionTitle} (${formatRupiah(fine.amount)}).`,
+      data: {
+        type: 'FINE_ISSUED',
+        fineId: event.params.fineId,
+        sessionId,
+        route: '/payments/history',
+      },
+    });
+  }
 });
 
 export const notifyPaymentTransactionStatus = onDocumentWritten(
@@ -212,6 +233,7 @@ export const notifyPaymentTransactionStatus = onDocumentWritten(
     const isSuccess = nextStatus === 'success';
     const sessionTitle = typeof after.sessionTitle === 'string' ? after.sessionTitle : 'Sesi Praktikum';
     const amountText = formatRupiah(after.grossAmount);
+    const fineId = typeof after.fineId === 'string' ? after.fineId : '';
 
     await sendEventPush(event.id, [after.studentId], {
       title: isSuccess ? 'Pembayaran Denda Berhasil' : 'Pembayaran Denda Gagal',
@@ -220,10 +242,26 @@ export const notifyPaymentTransactionStatus = onDocumentWritten(
         : `Transaksi pembayaran ${sessionTitle} sebesar ${amountText} gagal atau kedaluwarsa. Silakan coba lagi.`,
       data: {
         type: isSuccess ? 'PAYMENT_SUCCESS' : 'PAYMENT_FAILED',
-        fineId: typeof after.fineId === 'string' ? after.fineId : '',
+        fineId,
         orderId: event.params.orderId,
         route: '/payments/history',
       },
     });
+
+    if (isSuccess) {
+      const aslabIds = await aslabUids();
+      if (aslabIds.length > 0) {
+        await sendEventPush(`${event.id}:aslab`, aslabIds, {
+          title: 'Pembayaran Denda Masuk',
+          body: `Pembayaran denda ${sessionTitle} sebesar ${amountText} telah diverifikasi.`,
+          data: {
+            type: 'PAYMENT_SUCCESS',
+            fineId,
+            orderId: event.params.orderId,
+            route: '/payments/history',
+          },
+        });
+      }
+    }
   },
 );

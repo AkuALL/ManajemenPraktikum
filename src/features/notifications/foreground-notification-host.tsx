@@ -5,14 +5,16 @@ import { Bell, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { subscribeAllFines } from '@/features/fines';
 import { useAssistantLeaveRequests, useLeave } from '@/features/leave';
 import { usePracticum } from '@/features/practicum';
 import type { PracticumSession } from '@/features/practicum/types';
-import type { LeaveRequest, UserRole } from '@/types';
+import type { FineRecord, LeaveRequest, UserRole } from '@/types';
 
 import {
   dismissForegroundEvent,
   FOREGROUND_NOTIFICATION_DURATION_MS,
+  getAslabFineEvents,
   getLeaveEvents,
   getSessionEvents,
   type ForegroundEvent,
@@ -21,13 +23,17 @@ import {
 export function ForegroundNotificationHost({ role }: { role: UserRole }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { classes, sessions, loadingClasses, loadingSessions, classesError, sessionsError } = usePracticum();
+  const { classes, sessions, loadingClasses, loadingSessions, classesError, sessionsError } = usePracticum({
+    classes: role !== 'aslab',
+    sessions: role === 'student',
+  });
   const { requests, loading: loadingLeaves, error: leaveError } = useLeave();
   const classIds = useMemo(() => classes.map((item) => item.id), [classes]);
   const classKey = [...classIds].sort().join(',');
   const assistantLeaves = useAssistantLeaveRequests(classIds, undefined, role === 'assistant');
   const previousSessions = useRef<{ key: string; items: PracticumSession[] } | null>(null);
   const previousLeaves = useRef<{ key: string; items: LeaveRequest[] } | null>(null);
+  const previousFines = useRef<FineRecord[] | null>(null);
   const [queue, setQueue] = useState<ForegroundEvent[]>([]);
 
   useEffect(() => {
@@ -41,6 +47,7 @@ export function ForegroundNotificationHost({ role }: { role: UserRole }) {
   }, [classKey, loadingSessions, role, sessions, sessionsError]);
 
   useEffect(() => {
+    if (role === 'aslab') return;
     const ready = role === 'assistant'
       ? !loadingClasses && !classesError && !assistantLeaves.loading && !assistantLeaves.error
       : !loadingLeaves && !leaveError;
@@ -54,6 +61,21 @@ export function ForegroundNotificationHost({ role }: { role: UserRole }) {
       if (events.length) setQueue((current) => [...current, ...events]);
     }
   }, [assistantLeaves.error, assistantLeaves.loading, assistantLeaves.requests, classKey, classesError, leaveError, loadingClasses, loadingLeaves, requests, role]);
+
+  useEffect(() => {
+    if (role !== 'aslab') {
+      previousFines.current = null;
+      return undefined;
+    }
+    return subscribeAllFines((next) => {
+      const previous = previousFines.current;
+      previousFines.current = next;
+      if (previous !== null && AppState.currentState === 'active') {
+        const events = getAslabFineEvents(previous, next);
+        if (events.length) setQueue((current) => [...current, ...events]);
+      }
+    });
+  }, [role]);
 
   const event = queue[0];
 

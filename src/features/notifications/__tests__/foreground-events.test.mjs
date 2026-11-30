@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   dismissForegroundEvent,
   FOREGROUND_NOTIFICATION_DURATION_MS,
+  getAslabFineEvents,
   getLeaveEvents,
   getSessionEvents,
 } from '../foreground-events.ts';
@@ -32,4 +33,36 @@ test('notifikasi foreground menutup otomatis dalam 3 detik dan dismiss hanya men
   const second = { id: 'n2', title: 'Dua', body: 'Kedua', route: '/review-izin' };
   assert.deepEqual(dismissForegroundEvent([first, second], first), [second]);
   assert.deepEqual(dismissForegroundEvent([second], first), [second]);
+});
+
+test('aslab hanya menerima event denda masuk dan pelunasan denda', () => {
+  assert.deepEqual(getLeaveEvents([], [leave], 'aslab'), []);
+
+  const unpaidFine = {
+    id: 'fine_s1_u1',
+    sessionId: 's1',
+    sessionTitle: 'Dasar Pemrograman A1',
+    studentId: 'u1',
+    studentName: 'Wawan Sumanto',
+    studentIdentifier: '24060124130056',
+    attendanceId: 's1_u1',
+    amount: 10000,
+    minutesLate: 5,
+    status: 'unpaid',
+    issuedAt: '2026-11-30T01:00:00.000Z',
+    isWaived: false,
+  };
+  const waivedFine = { ...unpaidFine, id: 'fine_s1_u2', status: 'waived', isWaived: true };
+
+  const createdEvents = getAslabFineEvents([], [unpaidFine, waivedFine]);
+  assert.equal(createdEvents.length, 1);
+  assert.equal(createdEvents[0].title, 'Denda Masuk');
+  assert.equal(createdEvents[0].route, '/payments/history');
+
+  assert.deepEqual(getAslabFineEvents([unpaidFine], [unpaidFine]), []);
+
+  const paidEvents = getAslabFineEvents([unpaidFine], [{ ...unpaidFine, status: 'paid' }]);
+  assert.equal(paidEvents.length, 1);
+  assert.equal(paidEvents[0].title, 'Pembayaran Denda Masuk');
+  assert.equal(paidEvents[0].route, '/payments/history');
 });
