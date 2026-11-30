@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import {
+  BarChart3,
   CheckCircle2,
   Clock,
   Home,
@@ -39,6 +40,7 @@ export function RoleTabBar() {
     pathname === '/scan' ||
     pathname === '/presensi' ||
     pathname === '/izin' ||
+    pathname === '/payments/checkout' ||
     pathname === '/login' ||
     pathname === '/register' ||
     pathname?.includes('/assistant-actions-demo')
@@ -60,6 +62,7 @@ export function RoleTabBar() {
       : role === 'aslab'
         ? [
             { key: 'lab', label: 'Master Lab', route: APP_ROUTES.MASTER_LAB },
+            { key: 'dashboard', label: 'Dashboard', route: APP_ROUTES.DASHBOARD },
             { key: 'maps', label: 'Maps', route: APP_ROUTES.MAPS },
             { key: 'profil', label: 'Profil', route: APP_ROUTES.PROFIL },
           ]
@@ -96,6 +99,8 @@ export function RoleTabBar() {
       case 'kelas':
       case 'lab':
         return <Layers size={size} color={color} strokeWidth={strokeWidth} />;
+      case 'dashboard':
+        return <BarChart3 size={size} color={color} strokeWidth={strokeWidth} />;
       case 'rekap':
         return <List size={size} color={color} strokeWidth={strokeWidth} />;
       case 'izin':

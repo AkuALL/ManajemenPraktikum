@@ -5,6 +5,6 @@ import { BerandaScreen } from '@/features/schedule/BerandaScreen';
 
 export default function HomeScreen() {
   const { user } = useAuth();
-  if (user?.role === 'aslab') return <Redirect href="/aslab/master-lab" />;
+  if (user?.role === 'aslab') return <Redirect href={'/aslab/master-lab' as any} />;
   return <BerandaScreen />;
 }

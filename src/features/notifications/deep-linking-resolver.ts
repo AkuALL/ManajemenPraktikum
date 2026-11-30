@@ -17,6 +17,7 @@ const ALLOWED_STATIC_ROUTES = new Set([
   '/rekap',
   '/dashboard',
   '/payments/history',
+  '/payments/checkout',
 ]);
 
 function readString(value: unknown): string | undefined {

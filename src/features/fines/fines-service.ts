@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   query,
   serverTimestamp,
@@ -214,4 +215,65 @@ export function subscribeAllFines(
       onError?.('Rekap keuangan denda tidak dapat dimuat.');
     },
   );
+}
+
+/**
+ * Sinkronisasi otomatis tagihan denda dari presensi terlambat
+ * (memastikan denda tetap terbit meskipun Cloud Function trigger belum aktif).
+ */
+export async function syncLateAttendanceFines(student: {
+  uid: string;
+  displayName: string;
+  identifier?: string;
+}): Promise<void> {
+  if (!student.uid) return;
+  try {
+    const q = query(collection(db, 'attendance'), where('studentId', '==', student.uid));
+    const snap = await getDocs(q);
+    for (const d of snap.docs) {
+      const att = d.data();
+      const sessionId = typeof att.sessionId === 'string' ? att.sessionId : '';
+      if (!sessionId) continue;
+      const fineId = buildFineDocId(sessionId, student.uid);
+      const fineSnap = await getDoc(doc(db, 'fines', fineId));
+      if (fineSnap.exists()) continue;
+
+      const sessionSnap = await getDoc(doc(db, 'sessions', sessionId));
+      if (!sessionSnap.exists()) continue;
+      const session = sessionSnap.data();
+
+      let graceMinutes: number | undefined;
+      let fineAmount: number | undefined;
+      if (session.labId && typeof session.labId === 'string') {
+        const labSnap = await getDoc(doc(db, 'labs', session.labId));
+        if (labSnap.exists()) {
+          const lab = labSnap.data();
+          if (typeof lab.defaultGracePeriodMinutes === 'number') {
+            graceMinutes = lab.defaultGracePeriodMinutes;
+          }
+          if (typeof lab.defaultFineAmount === 'number') {
+            fineAmount = lab.defaultFineAmount;
+          }
+        }
+      }
+
+      await issueFineIfLate({
+        sessionId,
+        sessionTitle: typeof session.title === 'string' ? session.title : 'Sesi Praktikum',
+        studentId: student.uid,
+        studentName: student.displayName,
+        studentIdentifier:
+          student.identifier ||
+          (typeof att.studentIdentifier === 'string' ? att.studentIdentifier : '-'),
+        attendanceId: d.id,
+        attendedAt: att.attendedAt,
+        openedAt: session.openedAt,
+        startsAt: session.startsAt,
+        gracePeriodMinutes: graceMinutes,
+        fineAmount: fineAmount,
+      });
+    }
+  } catch (error) {
+    console.warn('Gagal sinkronisasi denda keterlambatan:', error);
+  }
 }
