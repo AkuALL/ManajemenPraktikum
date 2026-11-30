@@ -183,6 +183,14 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
             <Text style={[styles.label, { color: colors.pacificDark }]}>Impor data lab dan anggota</Text>
           </Pressable>
         </Link>
+        <Link href={APP_ROUTES.LAB_MEMBER_TRANSFER as never} asChild>
+          <Pressable
+            accessibilityRole="link"
+            style={StyleSheet.flatten([styles.button, { backgroundColor: colors.pacificSoft }])}
+          >
+            <Text style={[styles.label, { color: colors.pacificDark }]}>Pindahkan anggota lab</Text>
+          </Pressable>
+        </Link>
         {loading ? (
           <ActivityIndicator accessibilityLabel="Memuat data laboratorium" color={colors.baltic} />
         ) : error ? (
