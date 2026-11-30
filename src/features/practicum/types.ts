@@ -48,6 +48,8 @@ export interface PracticumSession {
   latitude?: number;
   longitude?: number;
   radiusMeters?: number;
+  gracePeriodMinutes?: number;
+  fineAmount?: number;
   startsAt: string; // Format ISO atau jam "HH:mm" / YYYY-MM-DDTHH:mm
   endsAt: string;
   status: SessionStatus;
@@ -92,6 +94,8 @@ export interface CreateSessionInput {
   latitude?: number;
   longitude?: number;
   radiusMeters?: number;
+  gracePeriodMinutes?: number;
+  fineAmount?: number;
   startsAt: string;
   endsAt: string;
   date?: string;
@@ -105,6 +109,8 @@ export interface UpdateSessionInput {
   latitude?: number;
   longitude?: number;
   radiusMeters?: number;
+  gracePeriodMinutes?: number;
+  fineAmount?: number;
   startsAt?: string;
   endsAt?: string;
   date?: string;

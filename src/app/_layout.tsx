@@ -130,6 +130,7 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
             <Stack.Screen name={'payments/checkout' as never} />
           </Stack.Protected>
           <Stack.Protected guard={isAssistant} redirectTo={isAuthenticated ? '/' : '/login'}>
+            <Stack.Screen name="asprak/sessions" />
             <Stack.Screen name="classes" />
             <Stack.Screen name="rekap" />
             <Stack.Screen name={'review-izin' as never} />

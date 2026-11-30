@@ -271,6 +271,8 @@ service cloud.firestore {
           'latitude',
           'longitude',
           'radiusMeters',
+          'gracePeriodMinutes',
+          'fineAmount',
           'startsAt',
           'endsAt',
           'status',
@@ -298,7 +300,50 @@ service cloud.firestore {
         && request.resource.data.startsAt >= request.time - duration.value(5, 'm')
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && validMasterLabSnapshot();
+        && validMasterLabSnapshot()
+        && sessionPolicyMatchesSelectedLab();
+    }
+
+    function sessionPolicyValue(value, fallback) {
+      return value is int && value >= 0 && value <= 9007199254740991 ? value : fallback;
+    }
+
+    function sessionLabDefaults(data) {
+      let labId = data.get('labId', '');
+      return validText(labId, 1, 160) && labId.matches('^[^/]+$') && labId != '.' && labId != '..'
+        && exists(labPath(labId)) ? get(labPath(labId)).data : {};
+    }
+
+    function sessionPolicyMatchesSelectedLab() {
+      let data = request.resource.data;
+      let lab = sessionLabDefaults(data);
+      return data.gracePeriodMinutes is int && data.fineAmount is int
+        && data.gracePeriodMinutes == sessionPolicyValue(lab.get('defaultGracePeriodMinutes', null), 1)
+        && data.fineAmount == sessionPolicyValue(lab.get('defaultFineAmount', null), 1000);
+    }
+
+    function validSessionPolicyUpdate() {
+      let data = request.resource.data;
+      let old = resource.data;
+      let changes = data.diff(old).affectedKeys();
+      return changes.hasAny(['labId'])
+        ? old.status == 'scheduled' && data.status == 'scheduled' && sessionPolicyMatchesSelectedLab()
+        : (old.status == 'scheduled' && data.status == 'open'
+          && (sessionPolicyValue(old.get('gracePeriodMinutes', null), null) == null
+            || sessionPolicyValue(old.get('fineAmount', null), null) == null)
+          ? validLegacySessionPolicy()
+          : !changes.hasAny(['gracePeriodMinutes', 'fineAmount']));
+    }
+
+    function validLegacySessionPolicy() {
+      let data = request.resource.data;
+      let old = resource.data;
+      let lab = sessionLabDefaults(old);
+      return data.gracePeriodMinutes is int && data.fineAmount is int
+        && data.gracePeriodMinutes == sessionPolicyValue(old.get('gracePeriodMinutes', null),
+          sessionPolicyValue(lab.get('defaultGracePeriodMinutes', null), 1))
+        && data.fineAmount == sessionPolicyValue(old.get('fineAmount', null),
+          sessionPolicyValue(lab.get('defaultFineAmount', null), 1000));
     }
 
     function validSessionLocationSnapshot() {
@@ -351,10 +396,15 @@ service cloud.firestore {
     }
 
     function validSessionStatusTransition() {
-      return request.resource.data.status == resource.data.status
+      let changes = request.resource.data.diff(resource.data).affectedKeys();
+      return (request.resource.data.status == resource.data.status
+          && !changes.hasAny(['openedBy', 'openedAt', 'closedBy', 'closedAt', 'cancelledBy', 'cancelledAt']))
         || (
           resource.data.status == 'scheduled'
           && request.resource.data.status == 'open'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'openedBy', 'openedAt', 'updatedAt', 'gracePeriodMinutes', 'fineAmount'
+          ])
           && request.time >= resource.data.startsAt
           && request.time <= resource.data.endsAt
           && request.resource.data.openedBy == request.auth.uid
@@ -363,6 +413,7 @@ service cloud.firestore {
         || (
           resource.data.status == 'open'
           && request.resource.data.status == 'closed'
+          && changes.hasOnly(['status', 'closedBy', 'closedAt', 'updatedAt'])
           && request.resource.data.closedBy == request.auth.uid
           && request.resource.data.closedAt == request.time
         )
@@ -384,6 +435,8 @@ service cloud.firestore {
           'latitude',
           'longitude',
           'radiusMeters',
+          'gracePeriodMinutes',
+          'fineAmount',
           'startsAt',
           'endsAt',
           'status',
@@ -407,6 +460,7 @@ service cloud.firestore {
         && request.resource.data.endsAt is timestamp
         && request.resource.data.startsAt < request.resource.data.endsAt
         && request.resource.data.updatedAt == request.time
+        && validSessionPolicyUpdate()
         && (
           (
             !request.resource.data.diff(resource.data).affectedKeys().hasAny([
@@ -906,7 +960,8 @@ service cloud.firestore {
         && isClassAssistant(request.resource.data.classId)
         && !get(classPath(request.resource.data.classId)).data.get('archived', false)
         && validSessionCreate();
-      allow update: if isClassAssistant(resource.data.classId)
+      allow update: if hasRole('assistant')
+        && isClassAssistant(resource.data.classId)
         && validSessionUpdate();
       allow delete: if false;
     }

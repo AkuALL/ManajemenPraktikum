@@ -15,6 +15,7 @@ import { Colors, FontFamily } from '@/constants/theme';
 import { useLabs } from '@/features/labs/firestore-labs';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
+import { resolveSessionPolicy } from '../session-policy';
 import type { CreateSessionInput, PracticumClass, PracticumSession } from '../types';
 import {
   defaultSessionDate,
@@ -134,6 +135,7 @@ function SessionFormContent({
       : labs[0]?.id;
   const activeLabId = selectedLabId || automaticLabId;
   const selectedLab = labs.find((lab) => lab.id === activeLabId) ?? null;
+  const labPolicy = resolveSessionPolicy(undefined, selectedLab ?? undefined);
 
   const shiftCalendarMonth = (delta: number) => {
     setCalendarCursor((prev) => {
@@ -190,6 +192,10 @@ function SessionFormContent({
         latitude: selectedLab.latitude,
         longitude: selectedLab.longitude,
         radiusMeters: selectedLab.radiusMeters,
+        ...resolveSessionPolicy(
+          initialSession?.labId === selectedLab.id ? initialSession : undefined,
+          selectedLab,
+        ),
       });
       onClose();
     } catch (err: any) {
@@ -325,7 +331,9 @@ function SessionFormContent({
                 {selectedLab.building}
               </Text>
               <Text style={[styles.labHintText, { color: colors.textSecondary }]}>
-                Koordinat dan radius {selectedLab.radiusMeters} m disalin ke sesi ini.
+                {initialSession?.labId === selectedLab.id
+                  ? 'Pengaturan sesi dipertahankan selama lab tidak diganti.'
+                  : `Radius ${selectedLab.radiusMeters} m, toleransi ${labPolicy.gracePeriodMinutes} menit, denda Rp${labPolicy.fineAmount.toLocaleString('id-ID')}`}
               </Text>
             </View>
           ) : null}

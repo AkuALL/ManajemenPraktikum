@@ -84,6 +84,7 @@ export const issueFineOnLateAttendance = onDocumentCreated(
       typeof session.fineAmount === 'number'
         ? session.fineAmount
         : labFineAmount ?? DEFAULT_FINE_AMOUNT;
+    if (rawAmount === 0) return;
     const amount = Number.isFinite(rawAmount) && rawAmount > 0 ? Math.round(rawAmount) : DEFAULT_FINE_AMOUNT;
     const minutesLate = Math.max(1, Math.ceil((attendedMs - deadlineMs) / 60_000));
     const fineId = `fine_${sessionId}_${studentId}`;

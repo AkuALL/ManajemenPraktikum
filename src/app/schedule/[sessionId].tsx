@@ -36,6 +36,8 @@ export default function SessionDetailScreen() {
     classes,
     sessions: practicumSessions,
     loadingSessions,
+    sessionsError,
+    retrySessions,
     updateSession,
     openSession,
     closeSession,
@@ -46,7 +48,9 @@ export default function SessionDetailScreen() {
   const [qrVisible, setQrVisible] = useState(false);
   const [rescheduleVisible, setRescheduleVisible] = useState(false);
 
-  const practicumSession = practicumSessions.find((s) => s.id === sessionId);
+  const practicumSession = practicumSessions.find((item) => item.id === sessionId
+    && (!isAssistant || classes.some((cls) =>
+      cls.id === item.classId && cls.assistantIds.includes(activeIdentity.userId))));
 
   const classSessions = useMemo(() => {
     if (!practicumSession) return [];
@@ -86,7 +90,7 @@ export default function SessionDetailScreen() {
 
   const handleDeleteSession = async (id: string) => {
     await deleteSession(id);
-    router.replace('/schedule');
+    router.replace(APP_ROUTES.ASPRAK_SESSIONS as never);
   };
 
   const handleRescheduleSubmit = async (input: CreateSessionInput) => {
@@ -114,8 +118,9 @@ export default function SessionDetailScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <SubScreenHeader
-          backLabel="Beranda"
-          onBack={() => router.back()}
+          backLabel={isAssistant ? 'Sesi' : 'Beranda'}
+          onBack={() => router.canGoBack() ? router.back()
+            : router.replace(isAssistant ? APP_ROUTES.ASPRAK_SESSIONS as never : '/schedule')}
           title={session?.courseClass ?? 'Detail Sesi'}
           subtitle={session?.practicumName ?? 'Informasi pertemuan praktikum'}
           rightBadgeLabel={statusPillText || undefined}
@@ -125,6 +130,12 @@ export default function SessionDetailScreen() {
         <View style={styles.bodyContainer}>
           {loadingSessions && !session ? (
             <CardListSkeleton count={2} showActions label="Memuat detail sesi" />
+          ) : sessionsError && !session ? (
+            <Pressable accessibilityRole="button" onPress={retrySessions}
+              style={[styles.notFound, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[styles.notFoundTitle, { color: colors.textPrimary }]}>Sesi gagal dimuat · Coba lagi</Text>
+              <Text style={[styles.notFoundDesc, { color: colors.textSecondary }]}>{sessionsError}</Text>
+            </Pressable>
           ) : session && practicumSession ? (
             <>
               {isAssistant && practicumSession.status === 'scheduled' ? (
@@ -148,6 +159,11 @@ export default function SessionDetailScreen() {
               ) : null}
 
               <SessionDetail session={session} showHeader={false} />
+              {practicumSession.gracePeriodMinutes !== undefined && practicumSession.fineAmount !== undefined ? (
+                <Text style={[styles.notFoundDesc, { color: colors.textSecondary }]}>
+                  Toleransi {practicumSession.gracePeriodMinutes} menit · Denda Rp{practicumSession.fineAmount.toLocaleString('id-ID')}
+                </Text>
+              ) : null}
 
               <View
                 style={[
@@ -303,7 +319,7 @@ export default function SessionDetailScreen() {
         </View>
       </ScrollView>
 
-      {practicumSession ? (
+      {isAssistant && practicumSession ? (
         <>
           <QrSessionBottomSheet
             visible={qrVisible}
