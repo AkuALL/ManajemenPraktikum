@@ -37,7 +37,8 @@ test('firestore.rules preserves all required users and attendance rule invariant
     attendanceMatch,
     /allow create:\s*if hasRole\('student'\) && validAttendanceCreate\(attendanceId\);/,
   );
-  assert.match(attendanceMatch, /allow update, delete:\s*if false;/);
+  assert.match(attendanceMatch, /allow update:\s*if hasRole\('assistant'\) && validExcusedAttendanceUpdate\(attendanceId\);/);
+  assert.match(attendanceMatch, /allow delete:\s*if false;/);
   assert.match(attendanceMatch, /hasRole\('assistant'\) && validAssistantAttendanceCreate\(attendanceId\)/);
 
   const attendanceHelper = extractBlock('function validAttendanceCreate(', 4000);

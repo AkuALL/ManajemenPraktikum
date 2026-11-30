@@ -135,7 +135,7 @@ export default function AttendanceHistoryScreen() {
       const title = `${session?.title ?? 'Sesi Praktikum'} · Pengajuan Izin`;
       const statusLabel =
         req.status === 'approved'
-          ? 'Disetujui'
+          ? 'Izin disetujui'
           : req.status === 'rejected'
             ? 'Ditolak'
             : 'Pending';

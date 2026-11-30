@@ -233,6 +233,7 @@ export async function syncLateAttendanceFines(student: {
     const snap = await getDocs(q);
     for (const d of snap.docs) {
       const att = d.data();
+      if (att.attendanceStatus === 'excused') continue;
       const sessionId = typeof att.sessionId === 'string' ? att.sessionId : '';
       if (!sessionId) continue;
       const fineId = buildFineDocId(sessionId, student.uid);

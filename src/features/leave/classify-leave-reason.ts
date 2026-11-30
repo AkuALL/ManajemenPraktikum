@@ -1,3 +1,5 @@
+import { parseLeaveAnalysis } from './ai-analysis';
+
 export type LeaveReasonCategory =
   | 'sakit'
   | 'keluarga'
@@ -90,7 +92,7 @@ export function parseGeminiClassificationPayload(
 
 async function requestClassification(
   leaveRequestId: string,
-  mode?: 'sentiment',
+  mode?: 'sentiment' | 'analysis',
 ): Promise<object> {
   const { auth, firebaseApp } = await import('@/lib/firebase');
   const { projectId } = firebaseApp.options;
@@ -154,4 +156,11 @@ export async function requestLeaveSentiment(leaveRequestId: string): Promise<voi
   if (!('sentimentAnalysis' in payload)) {
     throw new Error('Respons analisis sentimen AI tidak valid.');
   }
+}
+
+export async function requestLeaveAnalysis(leaveRequestId: string) {
+  const payload = await requestClassification(leaveRequestId, 'analysis');
+  const analysis = parseLeaveAnalysis('aiAnalysis' in payload ? payload.aiAnalysis : undefined);
+  if (!analysis) throw new Error('Respons analisis izin tidak sesuai kontrak.');
+  return analysis;
 }

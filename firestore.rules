@@ -665,10 +665,12 @@ service cloud.firestore {
           'sessionId',
           'classId',
           'studentId',
+          'studentName',
           'reason',
           'status',
           'aiStatus',
           'sentimentAnalysis',
+          'aiAnalysis',
           'attachment',
           'createdAt',
           'updatedAt'
@@ -684,12 +686,21 @@ service cloud.firestore {
           'updatedAt'
         ])
         && request.resource.data.studentId == request.auth.uid
+        && (!('studentName' in request.resource.data)
+          || request.resource.data.studentName == get(userProfilePath(request.auth.uid)).data.displayName)
         && leaveId == request.resource.data.sessionId + '_' + request.auth.uid
         && request.resource.data.reason is string
         && request.resource.data.reason.size() >= 5
         && request.resource.data.reason.size() <= 1000
         && request.resource.data.status == 'pending'
         && request.resource.data.aiStatus == 'pending'
+        && (!('aiAnalysis' in request.resource.data) || request.resource.data.aiAnalysis == {
+          'status': 'fallback_manual_review',
+          'sentiment': null,
+          'confidenceScore': null,
+          'summary': 'Analisis AI belum tersedia. Tinjau alasan izin secara manual.',
+          'recommendation': 'manual_review'
+        })
         && (!('sentimentAnalysis' in request.resource.data)
           || validLeaveSentiment(request.resource.data.sentimentAnalysis))
         && (!('attachment' in request.resource.data)
@@ -714,7 +725,69 @@ service cloud.firestore {
         && ['approved', 'rejected'].hasAny([request.resource.data.status])
         && request.resource.data.reviewedBy == request.auth.uid
         && request.resource.data.reviewedAt == request.time
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt == request.time
+        && (!('reviewNote' in request.resource.data) || validText(request.resource.data.reviewNote, 1, 1000))
+        && (request.resource.data.status == 'rejected' || hasExcusedAttendanceAfterDecision());
+    }
+
+    function leavePath(leaveId) {
+      return /databases/$(database)/documents/leaveRequests/$(leaveId);
+    }
+
+    function hasExcusedAttendanceAfterDecision() {
+      let leave = request.resource.data;
+      let id = leave.sessionId + '_' + leave.studentId;
+      let entry = getAfter(attendancePath(id)).data;
+      return entry.attendanceStatus == 'excused'
+        && entry.leaveRequestId == id
+        && entry.sessionId == leave.sessionId
+        && entry.studentId == leave.studentId
+        && entry.classId == leave.classId
+        && entry.excusedAt == request.time
+        && entry.excusedBy == request.auth.uid;
+    }
+
+    function canReadMissingAttendanceForReview(attendanceId) {
+      return hasRole('assistant') && exists(leavePath(attendanceId))
+        && isClassAssistant(get(leavePath(attendanceId)).data.classId);
+    }
+
+    function validExcusedAttendance(attendanceId) {
+      let entry = request.resource.data;
+      let leave = getAfter(leavePath(attendanceId)).data;
+      return attendanceId == entry.sessionId + '_' + entry.studentId
+        && entry.leaveRequestId == attendanceId
+        && entry.attendanceStatus == 'excused'
+        && entry.excusedAt == request.time
+        && entry.excusedBy == request.auth.uid
+        && get(leavePath(attendanceId)).data.status == 'pending'
+        && leave.status == 'approved'
+        && leave.reviewedBy == request.auth.uid
+        && leave.reviewedAt == request.time
+        && leave.sessionId == entry.sessionId
+        && leave.studentId == entry.studentId
+        && leave.classId == entry.classId
+        && isClassAssistant(entry.classId);
+    }
+
+    function validExcusedAttendanceCreate(attendanceId) {
+      let entry = request.resource.data;
+      let student = get(userProfilePath(entry.studentId)).data;
+      return entry.keys().hasOnly([
+          'sessionId', 'classId', 'studentId', 'studentName', 'studentIdentifier', 'attendedAt',
+          'attendanceStatus', 'leaveRequestId', 'excusedAt', 'excusedBy'
+        ])
+        && entry.attendedAt == null
+        && student.role == 'student'
+        && entry.studentName == student.displayName
+        && entry.studentIdentifier == student.identifier
+        && validExcusedAttendance(attendanceId);
+    }
+
+    function validExcusedAttendanceUpdate(attendanceId) {
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['attendanceStatus', 'leaveRequestId', 'excusedAt', 'excusedBy'])
+        && validExcusedAttendance(attendanceId);
     }
 
     function validLeaveSentimentUpdate() {
@@ -866,6 +939,7 @@ service cloud.firestore {
         && request.resource.data.waiveReason == null
         && request.resource.data.issuedAt == request.time
         && exists(attendancePath(request.resource.data.attendanceId))
+        && get(attendancePath(request.resource.data.attendanceId)).data.get('attendanceStatus', '') != 'excused'
         && get(attendancePath(request.resource.data.attendanceId)).data.studentId == request.resource.data.studentId
         && get(attendancePath(request.resource.data.attendanceId)).data.sessionId == request.resource.data.sessionId;
     }
@@ -1108,9 +1182,12 @@ service cloud.firestore {
       allow get, list: if signedIn()
         && (request.auth.uid == resource.data.studentId
           || isClassAssistant(resource.data.classId));
+      allow get: if resource == null && canReadMissingAttendanceForReview(attendanceId);
       allow create: if hasRole('student') && validAttendanceCreate(attendanceId);
       allow create: if hasRole('assistant') && validAssistantAttendanceCreate(attendanceId);
-      allow update, delete: if false;
+      allow create: if hasRole('assistant') && validExcusedAttendanceCreate(attendanceId);
+      allow update: if hasRole('assistant') && validExcusedAttendanceUpdate(attendanceId);
+      allow delete: if false;
     }
 
     match /leaveRequests/{leaveId} {
@@ -1119,7 +1196,7 @@ service cloud.firestore {
           || isClassAssistant(resource.data.classId));
       allow create: if hasRole('student') && validLeaveCreate(leaveId);
       allow update: if (
-          isClassAssistant(resource.data.classId)
+          hasRole('assistant') && isClassAssistant(resource.data.classId)
           && (
             validLeaveDecision()
             || validLeaveSentimentUpdate()

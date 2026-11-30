@@ -5,10 +5,10 @@ import {
   limit,
   onSnapshot,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
-  updateDoc,
   where,
   type DocumentData,
   type QuerySnapshot,
@@ -16,6 +16,7 @@ import {
 
 import { db } from '@/lib/firebase';
 import {
+  buildAttendanceDocId,
   buildLeaveRequestDocId,
   type LeaveRequest,
 } from '@/types';
@@ -31,6 +32,7 @@ import {
 } from './port';
 import { parseLeaveAttachment } from './attachment-store';
 import { parseLeaveSentiment } from './sentiment';
+import { MANUAL_LEAVE_ANALYSIS, parseLeaveAnalysis } from './ai-analysis';
 
 function timestampMs(value: unknown): number | null {
   if (value instanceof Timestamp) return value.toMillis();
@@ -74,6 +76,7 @@ function parseLeaveRequest(
     sessionId: data.sessionId,
     classId: data.classId,
     studentId: data.studentId,
+    studentName: typeof data.studentName === 'string' ? data.studentName : undefined,
     reason: data.reason,
     status: data.status,
     aiStatus: data.aiStatus,
@@ -81,6 +84,7 @@ function parseLeaveRequest(
     aiConfidence: typeof data.aiConfidence === 'number' ? data.aiConfidence : undefined,
     aiClassifiedAtMs: timestampMs(data.aiClassifiedAt),
     sentimentAnalysis: parseLeaveSentiment(data.sentimentAnalysis),
+    aiAnalysis: parseLeaveAnalysis(data.aiAnalysis),
     attachment: parseLeaveAttachment(data.attachment),
     reviewedBy: typeof data.reviewedBy === 'string' ? data.reviewedBy : undefined,
     reviewedAtMs: timestampMs(data.reviewedAt),
@@ -141,9 +145,11 @@ export const firestoreLeaveAdapter: LeavePort = {
         sessionId: session.id,
         classId: session.classId,
         studentId: user.uid,
+        studentName: user.displayName,
         reason: reason.trim(),
         status: 'pending',
         aiStatus: 'pending',
+        aiAnalysis: MANUAL_LEAVE_ANALYSIS,
         ...(sentimentAnalysis ? { sentimentAnalysis } : {}),
         ...(attachment ? { attachment } : {}),
         createdAt: serverTimestamp(),
@@ -155,10 +161,12 @@ export const firestoreLeaveAdapter: LeavePort = {
         sessionId: session.id,
         classId: session.classId,
         studentId: user.uid,
+        studentName: user.displayName,
         reason: reason.trim(),
         status: 'pending',
         aiStatus: 'pending',
         aiClassifiedAtMs: null,
+        aiAnalysis: MANUAL_LEAVE_ANALYSIS,
         sentimentAnalysis,
         attachment,
         reviewedAtMs: null,
@@ -180,12 +188,43 @@ export const firestoreLeaveAdapter: LeavePort = {
 
   async reviewLeaveRequest(leaveRequestId, reviewerId, decision, reviewNote) {
     try {
-      await updateDoc(doc(db, 'leaveRequests', leaveRequestId), {
-        status: decision,
-        reviewedBy: reviewerId,
-        reviewedAt: serverTimestamp(),
-        ...(reviewNote?.trim() ? { reviewNote: reviewNote.trim() } : {}),
-        updatedAt: serverTimestamp(),
+      await runTransaction(db, async (transaction) => {
+        const leaveRef = doc(db, 'leaveRequests', leaveRequestId);
+        const leave = (await transaction.get(leaveRef)).data();
+        if (!leave || leave.status !== 'pending') {
+          throw new LeavePortError('invalid-input', 'Pengajuan izin sudah diputuskan atau tidak tersedia.');
+        }
+        if (decision === 'approved') {
+          const attendanceRef = doc(db, 'attendance', buildAttendanceDocId(leave.sessionId, leave.studentId));
+          const existing = await transaction.get(attendanceRef);
+          const excused = {
+            attendanceStatus: 'excused',
+            leaveRequestId,
+            excusedAt: serverTimestamp(),
+            excusedBy: reviewerId,
+          };
+          if (existing.exists()) {
+            transaction.update(attendanceRef, excused);
+          } else {
+            const student = (await transaction.get(doc(db, 'users', leave.studentId))).data();
+            if (!student || student.role !== 'student') {
+              throw new LeavePortError('invalid-input', 'Profil praktikan tidak tersedia.');
+            }
+            transaction.set(attendanceRef, {
+              sessionId: leave.sessionId, classId: leave.classId, studentId: leave.studentId,
+              studentName: student.displayName, studentIdentifier: student.identifier,
+              attendedAt: null,
+              ...excused,
+            });
+          }
+        }
+        transaction.update(leaveRef, {
+          status: decision,
+          reviewedBy: reviewerId,
+          reviewedAt: serverTimestamp(),
+          ...(reviewNote?.trim() ? { reviewNote: reviewNote.trim() } : {}),
+          updatedAt: serverTimestamp(),
+        });
       });
     } catch (error) {
       throw mapLeaveError(error);

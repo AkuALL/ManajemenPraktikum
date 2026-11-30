@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 
@@ -13,7 +13,6 @@ import {
   resolveLeaveAttachment,
   sanitizeAttachmentFileName,
 } from '../attachment-store.ts';
-import { parseGeminiClassificationPayload } from '../classify-leave-reason.ts';
 import {
   aiStatusLabel,
   isLeaveEligibleStatus,
@@ -26,6 +25,14 @@ import {
   parseLeaveSentiment,
   tryAnalyzeLeaveWithEdom,
 } from '../sentiment.ts';
+
+const hooks = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    return nextResolve(specifier === './ai-analysis' ? './ai-analysis.ts' : specifier, context);
+  },
+});
+const { parseGeminiClassificationPayload } = await import('../classify-leave-reason.ts');
+hooks.deregister();
 
 test('leave request uses deterministic {sessionId}_{studentId} IDs and validates reasons', () => {
   assert.equal(buildLeaveRequestDocId('sesi-01', 'student-01'), 'sesi-01_student-01');

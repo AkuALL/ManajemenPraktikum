@@ -10,6 +10,7 @@ import { useAttendanceLocation } from '@/features/attendance/useAttendanceLocati
 import { resolveSessionLocationSummary } from '@/features/labs/fsm-undip-labs';
 import { useAuth } from '@/features/auth';
 import { useLabs } from '@/features/labs/firestore-labs';
+import { useLeave } from '@/features/leave';
 import { APP_ROUTES } from '@/features/navigation';
 import { usePracticum } from '@/features/practicum';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
@@ -24,6 +25,7 @@ export default function ScanQrScreen() {
   const { labs } = useLabs();
   const { sessions } = usePracticum();
   const { records, submitAttendance } = useAttendance();
+  const { requests: leaveRequests } = useLeave();
   const location = useAttendanceLocation(user?.role === 'student');
   const [permission, requestPermission] = useCameraPermissions();
   const scanLock = useRef(false);
@@ -39,7 +41,9 @@ export default function ScanQrScreen() {
         : undefined;
     return requested ?? sessions.find((item) => item.status === 'open') ?? null;
   }, [paramSessionId, sessions]);
-  const existing = activeSession ? records.some((record) => record.sessionId === activeSession.id) : false;
+  const excused = Boolean(activeSession && leaveRequests.some((request) =>
+    request.sessionId === activeSession.id && request.status === 'approved'));
+  const existing = excused || records.some((record) => record.sessionId === activeSession?.id);
   const lab = useMemo(() => (activeSession ? resolveSessionLocationSummary(activeSession, labs) : null), [activeSession, labs]);
   const requiredRadius = lab?.summary.radiusMeters ?? 50;
   const geofence = useMemo(() => lab ? evaluateGeofence({ userCoords: location.coords, labCoords: lab.summary, radiusMeters: requiredRadius }) : null, [lab, location.coords, requiredRadius]);
@@ -95,7 +99,9 @@ export default function ScanQrScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.top}><Pressable onPress={() => router.back()}><ChevronLeft color="#FCFCFA" size={22} /></Pressable><Text style={styles.topTitle}>Scan QR Presensi</Text><Pressable onPress={() => setFlashOn((value) => !value)}><Zap color={flashOn ? '#F8D36B' : '#BCE8F2'} size={20} /></Pressable></View>
         <View style={styles.cameraWrap}>
-          {!permission ? <ActivityIndicator color="#FCFCFA" /> : !permission.granted ? (
+          {excused ? (
+            <View style={styles.permissionBox}><Text style={styles.permissionText}>Izin sesi ini sudah disetujui.</Text></View>
+          ) : !permission ? <ActivityIndicator color="#FCFCFA" /> : !permission.granted ? (
             <View style={styles.permissionBox}><Text style={styles.permissionText}>Kamera diperlukan untuk memindai QR asisten.</Text><Pressable onPress={() => void requestPermission()} style={styles.cameraButton}><Text style={styles.cameraButtonText}>Izinkan Kamera</Text></Pressable></View>
           ) : (
             <CameraView style={styles.camera} facing="back" enableTorch={flashOn} barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={submitting || existing || feedback ? undefined : ({ data }) => { setRawQr(data); void submitQr(data); }} />
@@ -174,7 +180,7 @@ export default function ScanQrScreen() {
               : 'Minta asisten membuka sesi praktikum terlebih dahulu.'}
           </Text>
           <TextInput value={rawQr} onChangeText={setRawQr} autoCapitalize="characters" placeholder="Tempel payload QR bila kamera bermasalah" placeholderTextColor="#7A8A98" style={styles.input} editable={!submitting && !existing} />
-          <Pressable disabled={!rawQr || submitting || existing} onPress={() => void submitQr(rawQr)} style={({ pressed }) => [styles.submit, (!rawQr || existing) && styles.disabled, pressed && styles.pressed]}>{submitting ? <ActivityIndicator color="#FCFCFA" /> : <Text style={styles.submitText}>{existing ? 'Sudah Hadir' : 'Validasi & Presensi'}</Text>}</Pressable>
+          <Pressable disabled={!rawQr || submitting || existing} onPress={() => void submitQr(rawQr)} style={({ pressed }) => [styles.submit, (!rawQr || existing) && styles.disabled, pressed && styles.pressed]}>{submitting ? <ActivityIndicator color="#FCFCFA" /> : <Text style={styles.submitText}>{excused ? 'Izin Disetujui' : existing ? 'Sudah Hadir' : 'Validasi & Presensi'}</Text>}</Pressable>
 
         </View>
       </ScrollView>
