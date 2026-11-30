@@ -43,6 +43,8 @@ test('GA-01 & GA-02: Asisten can create class, add members, and create session',
       latitude: -7.0482375,
       longitude: 110.440765625,
       radiusMeters: 50,
+      gracePeriodMinutes: 15,
+      fineAmount: 0,
       startsAt: '2026-11-20T08:00:00.000Z',
       endsAt: '2026-11-20T10:00:00.000Z',
     },
@@ -56,6 +58,16 @@ test('GA-01 & GA-02: Asisten can create class, add members, and create session',
   assert.equal(session.latitude, -7.0482375);
   assert.equal(session.longitude, 110.440765625);
   assert.equal(session.radiusMeters, 50);
+  assert.equal(session.gracePeriodMinutes, 15);
+  assert.equal(session.fineAmount, 0);
+
+  await adapter.updateSession(session.id, { labId: session.labId, gracePeriodMinutes: 5, fineAmount: 10000 });
+  assert.equal((await adapter.getSession(session.id)).gracePeriodMinutes, 15);
+  assert.equal((await adapter.getSession(session.id)).fineAmount, 0);
+
+  await adapter.updateSession(session.id, { labId: 'lab-c', gracePeriodMinutes: 5, fineAmount: 10000 });
+  assert.equal((await adapter.getSession(session.id)).gracePeriodMinutes, 5);
+  assert.equal((await adapter.getSession(session.id)).fineAmount, 10000);
 });
 
 test('GA-03 & FR-06: Praktikan only sees sessions from classes they are enrolled in', async () => {

@@ -105,7 +105,7 @@ export default function AttendanceHistoryScreen() {
               attendedAt: entry.attendedAtMs,
               openedAt: session?.openedAt,
               startsAt: session?.startsAt,
-              gracePeriodMinutes: lab?.defaultGracePeriodMinutes,
+              gracePeriodMinutes: session?.gracePeriodMinutes ?? lab?.defaultGracePeriodMinutes,
             })
           : null;
       const isLate = Boolean(lateness?.isLate);

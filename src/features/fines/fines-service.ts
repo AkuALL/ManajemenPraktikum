@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '@/lib/firebase';
+import { hasSessionPolicy, resolveSessionPolicy } from '@/features/practicum/session-policy';
 import type { FineRecord, FineStatus } from '@/types';
 
 import {
@@ -106,7 +107,7 @@ export async function issueFineIfLate(input: IssueFineInput): Promise<IssueFineR
     gracePeriodMinutes: input.gracePeriodMinutes,
   });
 
-  if (!evaluation.isLate) {
+  if (!evaluation.isLate || input.fineAmount === 0) {
     return { evaluation, fine: null, created: false };
   }
 
@@ -242,20 +243,9 @@ export async function syncLateAttendanceFines(student: {
       if (!sessionSnap.exists()) continue;
       const session = sessionSnap.data();
 
-      let graceMinutes: number | undefined;
-      let fineAmount: number | undefined;
-      if (session.labId && typeof session.labId === 'string') {
-        const labSnap = await getDoc(doc(db, 'labs', session.labId));
-        if (labSnap.exists()) {
-          const lab = labSnap.data();
-          if (typeof lab.defaultGracePeriodMinutes === 'number') {
-            graceMinutes = lab.defaultGracePeriodMinutes;
-          }
-          if (typeof lab.defaultFineAmount === 'number') {
-            fineAmount = lab.defaultFineAmount;
-          }
-        }
-      }
+      const lab = !hasSessionPolicy(session) && typeof session.labId === 'string' && session.labId
+        && !session.labId.includes('/')
+        ? (await getDoc(doc(db, 'labs', session.labId))).data() : undefined;
 
       await issueFineIfLate({
         sessionId,
@@ -269,8 +259,7 @@ export async function syncLateAttendanceFines(student: {
         attendedAt: att.attendedAt,
         openedAt: session.openedAt,
         startsAt: session.startsAt,
-        gracePeriodMinutes: graceMinutes,
-        fineAmount: fineAmount,
+        ...resolveSessionPolicy(session, lab),
       });
     }
   } catch (error) {

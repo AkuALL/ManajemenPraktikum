@@ -11,7 +11,9 @@ import { Check, Search, UserCheck, X } from 'lucide-react-native';
 
 import { Colors, FontFamily } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
+import { evaluateAttendanceLateness } from '@/features/fines/grace-period';
 import { useLabs } from '@/features/labs/firestore-labs';
+import { useAssistantLeaveRequests } from '@/features/leave';
 import {
   type ClassMember,
   type PracticumSession,
@@ -36,8 +38,7 @@ export interface AssistantSessionRosterPanelProps {
 }
 
 /**
- * Panel daftar praktikan yang belum presensi pada Detail Sesi Asisten
- * saat sesi sedang berlangsung (`open`), dilengkapi pencarian nama/NIM & set hadir manual.
+ * Presensi dan izin yang disetujui untuk sesi aktif, dengan presensi manual.
  */
 export function AssistantSessionRosterPanel({
   session,
@@ -46,16 +47,21 @@ export function AssistantSessionRosterPanel({
   const { user } = useAuth();
   const { labs } = useLabs();
   const { getClassMembers, getRegisteredStudents } = usePracticum();
-  const { records, loading: loadingAttendance } = useSessionAttendance(
-    session.id,
+  const { records, loading: loadingAttendance, error: attendanceError, retry: retryAttendance } = useSessionAttendance(
+    session.status === 'open' ? session.id : null,
     session.classId,
   );
+  const { requests, loading: loadingLeaves, error: leaveError, retry: retryLeaves } =
+    useAssistantLeaveRequests([session.classId], undefined, session.status === 'open');
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [filter, setFilter] = useState<'missing' | 'present' | 'leave'>('missing');
   const [memberSnapshot, setMemberSnapshot] = useState<{
     classId: string;
     members: ClassMember[];
+    error?: boolean;
   } | null>(null);
+  const [memberAttempt, setMemberAttempt] = useState(0);
   const [registeredStudents, setRegisteredStudents] = useState<StudentCandidate[]>([]);
   const [manualTarget, setManualTarget] = useState<ClassMember | null>(null);
   const [manualReason, setManualReason] = useState('');
@@ -86,13 +92,13 @@ export function AssistantSessionRosterPanel({
       })
       .catch(() => {
         if (!cancelled) {
-          setMemberSnapshot({ classId: session.classId, members: [] });
+          setMemberSnapshot({ classId: session.classId, members: [], error: true });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [getClassMembers, session.classId]);
+  }, [getClassMembers, memberAttempt, session.classId]);
 
   const classMembers = useMemo(
     () =>
@@ -100,6 +106,7 @@ export function AssistantSessionRosterPanel({
     [memberSnapshot, session.classId],
   );
   const loadingMembers = memberSnapshot?.classId !== session.classId;
+  const membersError = !loadingMembers && memberSnapshot?.error;
 
   const studentByKey = useMemo(() => {
     const map = new Map<string, StudentCandidate>();
@@ -120,16 +127,32 @@ export function AssistantSessionRosterPanel({
     [records],
   );
 
+  const approvedLeaves = useMemo(() => requests.filter((req) =>
+    req.sessionId === session.id && req.status === 'approved' && !attendedIds.has(req.studentId)
+  ).flatMap((req) => {
+    const student = studentByKey.get(req.studentId);
+    if (student && attendedIdentifiers.has(student.identifier.trim().toLowerCase())) return [];
+    return [{
+      id: req.id,
+      keys: [req.studentId, student?.userId, student?.identifier.toLowerCase().trim()],
+      name: student?.displayName ?? 'Praktikan',
+      identifier: student?.identifier ?? req.studentId,
+    }];
+  }), [attendedIds, attendedIdentifiers, requests, session.id, studentByKey]);
+  const approvedKeys = useMemo(() => new Set(approvedLeaves.flatMap((item) => item.keys)), [approvedLeaves]);
+
   const missingMembers = useMemo(
     () =>
       classMembers.filter((member) => {
         const normalizedId = member.identifier.trim().toLowerCase();
         return (
           !attendedIds.has(member.userId) &&
-          !attendedIdentifiers.has(normalizedId)
+          !attendedIdentifiers.has(normalizedId) &&
+          !approvedKeys.has(member.userId) &&
+          !approvedKeys.has(normalizedId)
         );
       }),
-    [attendedIdentifiers, attendedIds, classMembers],
+    [approvedKeys, attendedIdentifiers, attendedIds, classMembers],
   );
 
   const filteredMissing = useMemo(() => {
@@ -141,6 +164,16 @@ export function AssistantSessionRosterPanel({
         member.identifier.toLowerCase().includes(q),
     );
   }, [missingMembers, searchQuery]);
+
+  const filteredPresent = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return records.filter((entry) => `${entry.studentName} ${entry.studentIdentifier}`.toLowerCase().includes(q));
+  }, [records, searchQuery]);
+  const query = searchQuery.trim().toLowerCase();
+  const filteredLeaves = approvedLeaves.filter((item) =>
+    `${item.name} ${item.identifier}`.toLowerCase().includes(query));
+  const gracePeriodMinutes = session.gracePeriodMinutes ??
+    labs.find((lab) => lab.id === session.labId)?.defaultGracePeriodMinutes;
 
   const resolvedSessionCoords = useMemo(() => {
     if (
@@ -158,7 +191,8 @@ export function AssistantSessionRosterPanel({
   }, [labs, session]);
 
   const handleConfirmManual = (member: ClassMember) => {
-    if (!user || manualSaving) return;
+    if (!user || manualSaving || loadingLeaves || leaveError
+      || approvedKeys.has(member.userId) || approvedKeys.has(member.identifier.trim().toLowerCase())) return;
     const registered =
       studentByKey.get(member.userId) ??
       studentByKey.get(member.identifier.trim().toLowerCase());
@@ -229,11 +263,13 @@ export function AssistantSessionRosterPanel({
           <View style={styles.titleRow}>
             <UserCheck size={16} color={colors.baltic} strokeWidth={2.2} />
             <Text style={[styles.title, { color: colors.textPrimary }]}>
-              Belum Presensi
+              Presensi sesi
             </Text>
           </View>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {records.length} hadir · {missingMembers.length} belum presensi
+            {attendanceError || leaveError || membersError
+              ? 'Sebagian data presensi belum dapat dimuat'
+              : `${records.length} hadir · ${approvedLeaves.length} izin · ${missingMembers.length} belum presensi`}
           </Text>
         </View>
 
@@ -270,13 +306,83 @@ export function AssistantSessionRosterPanel({
         ) : null}
       </View>
 
-      {loadingMembers || loadingAttendance ? (
+      <View style={styles.titleRow}>
+        {(['missing', 'present', 'leave'] as const).map((option) => (
+          <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: filter === option }}
+            onPress={() => {
+              setFilter(option);
+              setManualTarget(null);
+              setManualReason('');
+            }}
+            style={[styles.countBadge, { backgroundColor: filter === option ? colors.pacificSoft : colors.background }]}>
+            <Text style={[styles.countBadgeText, { color: colors.pacificDark }]}>
+              {option === 'missing' ? 'Belum hadir' : option === 'present' ? 'Hadir' : 'Izin'}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {attendanceError || (filter !== 'present' && leaveError) || (filter === 'missing' && membersError) ? (
+        <Pressable accessibilityRole="button" onPress={() => {
+          if (attendanceError) retryAttendance();
+          if (leaveError) retryLeaves();
+          if (membersError) {
+            setMemberSnapshot(null);
+            setMemberAttempt((current) => current + 1);
+          }
+        }}
+          style={[styles.memberRow, { backgroundColor: colors.rosySoft, borderColor: colors.border }]}>
+          <Text style={[styles.memberName, { color: colors.rosyDark }]}>Presensi gagal dimuat · Coba lagi</Text>
+        </Pressable>
+      ) : loadingAttendance || (filter !== 'present' && loadingLeaves) || (filter === 'missing' && loadingMembers) ? (
         <View style={styles.loadingBox}>
           <ActivityIndicator size="small" color={colors.baltic} />
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             Memuat daftar praktikan...
           </Text>
         </View>
+      ) : filter === 'leave' ? (
+        filteredLeaves.length ? (
+          <View style={styles.list}>
+            {filteredLeaves.map((entry) => (
+              <View key={entry.id} style={[styles.memberRow, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <View style={styles.memberInfo}>
+                  <Text style={[styles.memberName, { color: colors.textPrimary }]}>{entry.name}</Text>
+                  <Text style={[styles.memberNim, { color: colors.textSubtle }]}>
+                    {entry.identifier} · Izin disetujui
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Tidak ada izin yang cocok.</Text>
+      ) : filter === 'present' ? (
+        filteredPresent.length ? (
+          <View style={styles.list}>
+            {filteredPresent.map((entry) => (
+              <View key={entry.id} style={[styles.memberRow, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <View style={styles.memberInfo}>
+                  <Text style={[styles.memberName, { color: colors.textPrimary }]}>{entry.studentName}</Text>
+                  <Text style={[styles.memberNim, { color: colors.textSubtle }]}>
+                    {entry.studentIdentifier} · {entry.hasPendingWrites ? 'Menunggu sinkron' : entry.attendedAt}
+                  </Text>
+                  {!entry.hasPendingWrites && entry.attendedAtMs !== null ? (
+                    <Text style={[styles.memberNim, { color: colors.textSecondary }]}>
+                      {evaluateAttendanceLateness({
+                        attendedAt: entry.attendedAtMs, openedAt: session.openedAt, startsAt: session.startsAt,
+                        gracePeriodMinutes,
+                      }).isLate ? 'Terlambat' : 'Tepat waktu'}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            {records.length ? 'Tidak ada hasil yang cocok.' : 'Belum ada presensi pada sesi ini.'}
+          </Text>
+        )
       ) : classMembers.length === 0 ? (
         <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
           Belum ada praktikan yang terdaftar di kelas ini.

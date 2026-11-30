@@ -21,6 +21,7 @@ export const APP_ROUTES = {
   SCAN: '/scan',
   PROFIL: '/profil',
   CLASSES: '/classes',
+  ASPRAK_SESSIONS: '/asprak/sessions',
   MASTER_LAB: '/aslab/master-lab',
   BULK_INSERT: '/aslab/bulk-insert',
   LAB_MEMBER_TRANSFER: '/aslab/lab-member-transfer',

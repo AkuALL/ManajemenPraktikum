@@ -16,6 +16,7 @@ import {
 } from './types';
 import { PracticumPort } from './port';
 import type { Firestore } from 'firebase/firestore';
+import { hasSessionPolicy, readPolicyAmount, resolveSessionPolicy } from './session-policy';
 
 function formatTimestamp(ts: any): string {
   if (!ts) return new Date().toISOString();
@@ -70,6 +71,8 @@ function mapSessionDoc(id: string, data: Record<string, any>): PracticumSession 
       typeof data.radiusMeters === 'number' && Number.isFinite(data.radiusMeters)
         ? data.radiusMeters
         : undefined,
+    gracePeriodMinutes: readPolicyAmount(data.gracePeriodMinutes),
+    fineAmount: readPolicyAmount(data.fineAmount),
     startsAt: formatTimestamp(data.startsAt),
     endsAt: formatTimestamp(data.endsAt),
     status: data.status,
@@ -83,38 +86,29 @@ function mapSessionDoc(id: string, data: Record<string, any>): PracticumSession 
   };
 }
 
-function sessionLocationSnapshot(input: CreateSessionInput | UpdateSessionInput): Record<string, unknown> {
-  const values = [
-    input.labId,
-    input.locationName,
-    input.latitude,
-    input.longitude,
-    input.radiusMeters,
-  ];
-  if (values.every((value) => value === undefined)) return {};
-
+async function readSessionLab(db: Firestore, labId: string | undefined) {
+  const id = labId?.trim();
+  if (!id || id.includes('/') || id === '.' || id === '..') {
+    throw new Error('Pilih laboratorium aktif untuk sesi ini.');
+  }
+  const { doc, getDoc } = await import('firebase/firestore');
+  const lab = (await getDoc(doc(db, 'labs', id))).data();
   if (
-    typeof input.labId !== 'string' ||
-    input.labId.trim().length === 0 ||
-    typeof input.locationName !== 'string' ||
-    input.locationName.trim().length < 2 ||
-    typeof input.latitude !== 'number' ||
-    !Number.isFinite(input.latitude) ||
-    typeof input.longitude !== 'number' ||
-    !Number.isFinite(input.longitude) ||
-    typeof input.radiusMeters !== 'number' ||
-    !Number.isFinite(input.radiusMeters) ||
-    input.radiusMeters <= 0
+    lab?.isActive !== true ||
+    typeof lab.name !== 'string' || typeof lab.latitude !== 'number' ||
+    typeof lab.longitude !== 'number' || typeof lab.radiusMeters !== 'number'
   ) {
     throw new Error('Snapshot lokasi Master Lab tidak valid. Pilih ulang laboratorium.');
   }
 
   return {
-    labId: input.labId.trim(),
-    locationName: input.locationName.trim(),
-    latitude: input.latitude,
-    longitude: input.longitude,
-    radiusMeters: input.radiusMeters,
+    labId: id,
+    location: lab.name,
+    locationName: lab.name,
+    latitude: lab.latitude,
+    longitude: lab.longitude,
+    radiusMeters: lab.radiusMeters,
+    ...resolveSessionPolicy(undefined, lab),
   };
 }
 
@@ -676,11 +670,10 @@ export class FirestorePracticumAdapter implements PracticumPort {
       throw new Error('Waktu selesai harus lebih lambat dari waktu mulai');
     }
 
+    const lab = await readSessionLab(db, input.labId);
     assertNoScheduleConflict(await this.getActiveSessionsForConflictCheck(db), {
       classId: input.classId,
-      labId: input.labId,
-      location: input.location,
-      locationName: input.locationName,
+      ...lab,
       startsAt: startDate.toISOString(),
       endsAt: endDate.toISOString(),
       date: input.date,
@@ -689,8 +682,7 @@ export class FirestorePracticumAdapter implements PracticumPort {
     const payload = {
       classId: input.classId,
       title: input.title,
-      location: input.location,
-      ...sessionLocationSnapshot(input),
+      ...lab,
       startsAt: Timestamp.fromDate(startDate),
       endsAt: Timestamp.fromDate(endDate),
       status: 'scheduled',
@@ -705,8 +697,7 @@ export class FirestorePracticumAdapter implements PracticumPort {
       id: docRef.id,
       classId: input.classId,
       title: input.title,
-      location: input.location,
-      ...sessionLocationSnapshot(input),
+      ...lab,
       startsAt: input.startsAt,
       endsAt: input.endsAt,
       status: 'scheduled',
@@ -734,8 +725,10 @@ export class FirestorePracticumAdapter implements PracticumPort {
     };
 
     if (input.title !== undefined) updatePayload.title = input.title;
-    if (input.location !== undefined) updatePayload.location = input.location;
-    Object.assign(updatePayload, sessionLocationSnapshot(input));
+    const newLab = input.labId && input.labId.trim() !== current.labId
+      ? await readSessionLab(db, input.labId)
+      : undefined;
+    if (newLab) Object.assign(updatePayload, newLab);
 
     const mergedStartDate =
       input.startsAt !== undefined ? new Date(input.startsAt) : parseSessionDate(current.startsAt);
@@ -754,10 +747,10 @@ export class FirestorePracticumAdapter implements PracticumPort {
 
     assertNoScheduleConflict(await this.getActiveSessionsForConflictCheck(db), {
       classId: current.classId,
-      labId: input.labId ?? (typeof current.labId === 'string' ? current.labId : undefined),
-      location: input.location ?? (typeof current.location === 'string' ? current.location : undefined),
+      labId: newLab?.labId ?? (typeof current.labId === 'string' ? current.labId : undefined),
+      location: newLab?.location ?? (typeof current.location === 'string' ? current.location : undefined),
       locationName:
-        input.locationName ??
+        newLab?.locationName ??
         (typeof current.locationName === 'string' ? current.locationName : undefined),
       startsAt: mergedStartDate.toISOString(),
       endsAt: mergedEndDate.toISOString(),
@@ -816,7 +809,7 @@ export class FirestorePracticumAdapter implements PracticumPort {
 
   async openSession(sessionId: string, assistantId: string): Promise<void> {
     const db = await this.getDb();
-    const { doc, getDoc, serverTimestamp, updateDoc } = await import('firebase/firestore');
+    const { doc, getDoc, runTransaction, serverTimestamp } = await import('firebase/firestore');
 
     const sessionRef = doc(db, 'sessions', sessionId);
     const snap = await getDoc(sessionRef);
@@ -834,11 +827,24 @@ export class FirestorePracticumAdapter implements PracticumPort {
 
     assertPreviousSessionsClosed(await this.getSessions(data.classId), sessionId);
 
-    await updateDoc(sessionRef, {
-      status: 'open',
-      openedBy: assistantId,
-      openedAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+    await runTransaction(db, async (transaction) => {
+      const latest = (await transaction.get(sessionRef)).data();
+      if (latest?.status !== 'scheduled') throw new Error('Sesi sudah diubah. Muat ulang jadwal.');
+      assertSessionWithinStartWindow({
+        startsAt: formatTimestamp(latest.startsAt),
+        endsAt: formatTimestamp(latest.endsAt),
+      });
+      const labId = latest.labId;
+      const lab = !hasSessionPolicy(latest) && typeof labId === 'string' && labId
+        && !labId.includes('/') && labId !== '.' && labId !== '..'
+        ? (await transaction.get(doc(db, 'labs', labId))).data() : undefined;
+      transaction.update(sessionRef, {
+        ...resolveSessionPolicy(latest, lab),
+        status: 'open',
+        openedBy: assistantId,
+        openedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
     });
 
 
@@ -846,22 +852,19 @@ export class FirestorePracticumAdapter implements PracticumPort {
 
   async closeSession(sessionId: string, assistantId: string): Promise<void> {
     const db = await this.getDb();
-    const { doc, getDoc, serverTimestamp, updateDoc } = await import('firebase/firestore');
+    const { doc, runTransaction, serverTimestamp } = await import('firebase/firestore');
 
     const sessionRef = doc(db, 'sessions', sessionId);
-    const snap = await getDoc(sessionRef);
-    if (!snap.exists()) throw new Error('Sesi tidak ditemukan');
-
-    const data = snap.data();
-    if (data.status !== 'open') {
-      throw new Error(`Sesi tidak dapat ditutup dari status "${data.status}".`);
-    }
-
-    await updateDoc(sessionRef, {
-      status: 'closed',
-      closedBy: assistantId,
-      closedAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+    await runTransaction(db, async (transaction) => {
+      const data = (await transaction.get(sessionRef)).data();
+      if (!data) throw new Error('Sesi tidak ditemukan');
+      if (data.status !== 'open') throw new Error(`Sesi tidak dapat ditutup dari status "${data.status}".`);
+      transaction.update(sessionRef, {
+        status: 'closed',
+        closedBy: assistantId,
+        closedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
     });
   }
 }

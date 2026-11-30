@@ -63,8 +63,7 @@ export function RoleTabBar() {
         ]
       : role === 'assistant'
         ? [
-            { key: 'lab', label: 'Master Lab', route: APP_ROUTES.MASTER_LAB },
-            { key: 'dashboard', label: 'Dashboard', route: APP_ROUTES.DASHBOARD },
+            { key: 'sesi', label: 'Sesi', route: APP_ROUTES.ASPRAK_SESSIONS },
             { key: 'maps', label: 'Maps', route: APP_ROUTES.MAPS },
             { key: 'kelas', label: 'Kelas', route: APP_ROUTES.CLASSES },
             { key: 'rekap', label: 'Rekap', route: APP_ROUTES.ASSISTANT_REKAP },
@@ -88,6 +87,9 @@ export function RoleTabBar() {
     if (tab.key === 'kelas') {
       return pathname === APP_ROUTES.CLASSES;
     }
+    if (tab.key === 'sesi') {
+      return pathname === APP_ROUTES.ASPRAK_SESSIONS || pathname.startsWith('/schedule');
+    }
     return pathname === tab.route;
   };
 
@@ -106,11 +108,11 @@ export function RoleTabBar() {
       case 'maps':
         return <MapPin size={size} color={color} strokeWidth={strokeWidth} />;
       case 'riwayat':
+      case 'sesi':
         return <Clock size={size} color={color} strokeWidth={strokeWidth} />;
       case 'profil':
         return <User size={size} color={color} strokeWidth={strokeWidth} />;
       case 'kelas':
-      case 'lab':
         return <Layers size={size} color={color} strokeWidth={strokeWidth} />;
       case 'rekap':
         return <List size={size} color={color} strokeWidth={strokeWidth} />;

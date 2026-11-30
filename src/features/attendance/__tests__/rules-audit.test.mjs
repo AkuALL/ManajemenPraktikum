@@ -90,7 +90,7 @@ test('firestore.rules validates practicum text, session timestamps, and requires
   const memberUpdateHelper = extractBlock('function validMemberUpdate()');
   const sessionHelper = extractBlock('function validSessionCreate()', 1500);
   const masterLabHelper = extractBlock('function matchesMasterLabData(lab)', 1600);
-  const sessionTransitionHelper = extractBlock('function validSessionStatusTransition()', 1200);
+  const sessionTransitionHelper = extractBlock('function validSessionStatusTransition()', 2100);
   const sessionUpdateHelper = extractBlock('function validSessionUpdate()', 3000);
   const sessionsMatch = extractBlock('match /sessions/{sessionId}', 1200);
 
@@ -124,6 +124,7 @@ test('firestore.rules validates practicum text, session timestamps, and requires
     /request\.resource\.data\.startsAt >= request\.time - duration\.value\(5, 'm'\)/,
   );
   assert.match(sessionHelper, /validMasterLabSnapshot\(\)/);
+  assert.match(sessionHelper, /sessionPolicyMatchesSelectedLab\(\)/);
   assert.match(
     sessionTransitionHelper,
     /resource\.data\.status == 'scheduled'[\s\S]*request\.resource\.data\.status == 'open'[\s\S]*request\.time >= resource\.data\.startsAt[\s\S]*request\.time <= resource\.data\.endsAt/,
@@ -136,6 +137,7 @@ test('firestore.rules validates practicum text, session timestamps, and requires
   assert.match(sessionUpdateHelper, /request\.resource\.data\.startsAt is timestamp/);
   assert.match(sessionUpdateHelper, /request\.resource\.data\.endsAt is timestamp/);
   assert.match(sessionUpdateHelper, /validMasterLabSnapshot\(\)/);
+  assert.match(sessionUpdateHelper, /validSessionPolicyUpdate\(\)/);
   assert.match(sessionUpdateHelper, /resource\.data\.status == 'scheduled'/);
   assert.match(
     sessionUpdateHelper,

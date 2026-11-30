@@ -15,6 +15,7 @@ import type {
   UpdateSessionInput,
 } from './types';
 import type { PracticumPort } from './port';
+import { resolveSessionPolicy } from './session-policy';
 
 type Listener<T> = (data: T) => void;
 
@@ -476,6 +477,7 @@ export class MockPracticumAdapter implements PracticumPort {
         longitude: input.longitude,
         radiusMeters: input.radiusMeters,
       } : {}),
+      ...resolveSessionPolicy(input),
       startsAt: input.startsAt,
       endsAt: input.endsAt,
       date: input.date ?? 'Hari ini',
@@ -496,6 +498,9 @@ export class MockPracticumAdapter implements PracticumPort {
     if (idx === -1) throw new Error('Sesi tidak ditemukan');
 
     const current = this.sessions[idx];
+    if (current.status !== 'scheduled') {
+      throw new Error('Sesi yang sudah dibuka, selesai, atau dibatalkan tidak dapat diubah isinya.');
+    }
     const mergedStartDate = new Date(input.startsAt ?? current.startsAt);
     const mergedEndDate = new Date(input.endsAt ?? current.endsAt);
     if (Number.isNaN(mergedStartDate.getTime()) || Number.isNaN(mergedEndDate.getTime())) {
@@ -523,12 +528,13 @@ export class MockPracticumAdapter implements PracticumPort {
       ...this.sessions[idx],
       ...(input.title ? { title: input.title } : {}),
       ...(input.location ? { location: input.location } : {}),
-      ...(input.labId ? {
+      ...(input.labId && input.labId !== current.labId ? {
         labId: input.labId,
         locationName: input.locationName,
         latitude: input.latitude,
         longitude: input.longitude,
         radiusMeters: input.radiusMeters,
+        ...resolveSessionPolicy(input),
       } : {}),
       ...(input.startsAt ? { startsAt: input.startsAt } : {}),
       ...(input.endsAt ? { endsAt: input.endsAt } : {}),
@@ -572,6 +578,7 @@ export class MockPracticumAdapter implements PracticumPort {
     assertPreviousSessionsClosed(await this.getSessions(session.classId), sessionId);
 
     session.status = 'open';
+    Object.assign(session, resolveSessionPolicy(session));
     session.openedBy = assistantId;
     session.openedAt = new Date().toISOString();
     session.updatedAt = new Date().toISOString();

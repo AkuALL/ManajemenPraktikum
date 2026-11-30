@@ -888,6 +888,8 @@ async function main() {
           latitude: labData.latitude,
           longitude: labData.longitude,
           radiusMeters: labData.radiusMeters,
+          gracePeriodMinutes: labData.defaultGracePeriodMinutes,
+          fineAmount: labData.defaultFineAmount,
           startsAt: Timestamp.fromDate(blueprint.startsAt),
           endsAt: Timestamp.fromDate(blueprint.endsAt),
           status: 'scheduled',
