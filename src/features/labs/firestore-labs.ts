@@ -124,16 +124,20 @@ export async function saveLab(input: LabInput, userId: string, existing?: Stored
   }
 
   const reference = doc(collection(db, 'labs'));
-  await setDoc(reference, {
+  await setDoc(reference, newLabDocument(reference.id, input, userId));
+  return reference.id;
+}
+
+export function newLabDocument(id: string, input: LabInput, userId: string) {
+  return {
     ...input,
-    id: reference.id,
+    id,
     isActive: true,
     managedBy: userId,
     createdBy: userId,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  });
-  return reference.id;
+  };
 }
 
 export async function setLabActive(labId: string, isActive: boolean): Promise<void> {

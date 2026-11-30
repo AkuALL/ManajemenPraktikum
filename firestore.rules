@@ -984,6 +984,30 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /labMembers/{memberId} {
+      function validLabMembership(data) {
+        return data.keys().hasAll(['id', 'role', 'identifier', 'displayName', 'labId', 'createdBy', 'createdAt'])
+          && data.keys().hasOnly(['id', 'role', 'identifier', 'displayName', 'labId', 'createdBy', 'createdAt'])
+          && ['student', 'asprak'].hasAny([data.role])
+          && validText(data.identifier, 3, 40)
+          && data.identifier.matches('^[A-Za-z0-9][A-Za-z0-9._/-]{2,39}$')
+          && data.id == memberId
+          && memberId == data.role + '_' + data.identifier.lower().replace('/', '~')
+          && validText(data.displayName, 2, 100)
+          && validText(data.labId, 1, 1500)
+          && data.labId.matches('^[^/]+$')
+          && data.labId != '.'
+          && data.labId != '..'
+          && get(labPath(data.labId)).data.isActive == true
+          && data.createdBy == request.auth.uid
+          && data.createdAt == request.time;
+      }
+
+      allow get, list: if hasRole('aslab');
+      allow create: if hasRole('aslab') && validLabMembership(request.resource.data);
+      allow update, delete: if false;
+    }
+
     match /attendance/{attendanceId} {
       allow get, list: if signedIn()
         && (request.auth.uid == resource.data.studentId
