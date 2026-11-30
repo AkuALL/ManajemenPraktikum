@@ -23,6 +23,7 @@ export const APP_ROUTES = {
   CLASSES: '/classes',
   MASTER_LAB: '/aslab/master-lab',
   BULK_INSERT: '/aslab/bulk-insert',
+  LAB_MEMBER_TRANSFER: '/aslab/lab-member-transfer',
   PAYMENT_HISTORY: '/payments/history',
   PAYMENT_CHECKOUT: '/payments/checkout',
   SESSION_DETAIL: '/detail',
