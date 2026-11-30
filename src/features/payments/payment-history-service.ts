@@ -24,11 +24,16 @@ export type CachedPaymentHistorySnapshot = {
   cachedAt: string;
 };
 
+export function formatRupiah(amount: number): string {
+  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
+  return `Rp ${safe.toLocaleString('id-ID')}`;
+}
+
 function getCacheKey(scopeKey: string): string {
   return `${CACHE_PREFIX}${scopeKey}`;
 }
 
-function normalizeTransactionDoc(
+export function normalizeTransactionDoc(
   id: string,
   data: DocumentData,
 ): PaymentTransaction | null {

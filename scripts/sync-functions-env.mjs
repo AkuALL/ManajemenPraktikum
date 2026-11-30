@@ -27,8 +27,18 @@ function parseEnvFile(content) {
 
 if (fs.existsSync(rootEnvPath)) {
   const envVars = parseEnvFile(fs.readFileSync(rootEnvPath, 'utf8'));
-  const geminiKey = (envVars.GEMINI_API_KEY || '').trim();
-  if (geminiKey) {
-    fs.writeFileSync(functionsEnvPath, `GEMINI_API_KEY=${geminiKey}\n`, 'utf8');
+  const keysToSync = [
+    'GEMINI_API_KEY',
+    'MIDTRANS_IS_PRODUCTION',
+    'MIDTRANS_SERVER_KEY',
+    'MIDTRANS_SIGNATURE_SECRET_KEY',
+  ];
+  const lines = keysToSync
+    .map((key) => [key, (envVars[key] || '').trim()])
+    .filter(([, value]) => Boolean(value))
+    .map(([key, value]) => `${key}=${value}`);
+
+  if (lines.length > 0) {
+    fs.writeFileSync(functionsEnvPath, `${lines.join('\n')}\n`, 'utf8');
   }
 }

@@ -24,7 +24,8 @@ import type {
   PaymentTransactionStatus,
 } from '@/types';
 
-import { subscribePersistentPaymentHistory } from './payment-history-service';
+import { formatRupiah, subscribePersistentPaymentHistory } from './payment-history-service';
+import { syncLateAttendanceFines } from '@/features/fines';
 
 type StatusFilter = 'all' | PaymentTransactionStatus;
 
@@ -34,11 +35,6 @@ const FILTER_TABS: { value: StatusFilter; label: string }[] = [
   { value: 'pending', label: 'Menunggu' },
   { value: 'failed', label: 'Gagal' },
 ];
-
-function formatRupiah(amount: number): string {
-  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  return `Rp ${safe.toLocaleString('id-ID')}`;
-}
 
 function getTxBadge(
   status: PaymentTransactionStatus,
@@ -108,6 +104,15 @@ export function PaymentHistoryScreen() {
 
     return unsubscribe;
   }, [refreshTick, user?.role, user?.uid]);
+
+  useEffect(() => {
+    if (!user?.uid || user.role !== 'student') return;
+    void syncLateAttendanceFines({
+      uid: user.uid,
+      displayName: user.displayName,
+      identifier: user.identifier,
+    });
+  }, [user?.displayName, user?.identifier, user?.role, user?.uid, refreshTick]);
 
   const isLoading = Boolean(user?.uid) && loading;
 
@@ -399,13 +404,27 @@ export function PaymentHistoryScreen() {
                             <Text style={[styles.waiveText, { color: colors.baltic }]} numberOfLines={1}>
                               {fine.waiveReason}
                             </Text>
-                          ) : fine.status === 'unpaid' || fine.status === 'failed' ? (
-                            <View style={styles.midtransHintWrap}>
-                              <CreditCard size={12} color={colors.textSubtle} />
-                              <Text style={[styles.waiveText, { color: colors.textSubtle }]}>
-                                Menunggu integrasi checkout Midtrans
+                          ) : (fine.status === 'unpaid' || fine.status === 'failed' || fine.status === 'pending') &&
+                            user?.role === 'student' ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              onPress={() =>
+                                router.push({
+                                  pathname: '/payments/checkout',
+                                  params: { fineId: fine.id },
+                                } as never)
+                              }
+                              style={({ pressed }) => [
+                                styles.payBtn,
+                                { backgroundColor: colors.baltic },
+                                pressed && styles.pressed,
+                              ]}
+                            >
+                              <CreditCard size={13} color="#FCFCFA" />
+                              <Text style={styles.payBtnText}>
+                                {fine.status === 'pending' ? 'Lanjutkan Bayar' : 'Bayar Sekarang'}
                               </Text>
-                            </View>
+                            </Pressable>
                           ) : null}
                         </View>
                       </View>
@@ -581,10 +600,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontVariant: ['tabular-nums'],
   },
-  midtransHintWrap: {
+  payBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  payBtnText: {
+    fontFamily: FontFamily.sansBold,
+    fontSize: 12,
+    color: '#FCFCFA',
   },
   waiveText: {
     fontFamily: FontFamily.sansRegular,

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import {
   BarChart3,
+  BarChart3,
   CheckCircle2,
   Clock,
   Home,
@@ -42,6 +43,7 @@ export function RoleTabBar() {
     pathname === '/scan' ||
     pathname === '/presensi' ||
     pathname === '/izin' ||
+    pathname === '/payments/checkout' ||
     pathname === '/login' ||
     pathname === '/register' ||
     pathname?.includes('/assistant-actions-demo')
@@ -62,7 +64,8 @@ export function RoleTabBar() {
         ]
       : role === 'assistant'
         ? [
-            { key: 'beranda', label: 'Beranda', route: APP_ROUTES.HOME },
+            { key: 'lab', label: 'Master Lab', route: APP_ROUTES.MASTER_LAB },
+            { key: 'dashboard', label: 'Dashboard', route: APP_ROUTES.DASHBOARD },
             { key: 'maps', label: 'Maps', route: APP_ROUTES.MAPS },
             { key: 'kelas', label: 'Kelas', route: APP_ROUTES.CLASSES },
             { key: 'rekap', label: 'Rekap', route: APP_ROUTES.ASSISTANT_REKAP },
@@ -110,6 +113,8 @@ export function RoleTabBar() {
       case 'kelas':
       case 'lab':
         return <Layers size={size} color={color} strokeWidth={strokeWidth} />;
+      case 'dashboard':
+        return <BarChart3 size={size} color={color} strokeWidth={strokeWidth} />;
       case 'rekap':
         return <List size={size} color={color} strokeWidth={strokeWidth} />;
       case 'izin':

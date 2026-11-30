@@ -10,6 +10,8 @@ import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { sortAttendanceEntries, useAttendance } from '@/features/attendance';
 import { useAuth } from '@/features/auth';
+import { evaluateAttendanceLateness } from '@/features/fines';
+import { useLabs } from '@/features/labs/firestore-labs';
 import {
   LeaveAttachmentPreview,
   resolveLeaveAttachment,
@@ -30,7 +32,7 @@ type UnifiedHistoryItem = {
   subtitle: string;
   kind: 'hadir' | 'izin';
   statusLabel: string;
-  statusTone: 'hadir' | 'pending' | 'approved' | 'rejected';
+  statusTone: 'hadir' | 'late' | 'pending' | 'approved' | 'rejected';
   hasUnreadDot?: boolean;
   sortOrder: number;
   sentimentAnalysis?: LeaveSentimentAnalysis;
@@ -64,6 +66,7 @@ export default function AttendanceHistoryScreen() {
     useAttendance();
   const { requests: leaveRequests, loading: loadingLeave } = useLeave();
   const { sessions, classes } = usePracticum();
+  const { labs } = useLabs();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
@@ -78,6 +81,10 @@ export default function AttendanceHistoryScreen() {
     () => new Map(classes.map((item) => [item.id, item])),
     [classes],
   );
+  const labById = useMemo(
+    () => new Map(labs.map((item) => [item.id, item])),
+    [labs],
+  );
 
   const groupedCourses = useMemo(() => {
     const items: UnifiedHistoryItem[] = [];
@@ -85,19 +92,37 @@ export default function AttendanceHistoryScreen() {
     sortAttendanceEntries(records, false).forEach((entry) => {
       const session = sessionById.get(entry.sessionId);
       const cls = classById.get(entry.classId);
+      const lab = session?.labId ? labById.get(session.labId) : undefined;
       const courseName =
         session?.courseName ?? cls?.courseName ?? session?.className ?? 'Praktikum Lab';
       const title = session
         ? `${session.title} · ${session.location}`
         : `Sesi ${entry.sessionId}`;
+
+      const lateness =
+        entry.attendedAtMs !== null
+          ? evaluateAttendanceLateness({
+              attendedAt: entry.attendedAtMs,
+              openedAt: session?.openedAt,
+              startsAt: session?.startsAt,
+              gracePeriodMinutes: lab?.defaultGracePeriodMinutes,
+            })
+          : null;
+      const isLate = Boolean(lateness?.isLate);
+
       items.push({
         id: `att-${entry.id}`,
         courseName,
         title,
         subtitle: entry.hasPendingWrites ? 'Menunggu sinkronisasi server' : entry.attendedAt,
         kind: 'hadir',
-        statusLabel: 'Hadir',
-        statusTone: 'hadir',
+        statusLabel:
+          entry.attendedAtMs === null
+            ? 'Hadir'
+            : isLate
+              ? `Terlambat ${lateness?.minutesLate ?? 1} mnt`
+              : 'Tepat Waktu',
+        statusTone: isLate ? 'late' : 'hadir',
         sortOrder: entry.attendedAtMs ?? 0,
       });
     });
@@ -164,7 +189,7 @@ export default function AttendanceHistoryScreen() {
       courseName,
       entries,
     }));
-  }, [classById, filterMode, leaveRequests, records, searchQuery, sessionById]);
+  }, [classById, filterMode, labById, leaveRequests, records, searchQuery, sessionById]);
 
   if (user?.role !== 'student') {
     return (
@@ -296,7 +321,9 @@ export default function AttendanceHistoryScreen() {
                 >
                   {group.entries.map((entry) => {
                     const isRosy =
-                      entry.statusTone === 'pending' || entry.statusTone === 'rejected';
+                      entry.statusTone === 'pending' ||
+                      entry.statusTone === 'rejected' ||
+                      entry.statusTone === 'late';
 
                     return (
                       <View

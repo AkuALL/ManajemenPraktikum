@@ -27,6 +27,9 @@ import {
 function readEnv(name) {
   const value = process.env[name]?.trim();
   if (!value) {
+    if (name === 'SEED_PASSWORD') {
+      return '11111111';
+    }
     throw new Error(`Env ${name} belum diisi. Jalankan dengan node --env-file=.env scripts/seed-firestore.mjs`);
   }
   return value;
@@ -624,6 +627,12 @@ async function main() {
     for (const account of SEED_ACCOUNTS) {
       const seeded = await ensureAccount(auth, db, account);
       seededAccounts.push(seeded);
+    }
+
+    if (process.argv.includes('--users-only')) {
+      console.log(`\nBerhasil mengisi kembali koleksi users sebanyak ${seededAccounts.length} akun.`);
+      await terminate(db);
+      return;
     }
 
     const assistants = seededAccounts.filter((acc) => acc.role === 'assistant');

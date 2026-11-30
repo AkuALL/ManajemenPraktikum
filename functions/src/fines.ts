@@ -4,8 +4,8 @@ import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/fire
 
 import { db, region } from './firebase-admin.js';
 
-const DEFAULT_GRACE_PERIOD_MINUTES = 15;
-const DEFAULT_FINE_AMOUNT = 10000;
+const DEFAULT_GRACE_PERIOD_MINUTES = 1;
+const DEFAULT_FINE_AMOUNT = 1000;
 
 function toMillis(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value;

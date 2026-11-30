@@ -4,8 +4,8 @@
  */
 import type { FineRecord, FineStatus } from '@/types';
 
-export const DEFAULT_GRACE_PERIOD_MINUTES = 15;
-export const DEFAULT_FINE_AMOUNT = 10000;
+export const DEFAULT_GRACE_PERIOD_MINUTES = 1;
+export const DEFAULT_FINE_AMOUNT = 1000;
 
 export type LatenessEvaluationInput = {
   attendedAt: unknown;
