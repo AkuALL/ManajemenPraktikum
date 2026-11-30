@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import {
   BarChart3,
-  BarChart3,
   CheckCircle2,
   Clock,
   Home,
@@ -113,8 +112,6 @@ export function RoleTabBar() {
       case 'kelas':
       case 'lab':
         return <Layers size={size} color={color} strokeWidth={strokeWidth} />;
-      case 'dashboard':
-        return <BarChart3 size={size} color={color} strokeWidth={strokeWidth} />;
       case 'rekap':
         return <List size={size} color={color} strokeWidth={strokeWidth} />;
       case 'izin':
