@@ -67,6 +67,7 @@ function parseAttendanceDoc(
     studentIdentifier:
       typeof data.studentIdentifier === 'string' ? data.studentIdentifier : '-',
     attendedAtMs,
+    attendanceStatus: data.attendanceStatus === 'excused' ? 'excused' : undefined,
     attendedAt: formatServerTime(attendedAtMs, 'datetime'),
     latitude: typeof data.latitude === 'number' ? data.latitude : undefined,
     longitude: typeof data.longitude === 'number' ? data.longitude : undefined,
@@ -119,7 +120,8 @@ function subscribeAttendanceQuery(
           fromCache: docSnap.metadata.fromCache,
           hasPendingWrites: docSnap.metadata.hasPendingWrites,
         });
-        if (parsed) entries.push(parsed);
+        // Approved leave has a separate timeline/roster entry and must never count as present.
+        if (parsed && parsed.attendanceStatus !== 'excused') entries.push(parsed);
       });
 
       onData(sortAttendanceEntries(entries, ascending), {
@@ -182,7 +184,9 @@ export const firestoreAttendanceAdapter: AttendancePort = {
           ok: false,
           reason: 'duplicate',
           record: existing,
-          message: 'Kehadiran Anda pada sesi ini sudah tercatat.',
+          message: existing.attendanceStatus === 'excused'
+            ? 'Izin Anda untuk sesi ini sudah disetujui.'
+            : 'Kehadiran Anda pada sesi ini sudah tercatat.',
         };
       }
 
@@ -203,6 +207,9 @@ export const firestoreAttendanceAdapter: AttendancePort = {
       });
 
       const created = await findExistingAttendance(session.id, user.uid);
+      if (created?.attendanceStatus === 'excused') {
+        return { ok: false, reason: 'duplicate', record: created, message: 'Izin Anda untuk sesi ini sudah disetujui.' };
+      }
 
       void syncLateAttendanceFines(user).catch((err) => {
         console.warn('Gagal evaluasi denda otomatis saat presensi:', err);
@@ -237,7 +244,9 @@ export const firestoreAttendanceAdapter: AttendancePort = {
             ok: false,
             reason: 'duplicate',
             record: existing,
-            message: 'Kehadiran Anda pada sesi ini sudah tercatat.',
+            message: existing.attendanceStatus === 'excused'
+              ? 'Izin Anda untuk sesi ini sudah disetujui.'
+              : 'Kehadiran Anda pada sesi ini sudah tercatat.',
           };
         }
 
@@ -291,7 +300,11 @@ export async function recordAssistantAttendance(input: {
   const id = buildAttendanceDocId(session.id, student.uid);
   try {
     const existing = await findExistingAttendance(session.id, student.uid);
-    if (existing) return { ok: false, reason: 'duplicate', record: existing, message: 'Presensi praktikan ini sudah tercatat.' };
+    if (existing) return {
+      ok: false, reason: 'duplicate', record: existing,
+      message: existing.attendanceStatus === 'excused'
+        ? 'Izin praktikan ini sudah disetujui.' : 'Presensi praktikan ini sudah tercatat.',
+    };
     await setDoc(doc(db, 'attendance', id), {
       sessionId: session.id, classId: session.classId, studentId: student.uid,
       studentName: student.displayName, studentIdentifier: student.identifier,

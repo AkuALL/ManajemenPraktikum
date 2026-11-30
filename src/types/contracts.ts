@@ -4,6 +4,7 @@
  */
 
 import type { UserRole } from './session';
+import type { AIAnalysisResult, AttendanceStatus } from './sprint4-contracts';
 
 export type SessionStatusV2 = 'scheduled' | 'open' | 'closed';
 export type LeaveStatus = 'pending' | 'approved' | 'rejected';
@@ -43,6 +44,7 @@ export type AttendanceEntry = {
   studentIdentifier: string;
   attendedAt: string;
   attendedAtMs: number | null;
+  attendanceStatus?: AttendanceStatus;
   latitude?: number;
   longitude?: number;
   accuracy?: number;
@@ -60,6 +62,7 @@ export type LeaveRequest = {
   sessionId: string;
   classId: string;
   studentId: string;
+  studentName?: string;
   reason: string;
   status: LeaveStatus;
   aiStatus: AiStatus;
@@ -67,6 +70,7 @@ export type LeaveRequest = {
   aiConfidence?: number;
   aiClassifiedAtMs: number | null;
   sentimentAnalysis?: LeaveSentimentAnalysis;
+  aiAnalysis?: AIAnalysisResult;
   attachment?: LeaveAttachment;
   reviewedBy?: string;
   reviewedAtMs: number | null;

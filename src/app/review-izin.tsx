@@ -23,7 +23,8 @@ import {
   useAssistantLeaveRequests,
   useLeave,
 } from '@/features/leave';
-import { formatLeaveSentiment, needsLeaveSentimentAnalysis } from '@/features/leave/sentiment';
+import { AI_RECOMMENDATION_LABELS, AI_SENTIMENT_LABELS } from '@/features/leave/ai-analysis';
+import { formatLeaveSentiment } from '@/features/leave/sentiment';
 import {
   formatSessionTime,
   type StudentCandidate,
@@ -66,7 +67,6 @@ export default function LeaveReviewScreen() {
     Partial<Record<string, 'analyzing' | 'saved' | 'failed'>>
   >({});
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
-  const attemptedSentimentIds = useRef(new Set<string>());
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -140,39 +140,18 @@ export default function LeaveReviewScreen() {
     return pool.find((r) => r.id === focusedRequestId) ?? pool[0] ?? null;
   }, [filteredPending, filteredProcessed, focusedRequestId]);
 
-  const spotlightId = spotlightRequest?.id;
-  const spotlightStatus = spotlightRequest?.status;
-  const spotlightSentiment = spotlightRequest?.sentimentAnalysis;
   const runSentimentAnalysis = useCallback((id: string) => {
-    attemptedSentimentIds.current.add(id);
     setSentimentStates((current) => ({ ...current, [id]: 'analyzing' }));
     const finish = (state: 'saved' | 'failed') => {
       if (isMountedRef.current) {
         setSentimentStates((current) => ({ ...current, [id]: state }));
       }
     };
-    void analyzeLeave(id).then(() => finish('saved'), () => finish('failed'));
+    void analyzeLeave(id).then(
+      (analysis) => finish(analysis.status === 'completed' ? 'saved' : 'failed'),
+      () => finish('failed'),
+    );
   }, [analyzeLeave]);
-
-  useEffect(() => {
-    if (
-      user?.role !== 'assistant' ||
-      !spotlightId ||
-      spotlightStatus !== 'pending' ||
-      !needsLeaveSentimentAnalysis(spotlightSentiment) ||
-      attemptedSentimentIds.current.has(spotlightId)
-    ) {
-      return;
-    }
-
-    runSentimentAnalysis(spotlightId);
-  }, [
-    runSentimentAnalysis,
-    spotlightId,
-    spotlightSentiment,
-    spotlightStatus,
-    user?.role,
-  ]);
 
   const remainingPending = filteredPending.filter((r) => r.id !== spotlightRequest?.id);
 
@@ -181,7 +160,9 @@ export default function LeaveReviewScreen() {
     const trimmedNote = reviewNotes[request.id]?.trim() || undefined;
     confirmAction({
       title: 'Konfirmasi Keputusan',
-      message: `Anda akan ${verb} pengajuan izin ini.`,
+      message: decision === 'approved'
+        ? 'Persetujuan akan mencatat izin pada presensi sesi.'
+        : `Anda akan ${verb} pengajuan izin ini.`,
       confirmText: decision === 'approved' ? 'Setujui' : 'Tolak',
       destructive: decision === 'rejected',
       onConfirm: () => {
@@ -226,7 +207,7 @@ export default function LeaveReviewScreen() {
 
     const studentHeading = student
       ? `${student.displayName} · ${student.identifier}`
-      : session?.title ?? request.studentId;
+      : request.studentName ?? session?.title ?? request.studentId;
     const courseSub = [
       session?.courseName ?? cls?.courseName ?? request.classId,
       session ? formatSessionTime(session.startsAt) : undefined,
@@ -235,15 +216,15 @@ export default function LeaveReviewScreen() {
       .join(' · ');
 
     const sentimentState = sentimentStates[request.id];
-    const needsAnalysis = needsLeaveSentimentAnalysis(request.sentimentAnalysis);
+    const analysis = request.aiAnalysis;
+    const needsAnalysis = analysis?.status !== 'completed';
     const isAnalyzing = sentimentState === 'analyzing' && needsAnalysis;
-    const canRetryAnalysis = request.status === 'pending' && needsAnalysis &&
-      sentimentState === 'failed';
+    const canRetryAnalysis = request.status === 'pending' && needsAnalysis && !isAnalyzing;
     const sentimentLabel = isAnalyzing
       ? 'Menganalisis…'
-      : canRetryAnalysis
-        ? 'Analisis gagal'
-        : formatLeaveSentiment(request.sentimentAnalysis);
+      : analysis?.status === 'completed' && analysis.sentiment
+        ? AI_SENTIMENT_LABELS[analysis.sentiment]
+        : 'Tinjauan manual';
 
     return (
       <View
@@ -290,7 +271,7 @@ export default function LeaveReviewScreen() {
               {request.status === 'pending'
                 ? 'Menunggu Konfirmasi'
                 : request.status === 'approved'
-                  ? 'Disetujui'
+                  ? 'Disetujui · Izin'
                   : 'Ditolak'}
             </Text>
           </View>
@@ -298,7 +279,7 @@ export default function LeaveReviewScreen() {
 
         <View style={[styles.aiBanner, { backgroundColor: colors.pacificSoft }]}>
           <Text style={[styles.aiBannerLeft, { color: colors.pacificDark }]}>
-            Sentimen AI: {sentimentLabel}
+            Analisis AI: {sentimentLabel}
           </Text>
           {isAnalyzing ? (
             <ActivityIndicator size="small" color={colors.pacificDark} />
@@ -312,15 +293,31 @@ export default function LeaveReviewScreen() {
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={[styles.aiRetryText, { color: colors.pacificDark }]}>Coba lagi</Text>
+              <Text style={[styles.aiRetryText, { color: colors.pacificDark }]}>
+                {sentimentState === 'failed' ? 'Coba lagi' : 'Analisis'}
+              </Text>
             </Pressable>
           ) : null}
         </View>
-        {request.sentimentAnalysis?.label ? (
+        {analysis?.status === 'completed' ? (
+          <View style={styles.spotlightTitleGroup}>
+            <Text style={[styles.spotlightMeta, { color: colors.textPrimary }]}>
+              {analysis.summary}
+            </Text>
+            <Text style={[styles.spotlightMeta, { color: colors.textSecondary }]}>
+              {AI_RECOMMENDATION_LABELS[analysis.recommendation]} · Keyakinan {Math.round((analysis.confidenceScore ?? 0) * 100)}%
+            </Text>
+            <Text style={[styles.spotlightMeta, { color: colors.textSecondary }]}>
+              Baca alasan dan lampiran sebelum mengambil keputusan.
+            </Text>
+          </View>
+        ) : (
           <Text style={[styles.spotlightMeta, { color: colors.textSecondary }]}>
-            Perkiraan nada tulisan. Baca alasan izin sebelum mengambil keputusan.
+            {analysis?.summary ?? (request.sentimentAnalysis?.label
+              ? `Sentimen sebelumnya: ${formatLeaveSentiment(request.sentimentAnalysis)}. Tinjau alasan secara manual.`
+              : 'Analisis belum tersedia. Tinjau alasan izin secara manual.')}
           </Text>
-        ) : null}
+        )}
 
         <View style={[styles.reasonBox, { backgroundColor: colors.background }]}>
           <Text style={[styles.reasonText, { color: colors.textPrimary }]}>
@@ -493,7 +490,7 @@ export default function LeaveReviewScreen() {
                         {name}
                       </Text>
                       <Text style={[styles.spotlightMeta, { color: colors.textSecondary }]}>
-                        Sentimen AI: {formatLeaveSentiment(item.sentimentAnalysis)}
+                        {item.aiAnalysis?.sentiment ? AI_SENTIMENT_LABELS[item.aiAnalysis.sentiment] : 'Tinjauan manual'}
                         {hasAttachment ? ' · Lampiran' : ''}
                       </Text>
                       <View style={[styles.pendingPill, { backgroundColor: colors.rosySoft }]}>

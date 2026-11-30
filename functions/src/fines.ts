@@ -32,7 +32,7 @@ export const issueFineOnLateAttendance = onDocumentCreated(
   { document: 'attendance/{attendanceId}', region },
   async (event) => {
     const attendance = event.data?.data();
-    if (!attendance) return;
+    if (!attendance || attendance.attendanceStatus === 'excused') return;
 
     const sessionId = typeof attendance.sessionId === 'string' ? attendance.sessionId : '';
     const studentId = typeof attendance.studentId === 'string' ? attendance.studentId : '';
@@ -75,10 +75,7 @@ export const issueFineOnLateAttendance = onDocumentCreated(
     }
 
     // Jika praktikan sudah memiliki izin yang disetujui pada sesi ini, denda dibebaskan.
-    const leaveSnap = await db.collection('leaveRequests').doc(`${sessionId}_${studentId}`).get();
-    if (leaveSnap.exists && leaveSnap.data()?.status === 'approved') {
-      return;
-    }
+    const leaveRef = db.collection('leaveRequests').doc(`${sessionId}_${studentId}`);
 
     const rawAmount =
       typeof session.fineAmount === 'number'
@@ -92,8 +89,8 @@ export const issueFineOnLateAttendance = onDocumentCreated(
 
     try {
       await db.runTransaction(async (tx) => {
-        const existing = await tx.get(fineRef);
-        if (existing.exists) return;
+        const [existing, leave] = await Promise.all([tx.get(fineRef), tx.get(leaveRef)]);
+        if (existing.exists || leave.data()?.status === 'approved') return;
 
         tx.set(fineRef, {
           id: fineId,
@@ -129,7 +126,7 @@ export const issueFineOnLateAttendance = onDocumentCreated(
  * Membebaskan/membatalkan tagihan denda (`waived`) secara otomatis ketika izin disetujui (`approved`).
  */
 export const waiveFineOnLeaveApproved = onDocumentUpdated(
-  { document: 'leaveRequests/{leaveId}', region },
+  { document: 'leaveRequests/{leaveId}', region, retry: true },
   async (event) => {
     if (!event.data) return;
     const before = event.data.before.data();
@@ -163,6 +160,7 @@ export const waiveFineOnLeaveApproved = onDocumentUpdated(
         leaveId: event.params.leaveId,
         error: error instanceof Error ? error.message : String(error),
       });
+      throw error;
     }
   },
 );

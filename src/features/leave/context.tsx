@@ -9,11 +9,11 @@ import {
 } from 'react';
 
 import { useAuth } from '@/features/auth';
-import { buildLeaveRequestDocId, type LeaveAttachment, type LeaveRequest, type SessionSummary } from '@/types';
+import { buildLeaveRequestDocId, type AIAnalysisResult, type LeaveAttachment, type LeaveRequest, type SessionSummary } from '@/types';
 
 import { saveLeaveAttachment, type LeaveAttachmentMeta } from './attachment-store';
 import { uploadLeaveAttachment } from './attachment-upload';
-import { requestLeaveSentiment } from './classify-leave-reason';
+import { requestLeaveAnalysis } from './classify-leave-reason';
 import { firestoreLeaveAdapter } from './firestore-adapter';
 import {
   isLeaveEligibleStatus,
@@ -52,7 +52,7 @@ type LeaveContextValue = {
     reason: string,
     attachment?: LeaveAttachmentMeta | null,
   ) => Promise<SubmitLeaveResult>;
-  analyzeLeave: (leaveRequestId: string) => Promise<void>;
+  analyzeLeave: (leaveRequestId: string) => Promise<AIAnalysisResult>;
   reviewLeave: (
     leaveRequestId: string,
     decision: 'approved' | 'rejected',
@@ -176,9 +176,7 @@ export function LeaveProvider({
             },
           );
         }
-        if (!sentimentAnalysis) {
-          void requestLeaveSentiment(request.id).catch(() => undefined);
-        }
+        void requestLeaveAnalysis(request.id).catch(() => undefined);
         return { ok: true, request };
       } catch (error) {
         return {
@@ -198,7 +196,7 @@ export function LeaveProvider({
       if (user?.role !== 'assistant') {
         throw new LeavePortError('forbidden', 'Hanya Asisten yang dapat mengulang analisis izin.');
       }
-      await requestLeaveSentiment(leaveRequestId);
+      return requestLeaveAnalysis(leaveRequestId);
     },
     [user?.role],
   );

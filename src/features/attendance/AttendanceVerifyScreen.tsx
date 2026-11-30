@@ -40,6 +40,7 @@ import { useAttendance } from './context';
 import { deriveAttendanceEligibility } from './eligibility';
 import { resolveSessionLocationSummary } from '@/features/labs/fsm-undip-labs';
 import { useAttendanceLocation } from './useAttendanceLocation';
+import { useLeave } from '@/features/leave';
 
 export function AttendanceVerifyScreen() {
   const router = useRouter();
@@ -49,6 +50,7 @@ export function AttendanceVerifyScreen() {
   const { labs } = useLabs();
   const { sessions, loadingSessions, sessionsError, retryData } = usePracticum();
   const { records } = useAttendance();
+  const { requests: leaveRequests } = useLeave();
 
   const isStudent = user?.role === 'student';
   const location = useAttendanceLocation(isStudent);
@@ -81,6 +83,8 @@ export function AttendanceVerifyScreen() {
         : undefined,
     [activeSession, records],
   );
+  const excused = Boolean(activeSession && leaveRequests.some((request) =>
+    request.sessionId === activeSession.id && request.status === 'approved'));
 
   const resolvedLocation = useMemo(
     () => (activeSession ? resolveSessionLocationSummary(activeSession, labs) : null),
@@ -151,7 +155,7 @@ export function AttendanceVerifyScreen() {
   };
 
   const handleOpenQrScanner = () => {
-    if (!activeSession || !eligibility?.canSubmit || existingRecord) {
+    if (!activeSession || !eligibility?.canSubmit || existingRecord || excused) {
       return;
     }
     router.push({
@@ -355,7 +359,7 @@ export function AttendanceVerifyScreen() {
               </View>
 
               {/* Kartu Validasi Jarak, Status Radius, & Indikator GPS (FR-02, FR-03, FR-04) */}
-              <AttendanceEligibilityCard
+              {!excused ? <AttendanceEligibilityCard
                 eligibility={eligibility}
                 geofence={geofence}
                 labSummary={resolvedLocation.summary}
@@ -367,10 +371,16 @@ export function AttendanceVerifyScreen() {
                 onRefreshLocation={() => {
                   void location.refreshLocation();
                 }}
-              />
+              /> : null}
 
               {/* Area Aksi Presensi Terproteksi: hanya membuka Scan QR bila validasi radius lolos */}
-              {existingRecord ? (
+              {excused ? (
+                <View accessibilityLiveRegion="polite"
+                  style={[styles.card, { backgroundColor: colors.pacificSoft, borderColor: colors.pacificLight }]}>
+                  <Text style={[styles.attendedTitle, { color: colors.pacificDark }]}>Izin disetujui</Text>
+                  <Text style={[styles.attendedMeta, { color: colors.pacificDark }]}>Sesi ini tercatat sebagai izin.</Text>
+                </View>
+              ) : existingRecord ? (
                 <View
                   style={[
                     styles.card,
