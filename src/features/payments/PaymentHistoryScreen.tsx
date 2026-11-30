@@ -92,7 +92,7 @@ export function PaymentHistoryScreen() {
 
     const unsubscribe = subscribePersistentPaymentHistory({
       userId: user.uid,
-      isAssistant: user.role === 'assistant',
+      isAssistant: user.role === 'assistant' || user.role === 'admin',
       onUpdate: (data) => {
         setFines(data.fines);
         setTransactions(data.transactions);

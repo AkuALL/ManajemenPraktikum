@@ -2,13 +2,16 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import {
+  BarChart3,
   CheckCircle2,
   Clock,
   Home,
   Layers,
   List,
   MapPin,
+  Receipt,
   ScanLine,
+  SlidersHorizontal,
   User,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -49,23 +52,34 @@ export function RoleTabBar() {
   const role = activeIdentity.role;
 
   const tabs: DockTab[] =
-    role === 'assistant'
+    role === 'admin'
       ? [
-          { key: 'beranda', label: 'Beranda', route: APP_ROUTES.HOME },
+          { key: 'dashboard', label: 'Dashboard', route: APP_ROUTES.DASHBOARD },
+          { key: 'master-lab', label: 'Master Lab', route: APP_ROUTES.MASTER_LAB },
           { key: 'maps', label: 'Maps', route: APP_ROUTES.MAPS },
-          { key: 'kelas', label: 'Kelas', route: APP_ROUTES.CLASSES },
-          { key: 'rekap', label: 'Rekap', route: APP_ROUTES.ASSISTANT_REKAP },
-          { key: 'izin', label: 'Izin', route: APP_ROUTES.ASSISTANT_LEAVE_REVIEW },
-        ]
-      : [
-          { key: 'beranda', label: 'Beranda', route: APP_ROUTES.HOME },
-          { key: 'maps', label: 'Maps', route: APP_ROUTES.MAPS },
-          { key: 'scan', label: 'Scan', route: APP_ROUTES.SCAN, isScan: true },
-          { key: 'riwayat', label: 'Riwayat', route: APP_ROUTES.STUDENT_ATTENDANCE },
+          { key: 'pembayaran', label: 'Denda', route: APP_ROUTES.PAYMENT_HISTORY },
           { key: 'profil', label: 'Profil', route: APP_ROUTES.PROFIL },
-        ];
+        ]
+      : role === 'assistant'
+        ? [
+            { key: 'beranda', label: 'Beranda', route: APP_ROUTES.HOME },
+            { key: 'maps', label: 'Maps', route: APP_ROUTES.MAPS },
+            { key: 'kelas', label: 'Kelas', route: APP_ROUTES.CLASSES },
+            { key: 'rekap', label: 'Rekap', route: APP_ROUTES.ASSISTANT_REKAP },
+            { key: 'izin', label: 'Izin', route: APP_ROUTES.ASSISTANT_LEAVE_REVIEW },
+          ]
+        : [
+            { key: 'beranda', label: 'Beranda', route: APP_ROUTES.HOME },
+            { key: 'maps', label: 'Maps', route: APP_ROUTES.MAPS },
+            { key: 'scan', label: 'Scan', route: APP_ROUTES.SCAN, isScan: true },
+            { key: 'riwayat', label: 'Riwayat', route: APP_ROUTES.STUDENT_ATTENDANCE },
+            { key: 'profil', label: 'Profil', route: APP_ROUTES.PROFIL },
+          ];
 
   const isTabSelected = (tab: DockTab): boolean => {
+    if (tab.key === 'dashboard') {
+      return pathname === APP_ROUTES.DASHBOARD || pathname === '/';
+    }
     if (tab.key === 'beranda') {
       return pathname === '/' || pathname.startsWith('/schedule');
     }
@@ -79,6 +93,12 @@ export function RoleTabBar() {
     const size = 19;
     const strokeWidth = 1.9;
     switch (key) {
+      case 'dashboard':
+        return <BarChart3 size={size} color={color} strokeWidth={strokeWidth} />;
+      case 'master-lab':
+        return <SlidersHorizontal size={size} color={color} strokeWidth={strokeWidth} />;
+      case 'pembayaran':
+        return <Receipt size={size} color={color} strokeWidth={strokeWidth} />;
       case 'beranda':
         return <Home size={size} color={color} strokeWidth={strokeWidth} />;
       case 'maps':

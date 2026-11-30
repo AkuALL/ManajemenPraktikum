@@ -20,6 +20,7 @@ export default function ProfilScreen() {
   if (!user) return null;
 
   const isAssistant = user.role === 'assistant';
+  const isAdmin = user.role === 'admin';
   const enableNotifications = async () => {
     setIsEnablingPush(true);
     try {
@@ -42,9 +43,9 @@ export default function ProfilScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <AppHeader
-          eyebrow={isAssistant ? 'Profil Asisten' : 'Profil Praktikan'}
+          eyebrow={isAdmin ? 'Profil Admin' : isAssistant ? 'Profil Asisten' : 'Profil Praktikan'}
           title={`Hai, ${getFirstName(user.displayName)}`}
-          monoBadge={isAssistant ? user.identifier : `NIM ${user.identifier}`}
+          monoBadge={isAdmin || isAssistant ? user.identifier : `NIM ${user.identifier}`}
           statusBadge="Aktif"
         />
 
@@ -57,14 +58,14 @@ export default function ProfilScreen() {
           >
             <ProfileRow label="Nama lengkap" value={user.displayName} colors={colors} />
             <ProfileRow
-              label={isAssistant ? 'Kode Asisten' : 'NIM'}
+              label={isAdmin ? 'Kode Admin' : isAssistant ? 'Kode Asisten' : 'NIM'}
               value={user.identifier}
               colors={colors}
               mono
             />
             <ProfileRow
               label="Peran"
-              value={isAssistant ? 'Asisten Lab' : 'Praktikan'}
+              value={isAdmin ? 'Admin Lab' : isAssistant ? 'Asisten Lab' : 'Praktikan'}
               colors={colors}
             />
             <ProfileRow label="Semester" value="Semester Genap 2026/2027" colors={colors} isLast />

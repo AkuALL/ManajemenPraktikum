@@ -54,6 +54,15 @@ const QUICK_PROFILES: readonly QuickProfile[] = [
     identifier: '2402030101',
     password: 'Password123!',
   },
+  {
+    id: 'admin-demo',
+    role: 'admin',
+    displayName: 'Admin Laboratorium',
+    subtitle: 'ADM-001 · Admin Lab',
+    email: 'admin1@praktikum.ac.id',
+    identifier: 'ADM-001',
+    password: 'Password123!',
+  },
 ];
 
 export function AuthScreen({ mode }: { mode: AuthMode }) {
@@ -122,9 +131,14 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   }
 
   const isRegister = mode === 'register';
-  const identifierLabel = role === 'assistant' ? 'Kode asisten' : 'NIM';
+  const identifierLabel =
+    role === 'assistant' ? 'Kode asisten' : role === 'admin' ? 'Kode admin' : 'NIM';
   const identifierPlaceholder =
-    role === 'assistant' ? 'Contoh: 2402030101' : 'Contoh: 2402030201';
+    role === 'assistant'
+      ? 'Contoh: 2402030101'
+      : role === 'admin'
+        ? 'Contoh: ADM-001'
+        : 'Contoh: 2402030201';
 
   const applyQuickProfile = (profile: QuickProfile) => {
     setRole(profile.role);
@@ -220,6 +234,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             [
               { value: 'student', label: 'Praktikan' },
               { value: 'assistant', label: 'Asisten Lab' },
+              { value: 'admin', label: 'Admin' },
             ] as const
           ).map((option) => {
             const selected = role === option.value;
@@ -288,7 +303,11 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             label="Email kampus"
             onChangeText={setEmail}
             placeholder={
-              role === 'assistant' ? 'asisten1@praktikum.ac.id' : 'praktikan1@praktikum.ac.id'
+              role === 'assistant'
+                ? 'asisten1@praktikum.ac.id'
+                : role === 'admin'
+                  ? 'admin1@praktikum.ac.id'
+                  : 'praktikan1@praktikum.ac.id'
             }
             value={email}
           />

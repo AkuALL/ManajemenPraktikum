@@ -40,6 +40,17 @@ export const STUDENT_FIXTURES: IdentityFixtureItem[] = [
   },
 ];
 
-export function getIdentitiesByRole(role: 'assistant' | 'student'): IdentityFixtureItem[] {
+export const ADMIN_FIXTURES: IdentityFixtureItem[] = [
+  {
+    id: 'ADM-001',
+    name: 'Admin Laboratorium',
+    identifier: 'ADM-001',
+    role: 'admin',
+    description: 'Admin Lab',
+  },
+];
+
+export function getIdentitiesByRole(role: 'admin' | 'assistant' | 'student'): IdentityFixtureItem[] {
+  if (role === 'admin') return ADMIN_FIXTURES;
   return role === 'assistant' ? ASSISTANT_FIXTURES : STUDENT_FIXTURES;
 }

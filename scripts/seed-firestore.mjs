@@ -260,7 +260,18 @@ const SEED_STUDENTS = [
   ...buildStudentsForAngkatan(25, STUDENT_PROFILES_25),
 ];
 
-const SEED_ACCOUNTS = [...SEED_ASPRAK, ...SEED_STUDENTS];
+const SEED_ADMIN = [
+  {
+    key: 'admin1',
+    email: 'admin1@praktikum.ac.id',
+    password: SEED_PASSWORD,
+    displayName: 'Admin Laboratorium',
+    role: 'admin',
+    identifier: 'ADM-001',
+  },
+];
+
+const SEED_ACCOUNTS = [...SEED_ADMIN, ...SEED_ASPRAK, ...SEED_STUDENTS];
 
 const SEED_LABS = [
   {
@@ -592,7 +603,7 @@ async function main() {
 
   try {
     console.log(
-      `1. Membuat / memverifikasi ${SEED_ACCOUNTS.length} akun (${SEED_ASPRAK.length} Asprak, ${SEED_STUDENTS.length} Praktikan)...`,
+      `1. Membuat / memverifikasi ${SEED_ACCOUNTS.length} akun (${SEED_ADMIN.length} Admin, ${SEED_ASPRAK.length} Asprak, ${SEED_STUDENTS.length} Praktikan)...`,
     );
     const seededAccounts = [];
     for (const account of SEED_ACCOUNTS) {

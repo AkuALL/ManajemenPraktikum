@@ -380,7 +380,7 @@ export class MockPracticumAdapter implements PracticumPort {
   subscribeSessions(
     classId: string | undefined,
     studentId: string | undefined,
-    role: 'assistant' | 'student',
+    role: 'admin' | 'assistant' | 'student',
     onData: (sessions: PracticumSession[], meta: { fromCache: boolean }) => void,
     _onError?: (err: Error) => void,
     knownClassIds?: string[]

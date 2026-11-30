@@ -8,7 +8,7 @@ import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAssistantLeaveRequests, useLeave } from '@/features/leave';
 import { usePracticum } from '@/features/practicum';
 import type { PracticumSession } from '@/features/practicum/types';
-import type { LeaveRequest } from '@/types';
+import type { LeaveRequest, UserRole } from '@/types';
 
 import {
   dismissForegroundEvent,
@@ -18,7 +18,7 @@ import {
   type ForegroundEvent,
 } from './foreground-events';
 
-export function ForegroundNotificationHost({ role }: { role: 'student' | 'assistant' }) {
+export function ForegroundNotificationHost({ role }: { role: UserRole }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { classes, sessions, loadingClasses, loadingSessions, classesError, sessionsError } = usePracticum();

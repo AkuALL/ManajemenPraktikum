@@ -195,7 +195,21 @@ export class FirestorePracticumAdapter implements PracticumPort {
             }
           );
         } else {
-          onData([], { fromCache: false });
+          // Admin membaca seluruh kelas aktif untuk Dashboard Monitoring Lab
+          const classesRef = collection(db, 'classes');
+          unsubscribe = onSnapshot(
+            classesRef,
+            { includeMetadataChanges: true },
+            (snapshot) => {
+              const list = snapshot.docs
+                .filter((docSnap) => docSnap.data().archived !== true)
+                .map((docSnap) => mapClassDoc(docSnap.id, docSnap.data()));
+              onData(list, { fromCache: snapshot.metadata.fromCache });
+            },
+            (err) => {
+              onError?.(err);
+            }
+          );
         }
       })
       .catch((err) => onError?.(err));
@@ -483,7 +497,7 @@ export class FirestorePracticumAdapter implements PracticumPort {
   subscribeSessions(
     classId: string | undefined,
     studentId: string | undefined,
-    role: 'assistant' | 'student',
+    role: 'admin' | 'assistant' | 'student',
     onData: (sessions: PracticumSession[], meta: { fromCache: boolean }) => void,
     onError?: (err: Error) => void,
     knownClassIds?: string[]
@@ -539,12 +553,12 @@ export class FirestorePracticumAdapter implements PracticumPort {
         } else if (knownClassIds !== undefined) {
           // Reuse already-subscribed class IDs to avoid opening a duplicate classes listener.
           unsubscribe = subscribeForClassIds(Array.from(new Set(knownClassIds)).filter(Boolean));
-        } else if ((role === 'student' && studentId) || role === 'assistant') {
+        } else if ((role === 'student' && studentId) || role === 'assistant' || role === 'admin') {
           const classesRef = collection(db, 'classes');
           const qClasses =
             role === 'student'
               ? query(classesRef, where('memberUids', 'array-contains', studentId))
-              : studentId
+              : role === 'assistant' && studentId
                 ? query(classesRef, where('assistantIds', 'array-contains', studentId))
                 : classesRef;
           let sessionsUnsub: (() => void) | null = null;

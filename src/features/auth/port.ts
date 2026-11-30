@@ -61,9 +61,9 @@ export function validateRegisterInput(input: RegisterInput): string | null {
   if (!email) return 'Email wajib diisi.';
   if (!EMAIL_REGEX.test(email)) return 'Format email tidak valid.';
   if (input.identifier.trim().length < 3) {
-    return input.role === 'assistant'
-      ? 'Kode asisten minimal 3 karakter.'
-      : 'NIM minimal 3 karakter.';
+    if (input.role === 'assistant') return 'Kode asisten minimal 3 karakter.';
+    if (input.role === 'admin') return 'Kode admin minimal 3 karakter.';
+    return 'NIM minimal 3 karakter.';
   }
   if (input.password.length < 6) {
     return 'Kata sandi minimal 6 karakter.';

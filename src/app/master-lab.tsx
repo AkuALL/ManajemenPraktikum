@@ -66,7 +66,8 @@ export default function MasterLabScreen() {
   }, [storedLabs]);
 
   useEffect(() => {
-    if (!labsLoading && user?.role === 'assistant' && !seedStarted.current) {
+    const canManageLab = user?.role === 'assistant' || user?.role === 'admin';
+    if (!labsLoading && canManageLab && user?.uid && !seedStarted.current) {
       seedStarted.current = true;
       if (storedLabs.length === 0) {
         void seedFsmLabs(user.uid).catch(() => {
@@ -215,14 +216,14 @@ export default function MasterLabScreen() {
     subtitle: `${l.buildingFloor} · ${l.capacity}`,
   }));
 
-  if (user?.role !== 'assistant') {
+  if (user?.role !== 'assistant' && user?.role !== 'admin') {
     return (
       <View style={[styles.guard, { backgroundColor: colors.background }]}>
         <Text style={[styles.guardTitle, { color: colors.textPrimary }]}>
           Halaman tidak tersedia
         </Text>
         <Text style={[styles.guardBody, { color: colors.textSecondary }]}>
-          Master Lab hanya tersedia untuk Asisten Lab.
+          Master Lab hanya tersedia untuk Admin atau Asisten Lab.
         </Text>
       </View>
     );
