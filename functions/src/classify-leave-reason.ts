@@ -102,7 +102,11 @@ async function requestGemini(
   schema: typeof categorySchema | typeof sentimentSchema | typeof analysisSchema,
 ): Promise<unknown> {
   const { GoogleGenAI } = await import('@google/genai');
-  const { model, clientOptions } = resolveGeminiClientConfig(apiKey, process.env.GEMINI_MODEL);
+  const { model, clientOptions } = resolveGeminiClientConfig(
+    apiKey,
+    process.env.GEMINI_MODEL,
+    process.env.GEMINI_USE_VERTEXAI,
+  );
   const ai = new GoogleGenAI(clientOptions);
   const result = await ai.models.generateContent({
     model,

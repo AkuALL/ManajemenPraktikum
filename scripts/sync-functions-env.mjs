@@ -30,6 +30,7 @@ if (fs.existsSync(rootEnvPath)) {
   const keysToSync = [
     'GEMINI_API_KEY',
     'GEMINI_MODEL',
+    'GEMINI_USE_VERTEXAI',
     'MIDTRANS_IS_PRODUCTION',
     'MIDTRANS_SERVER_KEY',
     'MIDTRANS_SIGNATURE_SECRET_KEY',
