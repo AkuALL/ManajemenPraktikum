@@ -508,18 +508,26 @@ function assertSeedDatasetIntegrity() {
   }
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function ensureAccount(auth, db, account) {
   let credential;
   let status = 'created';
 
   try {
-    credential = await createUserWithEmailAndPassword(auth, account.email, account.password);
-  } catch (error) {
-    if (error?.code !== 'auth/email-already-in-use') {
-      throw error;
-    }
     credential = await signInWithEmailAndPassword(auth, account.email, account.password);
     status = 'existing';
+  } catch (error) {
+    if (
+      error?.code === 'auth/user-not-found' ||
+      error?.code === 'auth/invalid-credential' ||
+      error?.code === 'auth/wrong-password'
+    ) {
+      credential = await createUserWithEmailAndPassword(auth, account.email, account.password);
+      status = 'created';
+    } else {
+      throw error;
+    }
   }
 
   const uid = credential.user.uid;
@@ -549,6 +557,24 @@ async function ensureAccount(auth, db, account) {
 
   await signOut(auth);
   return { ...account, uid, status };
+}
+
+async function ensureAccountWithRetry(auth, db, account, retries = 5) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const res = await ensureAccount(auth, db, account);
+      await sleep(40);
+      return res;
+    } catch (error) {
+      if (error?.code === 'auth/too-many-requests' && attempt < retries) {
+        const waitSec = attempt * 3;
+        console.warn(`[Rate limit Auth] Menunggu ${waitSec} detik sebelum mencoba ulang ${account.email}...`);
+        await sleep(waitSec * 1000);
+        continue;
+      }
+      throw error;
+    }
+  }
 }
 
 function nextWeekdayAt(baseDate, daysAhead, hour) {
@@ -700,7 +726,7 @@ async function main() {
     );
     const seededAccounts = [];
     for (const account of SEED_ACCOUNTS) {
-      const seeded = await ensureAccount(auth, db, account);
+      const seeded = await ensureAccountWithRetry(auth, db, account);
       seededAccounts.push(seeded);
     }
 
@@ -863,6 +889,7 @@ async function main() {
 
       const memberBatch = writeBatch(db);
       let hasBatchOps = false;
+      const missingNims = [];
 
       for (const student of classStudents) {
         const nimDocRef = doc(db, 'classes', classId, 'members', student.identifier);
@@ -877,10 +904,7 @@ async function main() {
             identifier: student.identifier,
             joinedAt: serverTimestamp(),
           });
-          memberBatch.update(doc(db, 'classes', classId), {
-            memberUids: arrayUnion(student.identifier),
-            updatedAt: serverTimestamp(),
-          });
+          missingNims.push(student.identifier);
           if (uidSnap.exists() && student.uid !== student.identifier) {
             memberBatch.delete(uidDocRef);
           }
@@ -889,16 +913,18 @@ async function main() {
           if (nimSnap.data().displayName !== student.displayName) {
             await updateDoc(nimDocRef, { displayName: student.displayName });
           }
-          if (!existing?.memberUids?.includes(student.identifier)) {
-            await updateDoc(doc(db, 'classes', classId), {
-              memberUids: arrayUnion(student.identifier),
-              updatedAt: serverTimestamp(),
-            });
-          }
           if (uidSnap.exists() && student.uid !== student.identifier) {
             await deleteDoc(uidDocRef);
           }
         }
+      }
+
+      if (missingNims.length > 0) {
+        memberBatch.update(doc(db, 'classes', classId), {
+          memberUids: arrayUnion(...missingNims),
+          updatedAt: serverTimestamp(),
+        });
+        hasBatchOps = true;
       }
 
       if (hasBatchOps) {
@@ -921,48 +947,64 @@ async function main() {
       let seededAttendanceCount = 0;
 
       for (const blueprint of blueprints) {
+        let sessionRef;
         const existingDoc = existingByTitle.get(blueprint.title);
         if (existingDoc) {
           existingSessionCount += 1;
-          continue;
+          sessionRef = existingDoc.ref;
+        } else {
+          sessionRef = await addDoc(collection(db, 'sessions'), {
+            classId,
+            title: blueprint.title,
+            location: labData.name,
+            labId: labData.id,
+            locationName: labData.name,
+            latitude: labData.latitude,
+            longitude: labData.longitude,
+            radiusMeters: labData.radiusMeters,
+            gracePeriodMinutes: labData.defaultGracePeriodMinutes,
+            fineAmount: labData.defaultFineAmount,
+            startsAt: Timestamp.fromDate(blueprint.startsAt),
+            endsAt: Timestamp.fromDate(blueprint.endsAt),
+            status: 'scheduled',
+            createdBy: leadAssistant.uid,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          createdSessionCount += 1;
         }
 
-        const sessionRef = await addDoc(collection(db, 'sessions'), {
-          classId,
-          title: blueprint.title,
-          location: labData.name,
-          labId: labData.id,
-          locationName: labData.name,
-          latitude: labData.latitude,
-          longitude: labData.longitude,
-          radiusMeters: labData.radiusMeters,
-          gracePeriodMinutes: labData.defaultGracePeriodMinutes,
-          fineAmount: labData.defaultFineAmount,
-          startsAt: Timestamp.fromDate(blueprint.startsAt),
-          endsAt: Timestamp.fromDate(blueprint.endsAt),
-          status: 'scheduled',
-          createdBy: leadAssistant.uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        createdSessionCount += 1;
+        const currentSessionSnap = await getDoc(sessionRef);
+        const currentStatus = currentSessionSnap.data().status;
 
-        if (blueprint.targetStatus === 'open' || blueprint.targetStatus === 'closed') {
+        if (
+          (blueprint.targetStatus === 'open' || blueprint.targetStatus === 'closed') &&
+          currentStatus === 'scheduled'
+        ) {
           await updateDoc(sessionRef, {
             status: 'open',
             openedBy: leadAssistant.uid,
             openedAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
+        }
 
+        if (blueprint.seedAttendanceIndices.length > 0) {
           for (const studentIdx of blueprint.seedAttendanceIndices) {
             const student = classStudents[studentIdx];
             if (!student) continue;
 
             const attendanceId = `${sessionRef.id}_${student.uid}`;
             const attendanceRef = doc(db, 'attendance', attendanceId);
-            const existingAttendance = await getDoc(attendanceRef);
-            if (!existingAttendance.exists()) {
+            let attendanceExists = false;
+            try {
+              const existingAttendance = await getDoc(attendanceRef);
+              attendanceExists = existingAttendance.exists();
+            } catch {
+              attendanceExists = false;
+            }
+
+            if (!attendanceExists) {
               await setDoc(attendanceRef, {
                 sessionId: sessionRef.id,
                 classId,
@@ -982,15 +1024,16 @@ async function main() {
               seededAttendanceCount += 1;
             }
           }
+        }
 
-          if (blueprint.targetStatus === 'closed') {
-            await updateDoc(sessionRef, {
-              status: 'closed',
-              closedBy: leadAssistant.uid,
-              closedAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
-          }
+        const updatedSnap = await getDoc(sessionRef);
+        if (blueprint.targetStatus === 'closed' && updatedSnap.data().status === 'open') {
+          await updateDoc(sessionRef, {
+            status: 'closed',
+            closedBy: leadAssistant.uid,
+            closedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
         }
       }
 
