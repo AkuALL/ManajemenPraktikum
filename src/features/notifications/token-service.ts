@@ -28,7 +28,6 @@ export async function registerDevicePushToken(userId: string): Promise<PushRegis
         name: 'Notifikasi praktikum',
         description: 'Notifikasi jadwal, izin, dan denda praktikum',
         importance: AndroidImportance.MAX,
-        sound: 'default',
         enableVibrate: true,
         vibrationPattern: [0, 250, 250, 250],
         lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
