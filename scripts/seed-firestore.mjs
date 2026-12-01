@@ -347,11 +347,13 @@ const SEED_LABS = [
 // - Setiap kelas memiliki tepat 2 asprak dengan angkatan SAMA & 18 praktikan dari 1 angkatan yang sama
 // - Pasangan Asprak Angkatan 22: (Al & Qila), (Al & Galang), (Qila & Galang)
 // - Pasangan Asprak Angkatan 23: (Abhi & Raka), (Abhi & Nadia)
+// - Penamaan kelas praktikum mengikuti kelas kuliah (A -> A1/A2/..., B -> B1/B2/..., C -> C1/C2/..., D -> D1/..., E -> E1/...)
 // - Daspro A1 (Al, Qila) dan Daspro A2 (Abhi, Raka) tidak memiliki asprak yang sama
 const SEED_PRACTICUM_COURSES = [
   {
     courseName: 'Dasar Pemrograman',
     className: 'A1',
+    legacyClassNames: ['A'],
     defaultLabId: 'lab-informatika-b',
     asprakKeys: ['al', 'qila'], // keduanya angkatan 22
     studentRange: [0, 18], // 18 praktikan murni angkatan 24
@@ -359,6 +361,7 @@ const SEED_PRACTICUM_COURSES = [
   {
     courseName: 'Dasar Pemrograman',
     className: 'A2',
+    legacyClassNames: ['B'],
     defaultLabId: 'lab-informatika-c',
     asprakKeys: ['abhi', 'raka'], // keduanya angkatan 23
     studentRange: [18, 36], // 18 praktikan murni angkatan 24
@@ -366,20 +369,23 @@ const SEED_PRACTICUM_COURSES = [
   {
     courseName: 'Struktur Data',
     className: 'B1',
+    legacyClassNames: ['C'],
     defaultLabId: 'lab-informatika-d',
     asprakKeys: ['al', 'galang'], // keduanya angkatan 22
     studentRange: [36, 54], // 18 praktikan murni angkatan 24
   },
   {
     courseName: 'Basis Data',
-    className: 'B2',
+    className: 'C1',
+    legacyClassNames: ['B2', 'D'],
     defaultLabId: 'dekanat-fsm',
     asprakKeys: ['qila', 'galang'], // keduanya angkatan 22
     studentRange: [54, 72], // 18 praktikan murni angkatan 25
   },
   {
     courseName: 'Sistem Operasi',
-    className: 'A1',
+    className: 'D1',
+    legacyClassNames: ['A1', 'E'],
     defaultLabId: 'lab-informatika-b',
     asprakKeys: ['abhi', 'nadia'], // keduanya angkatan 23
     studentRange: [72, 90], // 18 praktikan murni angkatan 25
@@ -794,7 +800,8 @@ async function main() {
           (d) =>
             d.archived !== true &&
             d.practicumName === course.courseName &&
-            d.className === course.className,
+            (d.className === course.className ||
+              course.legacyClassNames?.includes(d.className)),
         );
 
       let classId = existing?.id;
@@ -815,9 +822,13 @@ async function main() {
         });
         classId = docRef.id;
         classState = 'created';
-      } else if (existing?.defaultLabId === 'lab-informatika-a') {
+      } else if (
+        existing?.defaultLabId === 'lab-informatika-a' ||
+        existing?.className !== course.className
+      ) {
         const defaultLab = course.defaultLabId ? labById.get(course.defaultLabId) : undefined;
         await updateDoc(doc(db, 'classes', classId), {
+          className: course.className,
           defaultLabId: course.defaultLabId ?? null,
           defaultLabName: defaultLab?.name ?? null,
           updatedAt: serverTimestamp(),

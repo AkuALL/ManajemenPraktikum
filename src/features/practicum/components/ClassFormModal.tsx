@@ -202,7 +202,7 @@ function ClassFormContent({
               backgroundColor: colors.background,
             },
           ]}
-          placeholder="Contoh: A1, A2, B1, B2"
+          placeholder="Contoh: A1, A2, B1, C1, D1, E1"
           placeholderTextColor={colors.textSubtle}
           autoCapitalize="characters"
           value={className}
