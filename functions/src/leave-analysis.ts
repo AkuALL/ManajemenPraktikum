@@ -1,7 +1,7 @@
-export const sentiments = ['urgent_medical', 'urgent_family', 'academic', 'neutral', 'weak_reason'] as const;
+export const sentiments = ['sakit', 'keluarga', 'akademik', 'darurat', 'lainnya'] as const;
 export const recommendations = ['recommend_approval', 'needs_verification', 'manual_review'] as const;
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3-flash-preview';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 export function resolveGeminiClientConfig(apiKey: string, envModel?: string, useVertexAi?: string) {
   const trimmedKey = apiKey.trim();

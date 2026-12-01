@@ -9,11 +9,11 @@ export const MANUAL_LEAVE_ANALYSIS: AIAnalysisResult = {
 };
 
 export const AI_SENTIMENT_LABELS = {
-  urgent_medical: 'Urgensi medis',
-  urgent_family: 'Urgensi keluarga',
-  academic: 'Akademik',
-  neutral: 'Netral',
-  weak_reason: 'Alasan perlu diperjelas',
+  sakit: 'Sakit',
+  keluarga: 'Keluarga',
+  akademik: 'Akademik',
+  darurat: 'Darurat',
+  lainnya: 'Lainnya',
 } satisfies Record<NonNullable<AIAnalysisResult['sentiment']>, string>;
 
 export const AI_RECOMMENDATION_LABELS = {
