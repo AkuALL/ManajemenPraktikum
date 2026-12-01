@@ -16,6 +16,7 @@ import { AppHeader, getFirstName } from '@/components/ui/app-header';
 import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
+import { APP_ROUTES } from '@/features/navigation';
 import {
   formatSessionDate,
   formatSessionTime,
@@ -270,6 +271,14 @@ export function LabDashboardScreen() {
                 count={metrics.ongoingSessions.length + metrics.upcomingSessions.length}
                 colors={colors}
               />
+              <Pressable accessibilityRole="button" onPress={() => router.push(APP_ROUTES.SCHEDULE)}
+                style={({ pressed }) => [
+                  styles.scheduleLink, { backgroundColor: colors.pacificSoft, borderColor: colors.pacificLight },
+                  pressed && styles.pressed,
+                ]}>
+                <CalendarClock size={16} color={colors.pacificDark} />
+                <Text style={[styles.scheduleLinkLabel, { color: colors.pacificDark }]}>Lihat Semua Sesi</Text>
+              </Pressable>
               {metrics.ongoingSessions.length === 0 && metrics.upcomingSessions.length === 0 ? (
                 <EmptySectionCard
                   title="Tidak ada sesi berlangsung atau terjadwal"
@@ -663,6 +672,11 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.sansBold,
     fontSize: 14.5,
   },
+  scheduleLink: {
+    minHeight: 44, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 8,
+    borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7,
+  },
+  scheduleLinkLabel: { fontFamily: FontFamily.sansSemiBold, fontSize: 13, flexShrink: 1 },
   countPill: {
     borderRadius: 999,
     paddingHorizontal: 9,

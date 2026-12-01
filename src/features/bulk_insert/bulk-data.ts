@@ -1,61 +1,71 @@
-import { validateLabDraft } from '../aslab/lab-form';
-import type { LabInput } from '../labs/firestore-labs';
+import { makeLabDraft, validateLabDraft } from '../aslab/lab-form';
+import type { LabInput, StoredLab } from '../labs/firestore-labs';
+import type { PracticumClass } from '../practicum/types';
+import { validateClassInput } from '../practicum/validation';
 import type { BulkInsertType, BulkRowItem } from '@/types';
+
+import { aslabClassId, hasClassName } from './class-creation';
+import { DEFAULT_SESSION_COUNT, validateWeeklySchedule, type WeeklySchedule } from './weekly-schedule';
 
 export type BulkData = Record<string, string>;
 export type BulkRow = BulkRowItem<BulkData>;
-export type BulkFormat = 'csv' | 'json';
-export type BulkTarget = { labId: string; courseId: string; courseName: string };
+type MemberRecord = { id: string; identifier: string; displayName: string };
+type ClassSummary = Pick<PracticumClass, 'id' | 'courseName' | 'className'>;
+type LabSummary = Pick<StoredLab, 'id' | 'roomCode' | 'isActive'>;
 export type BulkRecord =
   | { kind: 'lab'; id: string; data: LabInput }
-  | { kind: 'student' | 'asprak'; id: string; labId: string; identifier: string; displayName: string };
+  | { kind: 'class'; id: string; courseName: string; className: string; labId: string; schedule?: WeeklySchedule }
+  | (MemberRecord & { kind: 'student' })
+  | (MemberRecord & { kind: 'asprak'; classId?: string });
 
 export const MAX_BULK_ROWS = 100;
 export const MAX_BULK_FILE_BYTES = 256_000;
 
-export function bulkFileFormat(name: string): BulkFormat {
-  const extension = name.toLowerCase().split('.').pop();
-  if (extension !== 'json' && extension !== 'csv') throw new Error('Gunakan berkas CSV atau JSON.');
-  return extension;
+export function assertCsvFileName(name: string) {
+  if (!name.toLowerCase().endsWith('.csv')) throw new Error('Unggah berkas dengan ekstensi .csv.');
 }
 
 export const BULK_LABELS = {
   lab: 'Laboratorium',
   student: 'Praktikan',
-  asprak: 'Asprak',
+  asprak: 'Asisten Praktikum',
 } satisfies Record<BulkInsertType, string>;
 
 export const BULK_FIELDS = {
   lab: {
-    name: 'Nama lab', building: 'Gedung', roomCode: 'Kode ruang',
-    floor: 'Lantai (opsional)', capacity: 'Kapasitas', latitude: 'Latitude',
-    longitude: 'Longitude', radiusMeters: 'Radius (meter)',
-    defaultGracePeriodMinutes: 'Toleransi (menit)', defaultFineAmount: 'Denda (Rp)',
+    name: 'Nama lab', roomCode: 'Kode ruang', latitude: 'Latitude', longitude: 'Longitude',
   },
   student: { nim: 'NIM', displayName: 'Nama praktikan' },
-  asprak: { assistantCode: 'Kode Asprak', displayName: 'Nama Asprak' },
+  asprak: { classLabel: 'Kelas Praktikum', assistantCode: 'ID Asprak', displayName: 'Nama' },
 } satisfies Record<BulkInsertType, Record<string, string>>;
 
-const TEMPLATE_ROWS = {
-  lab: {
-    name: 'Lab Komputer A', building: 'Gedung Informatika', roomCode: 'LAB-A', floor: '2',
-    capacity: '32', latitude: '-7.048237', longitude: '110.440766', radiusMeters: '50',
-    defaultGracePeriodMinutes: '15', defaultFineAmount: '20000',
-  },
-  student: { nim: '24060124130101', displayName: 'Contoh Praktikan' },
-  asprak: { assistantCode: 'ASPR-01', displayName: 'Contoh Asprak' },
+const LAB_CLASS_FIELDS = {
+  courseName: 'Matakuliah', className: 'Kelas Praktikum', roomId: 'ID ruang',
+  sessionPeriod: 'Periode Sesi', sessionCount: 'Jumlah Sesi',
 };
+const STUDENT_EXAMPLE = { nim: '24060124130101', displayName: 'Contoh Praktikan' };
 
-export function getTemplate(type: BulkInsertType, format: BulkFormat) {
-  const example = TEMPLATE_ROWS[type];
-  const content = format === 'json'
-    ? JSON.stringify([example], null, 2)
-    : '\uFEFF' + Object.keys(example).join(',') + '\r\n'
-      + Object.values(example).map((value) => '"' + value.replace(/"/g, '""') + '"').join(',') + '\r\n';
+export function getBulkRowFields(type: BulkInsertType, data: BulkData): Record<string, string> {
+  return type === 'lab' && Object.hasOwn(data, 'courseName') ? LAB_CLASS_FIELDS : BULK_FIELDS[type];
+}
+
+export function assistantClassLabel(cls: ClassSummary): string {
+  return `${cls.courseName} · ${cls.className}`;
+}
+
+export function getTemplate(type: BulkInsertType) {
+  const headers = type === 'student' ? Object.keys(STUDENT_EXAMPLE)
+    : Object.values(type === 'lab' ? LAB_CLASS_FIELDS : BULK_FIELDS.asprak);
+  const lines = [headers.join(',')];
+  if (type === 'student') {
+    const cells = Object.values(STUDENT_EXAMPLE).map((value) => '"' + value.replace(/"/g, '""') + '"');
+    lines.push(cells.join(','));
+  }
+  if (type === 'lab') lines.push(`,,,,${DEFAULT_SESSION_COUNT}`);
   return {
-    name: `template-${type === 'student' ? 'praktikan' : type}.${format}`,
-    content,
-    mimeType: format === 'csv' ? 'text/csv' : 'application/json',
+    name: `template-${type === 'student' ? 'praktikan' : type}.csv`,
+    content: '\uFEFF' + lines.join('\r\n') + '\r\n',
+    mimeType: 'text/csv',
   };
 }
 
@@ -110,87 +120,117 @@ function csvRecords(text: string): string[][] {
 }
 
 export function newBulkRow(type: BulkInsertType, index: number, data: BulkData = {}): BulkRow {
-  const fields = Object.keys(BULK_FIELDS[type]);
+  const fields = Object.keys(getBulkRowFields(type, data)).filter((key) =>
+    (key !== 'classLabel' && key !== 'sessionPeriod') || Object.hasOwn(data, key));
+  const values = Object.fromEntries(fields.map((key) => [key, data[key] ?? '']));
+  if (Object.hasOwn(values, 'sessionCount')) values.sessionCount ||= String(DEFAULT_SESSION_COUNT);
   return {
     rowId: String(index),
     rawIndex: index,
-    data: Object.fromEntries(fields.map((key) => [key, data[key] ?? ''])),
-    missingFields: fields.filter((key) => key !== 'floor' && !data[key]?.trim()),
+    data: values,
+    missingFields: fields.filter((key) => !values[key].trim()),
     validationError: null,
     reviewStatus: 'pending',
   };
 }
 
-export function parseBulkFile(type: BulkInsertType, format: BulkFormat, input: string): BulkRow[] {
+function normalizeHeader(value: string): string {
+  return value.toLowerCase().replace(/\s+/g, '');
+}
+
+function matchHeader(header: string, labels: Record<string, string>): string | undefined {
+  const normalized = normalizeHeader(header);
+  return Object.entries(labels).find(([key, label]) =>
+    normalized === normalizeHeader(key) || normalized === normalizeHeader(label))?.[0];
+}
+
+export function parseBulkFile(type: BulkInsertType, input: string): BulkRow[] {
   const text = input.replace(/^\uFEFF/, '').trim();
   if (!text) throw new Error('Berkas kosong.');
-  const fields = Object.keys(BULK_FIELDS[type]);
-  let records: Record<string, unknown>[];
-  if (format === 'csv') {
-    const [headers, ...rows] = csvRecords(text);
-    if (!headers || new Set(headers).size !== headers.length || headers.some((key) => !fields.includes(key))
-      || headers.length === 0 || !headers.includes(fields[0])) {
-      throw new Error('Header CSV tidak sesuai. Gunakan template untuk jenis data yang dipilih.');
-    }
-    if (rows.some((cells) => cells.length > headers.length)) {
-      throw new Error('Ada baris dengan lebih banyak kolom daripada header CSV.');
-    }
-    records = rows.map((cells) => Object.fromEntries(headers.map((key, index) => [key, cells[index]])));
-  } else {
-    const value: unknown = JSON.parse(text);
-    if (!Array.isArray(value) || value.some((row) =>
-      !row || typeof row !== 'object' || Array.isArray(row)
-      || Object.keys(row).some((key) => !fields.includes(key))
-    )) {
-      throw new Error('Struktur JSON tidak sesuai. Gunakan template untuk jenis data yang dipilih.');
-    }
-    records = value;
+  const [csvHeaders, ...rows] = csvRecords(text);
+  const isLabClass = type === 'lab' && csvHeaders?.some((header) => matchHeader(header, LAB_CLASS_FIELDS));
+  const labels = isLabClass ? LAB_CLASS_FIELDS : BULK_FIELDS[type];
+  const fields = Object.keys(labels);
+  const headers = isLabClass || type === 'asprak'
+    ? csvHeaders?.map((header) => matchHeader(header, labels) ?? header) : csvHeaders;
+  const requiredHeaders = isLabClass ? ['courseName', 'className', 'roomId'] : [type === 'asprak' ? 'assistantCode' : fields[0]];
+  if (!headers || new Set(headers).size !== headers.length || headers.some((key) => !fields.includes(key))
+    || requiredHeaders.some((key) => !headers.includes(key))
+    || (isLabClass && headers.includes('sessionCount') && !headers.includes('sessionPeriod'))) {
+    throw new Error('Header CSV tidak sesuai. Gunakan template untuk jenis data yang dipilih.');
   }
-  if (!records.length) throw new Error('Berkas belum berisi baris data.');
-  if (records.length > MAX_BULK_ROWS) throw new Error(`Maksimal ${MAX_BULK_ROWS} baris per berkas.`);
-  return records.map((record, index) => {
-    const values = Object.fromEntries(fields.map((key) => {
-      const value = record[key];
-      const isLabNumber = type === 'lab' && key in TEMPLATE_ROWS.lab
-        && !['name', 'building', 'roomCode'].includes(key);
-      return [key, typeof value === 'string' || (isLabNumber && typeof value === 'number') ? String(value) : ''];
-    }));
-    return newBulkRow(type, index + 1, values);
+  if (rows.some((cells) => cells.length > headers.length)) {
+    throw new Error('Ada baris dengan lebih banyak kolom daripada header CSV.');
+  }
+  const parsed = rows.flatMap((cells, index) => {
+    const values = Object.fromEntries(headers.map((key, column) => [key, cells[column] ?? '']));
+    if (isLabClass && values.sessionCount === String(DEFAULT_SESSION_COUNT)
+      && Object.entries(values).every(([key, value]) => key === 'sessionCount' || !value)) return [];
+    return [newBulkRow(type, index + 1, values)];
   });
+  if (!parsed.length) throw new Error('Berkas belum berisi baris data.');
+  if (parsed.length > MAX_BULK_ROWS) throw new Error(`Maksimal ${MAX_BULK_ROWS} baris per berkas.`);
+  return parsed;
 }
 
-function bulkLabKey(lab: { courseId: string; roomCode: string }) {
-  return 'import-' + [lab.courseId, lab.roomCode]
-    .map((value) => encodeURIComponent(value.trim().toLowerCase()).replace(/~/g, '%7E')).join('~');
+function normalizeClassLabel(value: string): string {
+  return value.trim().replace(/\s*·\s*/g, ' · ').replace(/\s+/g, ' ').toLowerCase();
 }
 
-export function validateBulkRow(type: BulkInsertType, row: BulkRow, target: BulkTarget):
+export function validateBulkRow(
+  type: BulkInsertType, row: BulkRow, classes: readonly ClassSummary[] = [], labs: readonly LabSummary[] = [],
+):
   { record: BulkRecord } | { error: string } {
   if (row.missingFields.length) return { error: 'Isi semua kolom wajib.' };
 
   if (type === 'lab') {
+    if (Object.hasOwn(row.data, 'courseName')) {
+      const validation = validateClassInput({ courseName: row.data.courseName, className: row.data.className });
+      if ('error' in validation) return validation;
+      const { courseName, className } = validation.value;
+      const registeredCourse = classes.find((cls) =>
+        normalizeClassLabel(cls.courseName) === normalizeClassLabel(courseName))?.courseName.trim();
+      if (!registeredCourse) return { error: 'Mata kuliah tidak ditemukan. Isi nama mata kuliah yang terdaftar.' };
+      if (hasClassName(classes, registeredCourse, className)) {
+        return { error: 'Kelas ' + className + ' sudah ada pada mata kuliah ini.' };
+      }
+
+      const roomId = row.data.roomId.trim();
+      const exactLab = labs.find((lab) => lab.id === roomId);
+      const rooms = exactLab ? [exactLab] : labs.filter((lab) => lab.isActive
+        && lab.roomCode?.trim().toLowerCase() === roomId.toLowerCase());
+      if (rooms.length > 1) return { error: 'Kode ruang dipakai lebih dari satu lab. Gunakan ID unik ruang.' };
+      if (!rooms[0]?.isActive) return { error: 'ID ruang tidak ditemukan pada laboratorium aktif.' };
+      const planned = Object.hasOwn(row.data, 'sessionPeriod')
+        ? validateWeeklySchedule(row.data.sessionPeriod, row.data.sessionCount) : undefined;
+      if (planned && 'error' in planned) return planned;
+      return { record: {
+        kind: 'class', id: aslabClassId(registeredCourse, className),
+        courseName: registeredCourse, className, labId: rooms[0].id,
+        ...(planned ? { schedule: planned.schedule } : {}),
+      } };
+    }
     const result = validateLabDraft({
-      name: row.data.name, building: row.data.building, floor: row.data.floor,
-      roomCode: row.data.roomCode, capacity: row.data.capacity,
+      ...makeLabDraft(),
+      name: row.data.name, roomCode: row.data.roomCode,
       latitude: row.data.latitude, longitude: row.data.longitude,
-      radiusMeters: row.data.radiusMeters, defaultFineAmount: row.data.defaultFineAmount,
-      defaultGracePeriodMinutes: row.data.defaultGracePeriodMinutes,
-      courseId: target.courseId, courseName: target.courseName,
     });
     if ('error' in result) return result;
     let id: string;
     try {
-      id = bulkLabKey(result.data);
+      id = 'import-' + encodeURIComponent(result.data.roomCode.toLowerCase()).replace(/~/g, '%7E');
     } catch {
-      return { error: 'Kode ruang atau kode mata kuliah mengandung karakter yang tidak valid.' };
+      return { error: 'Kode ruang mengandung karakter yang tidak valid.' };
     }
-    if (id.length > 1500) return { error: 'Kode ruang dan mata kuliah terlalu panjang.' };
+    if (id.length > 1500) return { error: 'Kode ruang terlalu panjang.' };
     return { record: { kind: type, id, data: result.data } };
   }
 
-  if (!target.labId) return { error: 'Pilih laboratorium aktif terlebih dahulu.' };
   const identifier = row.data[type === 'student' ? 'nim' : 'assistantCode'].trim();
   const displayName = row.data.displayName.trim();
+  if (type === 'student' && identifier.includes('/')) {
+    return { error: 'NIM tidak boleh mengandung garis miring.' };
+  }
   if (!/^[A-Za-z0-9][A-Za-z0-9._/-]{2,39}$/.test(identifier)) {
     return { error: 'NIM atau kode Asprak harus 3–40 karakter dan tidak boleh mengandung spasi.' };
   }
@@ -198,5 +238,15 @@ export function validateBulkRow(type: BulkInsertType, row: BulkRow, target: Bulk
     return { error: 'Nama harus 2–100 karakter.' };
   }
   const id = `${type}_${identifier.toLowerCase().replace(/\//g, '~')}`;
-  return { record: { kind: type, id, identifier, displayName, labId: target.labId } };
+  if (type === 'asprak' && row.data.classLabel) {
+    const value = normalizeClassLabel(row.data.classLabel);
+    const matches = classes.filter((cls) => value === normalizeClassLabel(cls.className)
+      || value === normalizeClassLabel(assistantClassLabel(cls)));
+    if (!matches.length) return { error: 'Kelas praktikum tidak ditemukan. Gunakan nama kelas yang terdaftar.' };
+    if (matches.length > 1) {
+      return { error: 'Kode kelas dipakai di lebih dari satu kelas. Isi dengan format Mata Kuliah · Kode Kelas.' };
+    }
+    return { record: { kind: type, id, identifier, displayName, classId: matches[0].id } };
+  }
+  return { record: { kind: type, id, identifier, displayName } };
 }

@@ -134,7 +134,10 @@ export default function ClassesScreen() {
 
   const handleFormSubmit = async (input: CreateClassInput) => {
     if (editingClass) {
-      await updateClass(editingClass.id, input);
+      await updateClass(editingClass.id, {
+        ...input,
+        lab: input.lab === editingClass.lab ? undefined : input.lab,
+      });
     } else {
       await createClass(input);
     }

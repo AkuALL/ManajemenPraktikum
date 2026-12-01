@@ -1,5 +1,5 @@
 export type LabMember =
-  | { id: string; labId: string; role: 'student' | 'asprak'; identifier: string; displayName: string }
+  | { id: string; labId: string | null; role: 'student' | 'asprak'; identifier: string; displayName: string }
   | { id: string; labId: string; role: 'aslab'; userId: string; initialLabId: string };
 
 function aslabAssignmentId(initialLabId: string): string {
@@ -8,13 +8,15 @@ function aslabAssignmentId(initialLabId: string): string {
 
 export function readLabMember(id: string, data: Record<string, unknown>): LabMember | null {
   const { labId, role } = data;
-  if (typeof labId !== 'string' || !labId) return null;
-  if (role === 'aslab' && typeof data.userId === 'string' && data.userId
+  if (role === 'aslab' && typeof labId === 'string' && labId
+    && typeof data.userId === 'string' && data.userId
     && typeof data.initialLabId === 'string' && data.initialLabId
     && id === aslabAssignmentId(data.initialLabId)) {
     return { id, labId, role, userId: data.userId, initialLabId: data.initialLabId };
   }
-  if ((role === 'student' || role === 'asprak') && typeof data.identifier === 'string'
+  if ((role === 'student' || role === 'asprak')
+    && (labId === null || (typeof labId === 'string' && labId))
+    && typeof data.identifier === 'string'
     && typeof data.displayName === 'string') {
     return { id, labId, role, identifier: data.identifier, displayName: data.displayName };
   }

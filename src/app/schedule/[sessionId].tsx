@@ -31,6 +31,8 @@ export default function SessionDetailScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const { activeIdentity } = useIdentity();
   const isAssistant = activeIdentity?.role === 'assistant';
+  const isAslab = activeIdentity?.role === 'aslab';
+  const isStudent = activeIdentity?.role === 'student';
 
   const {
     classes,
@@ -41,7 +43,6 @@ export default function SessionDetailScreen() {
     updateSession,
     openSession,
     closeSession,
-    deleteSession,
   } = usePracticum();
 
   const { records } = useAttendance();
@@ -88,13 +89,8 @@ export default function SessionDetailScreen() {
       }
     : null;
 
-  const handleDeleteSession = async (id: string) => {
-    await deleteSession(id);
-    router.replace(APP_ROUTES.ASPRAK_SESSIONS as never);
-  };
-
   const handleRescheduleSubmit = async (input: CreateSessionInput) => {
-    if (!practicumSession) return;
+    if (!isAslab || !practicumSession) return;
     await updateSession(practicumSession.id, input);
   };
 
@@ -118,9 +114,10 @@ export default function SessionDetailScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <SubScreenHeader
-          backLabel={isAssistant ? 'Sesi' : 'Beranda'}
+          backLabel={isAssistant ? 'Sesi' : isAslab ? 'Dashboard' : 'Beranda'}
           onBack={() => router.canGoBack() ? router.back()
-            : router.replace(isAssistant ? APP_ROUTES.ASPRAK_SESSIONS as never : '/schedule')}
+            : router.replace(isAssistant ? APP_ROUTES.ASPRAK_SESSIONS as never
+              : isAslab ? APP_ROUTES.DASHBOARD as never : '/schedule')}
           title={session?.courseClass ?? 'Detail Sesi'}
           subtitle={session?.practicumName ?? 'Informasi pertemuan praktikum'}
           rightBadgeLabel={statusPillText || undefined}
@@ -138,7 +135,7 @@ export default function SessionDetailScreen() {
             </Pressable>
           ) : session && practicumSession ? (
             <>
-              {isAssistant && practicumSession.status === 'scheduled' ? (
+              {isAslab && practicumSession.status === 'scheduled' ? (
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => setRescheduleVisible(true)}
@@ -151,8 +148,8 @@ export default function SessionDetailScreen() {
                     pressed && styles.pressed,
                   ]}
                 >
-                  <CalendarClock size={16} color={colors.baltic} strokeWidth={2.1} />
-                  <Text style={[styles.rescheduleBtnText, { color: colors.baltic }]}>
+                  <CalendarClock size={16} color={colors.pacificDark} strokeWidth={2.1} />
+                  <Text style={[styles.rescheduleBtnText, { color: colors.pacificDark }]}>
                     Reschedule / Ubah Jadwal
                   </Text>
                 </Pressable>
@@ -175,7 +172,7 @@ export default function SessionDetailScreen() {
                   <Text style={[styles.modulesTitle, { color: colors.textPrimary }]}>
                     Pertemuan
                   </Text>
-                  <Text style={[styles.modulesCount, { color: colors.baltic }]}>
+                  <Text style={[styles.modulesCount, { color: colors.pacificDark }]}>
                     Pertemuan {currentModuleIndex + 1} dari {totalModules}
                   </Text>
                 </View>
@@ -217,7 +214,7 @@ export default function SessionDetailScreen() {
                             color: chip.active
                               ? '#FCFCFA'
                               : chip.past
-                                ? colors.baltic
+                                ? colors.pacificDark
                                 : colors.textSubtle,
                           },
                         ]}
@@ -229,7 +226,7 @@ export default function SessionDetailScreen() {
                 </View>
               </View>
 
-              {!isAssistant && attendanceEntry ? (
+              {isStudent && attendanceEntry ? (
                 <View
                   style={[
                     styles.attendedBanner,
@@ -253,7 +250,6 @@ export default function SessionDetailScreen() {
                     isAssistant={isAssistant}
                     onOpenSession={openSession}
                     onCloseSession={closeSession}
-                    onDeleteSession={handleDeleteSession}
                   />
                   {practicumSession.status === 'open' ? (
                     <Pressable
@@ -271,7 +267,7 @@ export default function SessionDetailScreen() {
                   ) : null}
                   <AssistantSessionRosterPanel session={practicumSession} />
                 </View>
-              ) : (
+              ) : isStudent ? (
                 <View style={styles.studentActionsWrap}>
                   {attendanceEntry ? (
                     <Pressable
@@ -300,7 +296,7 @@ export default function SessionDetailScreen() {
                     />
                   </View>
                 </View>
-              )}
+              ) : null}
             </>
           ) : (
             <View
@@ -321,25 +317,20 @@ export default function SessionDetailScreen() {
       </ScrollView>
 
       {isAssistant && practicumSession ? (
-        <>
-          <QrSessionBottomSheet
-            visible={qrVisible}
-            onClose={() => setQrVisible(false)}
-            sessionId={practicumSession.id}
-            classId={practicumSession.classId}
-            sessionTitle={practicumSession.courseName ?? practicumSession.title}
-            subtitle={`${practicumSession.className ?? ''} · ${practicumSession.location}`}
-            sessionStatus={practicumSession.status}
-            onOpenSession={() => openSession(practicumSession.id)}
-          />
-          <SessionFormModal
-            visible={rescheduleVisible}
-            classes={classes}
-            initialSession={practicumSession}
-            onClose={() => setRescheduleVisible(false)}
-            onSubmit={handleRescheduleSubmit}
-          />
-        </>
+        <QrSessionBottomSheet
+          visible={qrVisible}
+          onClose={() => setQrVisible(false)}
+          sessionId={practicumSession.id}
+          classId={practicumSession.classId}
+          sessionTitle={practicumSession.courseName ?? practicumSession.title}
+          subtitle={`${practicumSession.className ?? ''} · ${practicumSession.location}`}
+          sessionStatus={practicumSession.status}
+          onOpenSession={() => openSession(practicumSession.id)}
+        />
+      ) : null}
+      {isAslab && practicumSession ? (
+        <SessionFormModal visible={rescheduleVisible} classes={classes} initialSession={practicumSession}
+          onClose={() => setRescheduleVisible(false)} onSubmit={handleRescheduleSubmit} />
       ) : null}
     </View>
   );

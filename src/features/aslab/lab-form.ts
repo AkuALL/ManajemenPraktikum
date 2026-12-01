@@ -1,4 +1,5 @@
 import type { LabInput, StoredLab } from '@/features/labs/firestore-labs';
+import { DEFAULT_FINE_AMOUNT, DEFAULT_GRACE_PERIOD_MINUTES } from '@/features/fines/grace-period';
 import { DEFAULT_LAB_RADIUS_METERS, FSM_UNDIP_LABS } from '@/features/labs/fsm-undip-labs';
 
 export type LabDraft = Record<keyof LabInput, string>;
@@ -11,13 +12,11 @@ export function makeLabDraft(lab?: StoredLab): LabDraft {
     floor: lab?.floor?.toString() ?? '',
     capacity: String(lab?.capacity ?? 32),
     roomCode: lab?.roomCode ?? lab?.id.toUpperCase() ?? '',
-    courseId: lab?.courseId ?? '',
-    courseName: lab?.courseName ?? '',
     latitude: String(location.latitude),
     longitude: String(location.longitude),
     radiusMeters: String(lab?.radiusMeters ?? DEFAULT_LAB_RADIUS_METERS),
-    defaultGracePeriodMinutes: String(lab?.defaultGracePeriodMinutes ?? 1),
-    defaultFineAmount: lab?.defaultFineAmount?.toString() ?? '',
+    defaultGracePeriodMinutes: String(lab?.defaultGracePeriodMinutes ?? DEFAULT_GRACE_PERIOD_MINUTES),
+    defaultFineAmount: String(lab?.defaultFineAmount ?? DEFAULT_FINE_AMOUNT),
   };
 }
 
@@ -30,8 +29,6 @@ export function validateLabDraft(draft: LabDraft): { data: LabInput } | { error:
   const name = draft.name.trim();
   const building = draft.building.trim();
   const roomCode = draft.roomCode.trim();
-  const courseId = draft.courseId.trim();
-  const courseName = draft.courseName.trim();
   const floor = draft.floor.trim() ? parseLabNumber(draft.floor) : null;
   const capacity = parseLabNumber(draft.capacity);
   const latitude = parseLabNumber(draft.latitude);
@@ -41,11 +38,10 @@ export function validateLabDraft(draft: LabDraft): { data: LabInput } | { error:
   const defaultFineAmount = parseLabNumber(draft.defaultFineAmount);
 
   if (name.length < 2 || name.length > 120) return { error: 'Nama lab harus 2–120 karakter.' };
-  if (building.length < 2 || building.length > 160) return { error: 'Nama gedung harus 2–160 karakter.' };
-  if (!roomCode || roomCode.length > 160) return { error: 'Isi kode ruang (maksimal 160 karakter).' };
-  if (!courseId || !courseName || courseId.length > 160 || courseName.length > 160) {
-    return { error: 'Isi kode dan nama mata kuliah (masing-masing maksimal 160 karakter).' };
+  if (building && (building.length < 2 || building.length > 160)) {
+    return { error: 'Nama gedung harus 2–160 karakter jika diisi.' };
   }
+  if (!roomCode || roomCode.length > 160) return { error: 'Isi kode ruang (maksimal 160 karakter).' };
   if (floor !== null && (!Number.isSafeInteger(floor) || floor < 0)) {
     return { error: 'Lantai harus berupa bilangan bulat mulai dari 0.' };
   }
@@ -70,7 +66,7 @@ export function validateLabDraft(draft: LabDraft): { data: LabInput } | { error:
 
   return {
     data: {
-      name, building, roomCode, courseId, courseName, floor, capacity, latitude, longitude,
+      name, building, roomCode, floor, capacity, latitude, longitude,
       radiusMeters, defaultGracePeriodMinutes, defaultFineAmount,
     },
   };

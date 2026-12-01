@@ -13,17 +13,17 @@ type MembersState =
   | { key: string; status: 'ready'; members: LabMember[] }
   | { key: string; status: 'error' };
 
-export function useLabMembers(lab: { id: string; managedBy?: string } | undefined) {
-  const labId = lab?.id;
+export function useLabMembers(lab: { id: string; managedBy?: string } | undefined, unassigned = false) {
+  const labId = unassigned ? null : lab?.id;
   const legacyMember = legacyAslabMember(lab);
   const legacyId = legacyMember?.id;
   const [attempt, setAttempt] = useState(0);
-  const key = `${labId ?? ''}:${legacyId ?? ''}:${attempt}`;
+  const key = `${unassigned ? '/unassigned' : labId ?? ''}:${legacyId ?? ''}:${attempt}`;
   const [state, setState] = useState<MembersState>();
   const [legacyState, setLegacyState] = useState<{ key: string; exists?: boolean }>();
 
   useEffect(() => {
-    if (!labId) return;
+    if (labId === undefined) return;
     return onSnapshot(
       query(collection(db, 'labMembers'), where('labId', '==', labId)),
       (snapshot) => setState({
@@ -56,7 +56,7 @@ export function useLabMembers(lab: { id: string; managedBy?: string } | undefine
 
   return {
     members,
-    loading: Boolean(labId && (!current || (legacyId && !currentLegacy))),
+    loading: labId !== undefined && (!current || Boolean(legacyId && !currentLegacy)),
     error: current?.status === 'error' || Boolean(legacyId && currentLegacy && currentLegacy.exists === undefined),
     retry: () => setAttempt((value) => value + 1),
   };

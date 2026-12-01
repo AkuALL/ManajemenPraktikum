@@ -13,6 +13,7 @@ export interface PracticumClass {
   courseName: string;
   className: string;
   lab?: string;
+  labId?: string;
   assistantIds: string[];
   memberUids?: string[];
   createdBy: string;

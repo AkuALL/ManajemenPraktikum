@@ -14,7 +14,7 @@ import {
 import { AppHeader, getFirstName } from '@/components/ui/app-header';
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
 import { PickerBottomSheet } from '@/components/ui/picker-bottom-sheet';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { BottomTabInset, Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { DEFAULT_LAB_RADIUS_METERS, FSM_UNDIP_LABS } from '@/features/labs/fsm-undip-labs';
 import { saveLab, setLabActive, useLabs } from '@/features/labs/firestore-labs';
@@ -33,12 +33,10 @@ type Field = {
 
 const DETAILS: Field[] = [
   { key: 'name', label: 'Nama laboratorium' },
-  { key: 'building', label: 'Gedung' },
+  { key: 'building', label: 'Gedung (opsional)' },
   { key: 'floor', label: 'Lantai (opsional)', keyboardType: 'number-pad' },
   { key: 'capacity', label: 'Kapasitas (kursi)', keyboardType: 'number-pad' },
   { key: 'roomCode', label: 'Kode ruang' },
-  { key: 'courseId', label: 'Kode mata kuliah' },
-  { key: 'courseName', label: 'Nama mata kuliah' },
 ];
 
 const LOCATION: Field[] = [
@@ -158,7 +156,7 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
   const options = labs.map((lab) => ({
     value: lab.id,
     label: lab.name,
-    subtitle: `${lab.building} · ${lab.isActive ? 'Aktif' : 'Nonaktif'}`,
+    subtitle: [lab.building, lab.isActive ? 'Aktif' : 'Nonaktif'].filter(Boolean).join(' · '),
   }));
   const actionsDisabled = busy || loading || Boolean(error);
 
@@ -175,14 +173,6 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
         statusBadge="Aslab"
       />
       <View style={styles.body}>
-        <Link href={APP_ROUTES.BULK_INSERT as never} asChild>
-          <Pressable
-            accessibilityRole="link"
-            style={StyleSheet.flatten([styles.button, { backgroundColor: colors.pacificSoft }])}
-          >
-            <Text style={[styles.label, { color: colors.pacificDark }]}>Impor data lab dan anggota</Text>
-          </Pressable>
-        </Link>
         <Link href={APP_ROUTES.LAB_MEMBER_TRANSFER as never} asChild>
           <Pressable
             accessibilityRole="link"
@@ -195,7 +185,7 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
           <ActivityIndicator accessibilityLabel="Memuat data laboratorium" color={colors.baltic} />
         ) : error ? (
           <View style={styles.field}>
-            <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{error}</Text>
+            <Text accessibilityRole="alert" style={[styles.bodyText, { color: colors.rosyDark }]}>{error}</Text>
             <Pressable accessibilityRole="button" onPress={retry} style={styles.button}>
               <Text style={[styles.label, { color: colors.pacificDark }]}>Coba lagi</Text>
             </Pressable>
@@ -203,7 +193,7 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
         ) : (
           <>
             {labs.length === 0 ? (
-              <Text style={{ color: colors.textSecondary }}>Belum ada lab. Tambahkan lab pertama di bawah.</Text>
+              <Text style={[styles.bodyText, { color: colors.textSecondary }]}>Belum ada lab. Tambahkan lab pertama di bawah.</Text>
             ) : (
               <View style={styles.actions}>
                 <Pressable
@@ -231,7 +221,7 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
                 {selection ? 'Detail laboratorium' : 'Laboratorium baru'}
               </Text>
               {selectedLab ? (
-                <Text style={{ color: colors.textSecondary }}>Status: {selectedLab.isActive ? 'Aktif' : 'Nonaktif'}</Text>
+                <Text style={[styles.bodyText, { color: colors.textSecondary }]}>Status: {selectedLab.isActive ? 'Aktif' : 'Nonaktif'}</Text>
               ) : null}
               {DETAILS.map(renderField)}
               <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>Lokasi dan presensi</Text>
@@ -245,14 +235,14 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
               </Pressable>
               {LOCATION.map(renderField)}
               {ATTENDANCE.map(renderField)}
-              {formError ? <Text accessibilityRole="alert" style={{ color: colors.rosyDark }}>{formError}</Text> : null}
+              {formError ? <Text accessibilityRole="alert" style={[styles.bodyText, { color: colors.rosyDark }]}>{formError}</Text> : null}
               <Pressable
                 accessibilityRole="button"
                 disabled={actionsDisabled || Boolean(selection && !selectedLab)}
                 onPress={() => void save()}
                 style={[styles.button, { backgroundColor: colors.baltic, opacity: busy ? 0.6 : 1 }]}
               >
-                <Text style={[styles.label, { color: '#fff' }]}>{busy ? 'Memproses…' : 'Simpan lab'}</Text>
+                <Text style={[styles.label, { color: Colors.light.surface }]}>{busy ? 'Memproses…' : 'Simpan lab'}</Text>
               </Pressable>
               {selectedLab ? (
                 <Pressable
@@ -291,7 +281,7 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
               radiusMeters={radius >= 10 && radius <= 500 ? radius : DEFAULT_LAB_RADIUS_METERS}
               onSelectCoordinate={setMapSelection}
             />
-            <Text style={{ color: colors.textPrimary }}>
+            <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
               {mapSelection.latitude.toFixed(6)}, {mapSelection.longitude.toFixed(6)}
             </Text>
             <Pressable
@@ -306,7 +296,7 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
                 setMapSelection(null);
               }}
             >
-              <Text style={[styles.label, { color: '#fff' }]}>Gunakan titik ini</Text>
+              <Text style={[styles.label, { color: Colors.light.surface }]}>Gunakan titik ini</Text>
             </Pressable>
           </View>
         ) : null}
@@ -316,7 +306,7 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: 112 },
+  content: { paddingBottom: BottomTabInset + 16 },
   body: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 16, gap: 14 },
   card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 14 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
@@ -324,6 +314,7 @@ const styles = StyleSheet.create({
   field: { gap: 5 },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontFamily: FontFamily.sansRegular },
   label: { fontFamily: FontFamily.sansMedium, fontSize: 14 },
+  bodyText: { fontFamily: FontFamily.sansRegular, fontSize: 13, lineHeight: 18 },
   title: { fontFamily: FontFamily.displayBold, fontSize: 18 },
   mapBody: { padding: 16, gap: 12 },
 });

@@ -6,7 +6,6 @@ import {
   ChevronUp,
   FileText,
   MapPin,
-  Plus,
   QrCode,
   SlidersHorizontal,
 } from 'lucide-react-native';
@@ -22,15 +21,12 @@ import { APP_ROUTES } from '@/features/navigation';
 import {
   formatSessionDate,
   formatSessionTime,
-  SessionFormModal,
   SessionLifecycleButtons,
   usePracticum,
-  type CreateSessionInput,
   type PracticumSession,
 } from '@/features/practicum';
 import { sessionDateInput } from '@/features/practicum/validation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { showAlert } from '@/lib/cross-platform-alert';
 
 const SHORT_DAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'] as const;
 
@@ -117,13 +113,12 @@ export function BerandaScreen() {
     loadingSessions,
     sessionsError,
     retryData,
-    createSession,
-    updateSession,
     openSession,
     closeSession,
   } = usePracticum();
 
   const isAssistant = user?.role === 'assistant';
+  const isAslab = user?.role === 'aslab';
   const todayStr = useMemo(() => toIsoDateLocal(new Date()), []);
 
   const defaultAnchorDate = useMemo(() => {
@@ -139,8 +134,6 @@ export function BerandaScreen() {
   const [scheduledExpanded, setScheduledExpanded] = useState(true);
   const [closedExpanded, setClosedExpanded] = useState(false);
   const [qrSession, setQrSession] = useState<PracticumSession | null>(null);
-  const [formVisible, setFormVisible] = useState(false);
-  const [editingSession, setEditingSession] = useState<PracticumSession | null>(null);
 
   const weekAnchorDate = useMemo(
     () => shiftIsoDate(defaultAnchorDate, weekOffset * 7),
@@ -210,27 +203,7 @@ export function BerandaScreen() {
     });
   }, []);
 
-  const firstClassName = classes[0]?.className ?? (isAssistant ? 'Asisten Praktikum' : 'Praktikum');
-
-  const handleOpenCreateSession = () => {
-    if (classes.length === 0) {
-      showAlert(
-        'Kelas Belum Ada',
-        'Buat kelas praktikum terlebih dahulu di tab Kelas sebelum menambahkan sesi.',
-      );
-      return;
-    }
-    setEditingSession(null);
-    setFormVisible(true);
-  };
-
-  const handleSessionFormSubmit = async (input: CreateSessionInput) => {
-    if (editingSession) {
-      await updateSession(editingSession.id, input);
-    } else {
-      await createSession(input);
-    }
-  };
+  const firstClassName = isAslab ? 'Asisten Lab' : classes[0]?.className ?? (isAssistant ? 'Asisten Praktikum' : 'Praktikum');
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -242,7 +215,7 @@ export function BerandaScreen() {
           eyebrow={`${formattedHeaderDate} · ${firstClassName}`}
           title={`Hai, ${getFirstName(user?.displayName)}`}
           monoBadge={
-            isAssistant
+            isAssistant || isAslab
               ? user?.identifier ?? 'AST-LAB'
               : `NIM ${user?.identifier ?? '-'}`
           }
@@ -362,19 +335,6 @@ export function BerandaScreen() {
 
           {isAssistant ? (
             <View style={styles.assistantBar}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={handleOpenCreateSession}
-                style={({ pressed }) => [
-                  styles.assistantActionBtn,
-                  { backgroundColor: colors.rosy },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Plus size={15} color="#FCFCFA" strokeWidth={2.4} />
-                <Text style={styles.assistantActionPrimaryText}>Tambah Sesi</Text>
-              </Pressable>
-
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Buka Master Lab"
@@ -758,16 +718,6 @@ export function BerandaScreen() {
         }
       />
 
-      <SessionFormModal
-        visible={formVisible}
-        classes={classes}
-        initialSession={editingSession}
-        onClose={() => {
-          setFormVisible(false);
-          setEditingSession(null);
-        }}
-        onSubmit={handleSessionFormSubmit}
-      />
     </View>
   );
 }
@@ -906,11 +856,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-  },
-  assistantActionPrimaryText: {
-    fontFamily: FontFamily.sansBold,
-    fontSize: 12.5,
-    color: '#FCFCFA',
   },
   assistantActionSecondaryText: {
     fontFamily: FontFamily.sansBold,
