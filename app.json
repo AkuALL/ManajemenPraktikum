@@ -19,7 +19,13 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.akuall.example",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
     },
     "web": {
       "output": "single",
@@ -51,7 +57,7 @@
         "expo-notifications",
         {
           "color": "#12597F",
-          "defaultChannel": "default"
+          "defaultChannel": "practicum-alerts"
         }
       ],
       "expo-image",
@@ -68,6 +74,12 @@
       "eas": {
         "projectId": "67004f2f-a712-42db-8fdb-8c18ea7d0159"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/67004f2f-a712-42db-8fdb-8c18ea7d0159"
     }
   }
 }

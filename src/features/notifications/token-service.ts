@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
+import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { arrayRemove, doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 
@@ -26,7 +26,13 @@ export async function registerDevicePushToken(userId: string): Promise<PushRegis
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('practicum-alerts', {
         name: 'Notifikasi praktikum',
-        importance: AndroidImportance.HIGH,
+        description: 'Notifikasi jadwal, izin, dan denda praktikum',
+        importance: AndroidImportance.MAX,
+        sound: 'default',
+        enableVibrate: true,
+        vibrationPattern: [0, 250, 250, 250],
+        lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
+        showBadge: true,
       });
     }
 
@@ -65,7 +71,8 @@ export async function registerDevicePushToken(userId: string): Promise<PushRegis
     await AsyncStorage.setItem(PUSH_TOKEN_STORAGE_KEY, JSON.stringify({ userId, token }));
 
     return { ok: true, token };
-  } catch {
+  } catch (error) {
+    console.warn('Gagal mendaftarkan Expo push token:', error);
     return { ok: false, reason: 'token-unavailable' };
   }
 }

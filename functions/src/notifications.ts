@@ -83,6 +83,10 @@ async function sendNativePush(eventId: string, uids: string[], message: PushMess
     return Array.isArray(value) ? value.filter((token): token is string => typeof token === 'string' && /^(ExponentPushToken|ExpoPushToken)\[/.test(token)) : [];
   }))];
   if (!tokens.length) {
+    logger.info('Tidak ada token push native terdaftar untuk penerima.', {
+      eventId,
+      recipientCount: uids.length,
+    });
     return;
   }
   for (let index = 0; index < tokens.length; index += 100) {
@@ -91,18 +95,28 @@ async function sendNativePush(eventId: string, uids: string[], message: PushMess
       sound: 'default',
       priority: 'high',
       channelId: 'practicum-alerts',
+      ttl: 3600,
       ...message,
     }));
     const response = await fetch('https://exp.host/--/api/v2/push/send', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(payload),
     });
-    const result = await response.json() as { data?: { status?: string; message?: string }[]; errors?: unknown };
-    if (!response.ok || result.errors || result.data?.some((ticket) => ticket.status === 'error')) {
+    const result = await response.json() as {
+      data?: { status?: string; message?: string; details?: Record<string, unknown> }[];
+      errors?: unknown;
+    };
+    const rejectedTickets = result.data?.filter((ticket) => ticket.status === 'error') ?? [];
+    if (!response.ok || result.errors || rejectedTickets.length > 0) {
       logger.error('Expo menolak notifikasi.', {
         eventId,
         httpStatus: response.status,
-        rejectedTickets: result.data?.filter((ticket) => ticket.status === 'error').length ?? 0,
+        rejectedCount: rejectedTickets.length,
+        rejectedReasons: rejectedTickets.map((ticket) => ({
+          message: ticket.message,
+          details: ticket.details,
+        })),
+        errors: result.errors,
       });
     }
   }
