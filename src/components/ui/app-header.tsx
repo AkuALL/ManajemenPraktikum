@@ -3,7 +3,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { Bell, ChevronLeft } from 'lucide-react-native';
 
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { APP_ROUTES } from '@/features/navigation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
     paddingTop: 6,
   },
   balticCard: {
-    borderRadius: 26,
+    borderRadius: Radius.xl,
     paddingHorizontal: 16,
     paddingTop: 15,
     paddingBottom: 14,
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
   },
   monoChip: {
     backgroundColor: 'rgba(13, 35, 54, 0.28)',
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 11,
     paddingVertical: 5,
   },
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
   },
   statusChip: {
     backgroundColor: 'rgba(252, 252, 250, 0.14)',
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 11,
     paddingVertical: 5,
     flexDirection: 'row',
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: 'rgba(252, 252, 250, 0.16)',
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingLeft: 8,
     paddingRight: 12,
     height: 30,
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     color: '#FCFCFA',
   },
   subRightBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 11,
     paddingVertical: 5,
   },

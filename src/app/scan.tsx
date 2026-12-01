@@ -13,7 +13,7 @@ import { useLabs } from '@/features/labs/firestore-labs';
 import { useLeave } from '@/features/leave';
 import { APP_ROUTES } from '@/features/navigation';
 import { usePracticum } from '@/features/practicum';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { evaluateGeofence, formatDistanceMeters } from '@/features/attendance/geofence';
 
@@ -244,20 +244,20 @@ export default function ScanQrScreen() {
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 24 },
-  dialog: { width: '100%', maxWidth: 420, alignSelf: 'center', backgroundColor: '#FCFCFA', borderRadius: 20, padding: 20, gap: 16 },
+  dialog: { width: '100%', maxWidth: 420, alignSelf: 'center', backgroundColor: '#FCFCFA', borderRadius: Radius.xl, padding: 20, gap: 16 },
   dialogTitle: { fontFamily: FontFamily.displayBold, fontSize: 19 },
   dialogMessage: { fontFamily: FontFamily.sansRegular, fontSize: 14, lineHeight: 21, color: '#4E6273' },
   screen: { flex: 1, backgroundColor: '#0D2336' }, content: { flexGrow: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 18, gap: 16 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, topTitle: { color: '#FCFCFA', fontFamily: FontFamily.displayBold, fontSize: 17 },
-  cameraWrap: { height: 260, overflow: 'hidden', borderRadius: 24, backgroundColor: '#163B55', justifyContent: 'center' }, camera: { flex: 1 },
+  cameraWrap: { height: 260, overflow: 'hidden', borderRadius: Radius.xl, backgroundColor: '#163B55', justifyContent: 'center' }, camera: { flex: 1 },
   permissionBox: { padding: 24, alignItems: 'center', gap: 14 }, permissionText: { color: '#FCFCFA', fontFamily: FontFamily.sansRegular, textAlign: 'center' },
-  cameraButton: { backgroundColor: '#1FA7C1', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 11 }, cameraButtonText: { color: '#FCFCFA', fontFamily: FontFamily.sansBold },
+  cameraButton: { backgroundColor: '#1FA7C1', borderRadius: Radius.md, paddingHorizontal: 16, paddingVertical: 11 }, cameraButtonText: { color: '#FCFCFA', fontFamily: FontFamily.sansBold },
   prompt: { color: '#BCE8F2', textAlign: 'center', fontFamily: FontFamily.sansRegular, fontSize: 12.5 },
-  radiusCard: { backgroundColor: '#122E46', borderRadius: 20, padding: 14, gap: 10, borderWidth: 1, borderColor: '#1E4668' },
+  radiusCard: { backgroundColor: '#122E46', borderRadius: Radius.xl, padding: 14, gap: 10, borderWidth: 1, borderColor: '#1E4668' },
   radiusHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   radiusTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   radiusTitle: { color: '#FCFCFA', fontFamily: FontFamily.sansBold, fontSize: 13.5 },
-  radiusBadge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  radiusBadge: { borderRadius: Radius.sm, paddingHorizontal: 10, paddingVertical: 4 },
   badgeOk: { backgroundColor: 'rgba(59, 210, 162, 0.18)' },
   badgeWarn: { backgroundColor: 'rgba(213, 80, 54, 0.24)' },
   radiusBadgeText: { fontFamily: FontFamily.sansBold, fontSize: 11 },
@@ -266,13 +266,13 @@ const styles = StyleSheet.create({
   radiusMetricsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   metricLabel: { color: '#8FB2C9', fontFamily: FontFamily.sansRegular, fontSize: 11.5 },
   metricValue: { fontFamily: FontFamily.displayBold, fontSize: 22, marginTop: 2 },
-  radiusLimitBox: { backgroundColor: '#0D2336', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'flex-end' },
+  radiusLimitBox: { backgroundColor: '#0D2336', borderRadius: Radius.lg, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'flex-end' },
   limitValue: { color: '#FCFCFA', fontFamily: FontFamily.sansBold, fontSize: 13.5, marginTop: 2 },
   targetText: { color: '#BCE8F2', fontFamily: FontFamily.sansRegular, fontSize: 12 },
   warnHint: { color: '#F8B09E', fontFamily: FontFamily.sansRegular, fontSize: 12, lineHeight: 17 },
-  refreshGpsBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: '#163B55' },
+  refreshGpsBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.sm, backgroundColor: '#163B55' },
   refreshGpsText: { color: '#BCE8F2', fontFamily: FontFamily.sansSemiBold, fontSize: 12 },
-  card: { backgroundColor: '#FCFCFA', borderRadius: 22, padding: 16, gap: 11 },
-  title: { color: '#0D2336', fontFamily: FontFamily.displayBold, fontSize: 16 }, meta: { color: '#4E6273', fontFamily: FontFamily.sansRegular, fontSize: 12.5 }, input: { backgroundColor: '#EEF3F5', borderRadius: 13, paddingHorizontal: 12, minHeight: 46, fontFamily: FontFamily.monoMedium, color: '#0D2336', fontSize: 12 },
-  submit: { backgroundColor: '#D55036', borderRadius: 14, minHeight: 46, alignItems: 'center', justifyContent: 'center' }, submitText: { color: '#FCFCFA', fontFamily: FontFamily.sansBold }, disabled: { opacity: 0.55 }, feedback: { fontFamily: FontFamily.sansSemiBold, fontSize: 12, lineHeight: 17 }, pressed: { opacity: 0.78 }, center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  card: { backgroundColor: '#FCFCFA', borderRadius: Radius.xl, padding: 16, gap: 11 },
+  title: { color: '#0D2336', fontFamily: FontFamily.displayBold, fontSize: 16 }, meta: { color: '#4E6273', fontFamily: FontFamily.sansRegular, fontSize: 12.5 }, input: { backgroundColor: '#EEF3F5', borderRadius: Radius.md, paddingHorizontal: 12, minHeight: 46, fontFamily: FontFamily.monoMedium, color: '#0D2336', fontSize: 12 },
+  submit: { backgroundColor: '#D55036', borderRadius: Radius.md, minHeight: 46, alignItems: 'center', justifyContent: 'center' }, submitText: { color: '#FCFCFA', fontFamily: FontFamily.sansBold }, disabled: { opacity: 0.55 }, feedback: { fontFamily: FontFamily.sansSemiBold, fontSize: 12, lineHeight: 17 }, pressed: { opacity: 0.78 }, center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
 });

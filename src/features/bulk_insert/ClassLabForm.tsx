@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PickerBottomSheet, type PickerOption } from '@/components/ui/picker-bottom-sheet';
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import type { StoredLab } from '@/features/labs/firestore-labs';
 import { usePracticum } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -181,12 +181,12 @@ export function ClassLabForm({ labs, labsLoaded, busy, onCreate }: Props) {
 const styles = StyleSheet.create({
   field: { gap: 4 },
   label: { fontFamily: FontFamily.sansMedium, fontSize: 14 },
-  input: { paddingHorizontal: 12, paddingVertical: 7, minHeight: 44, borderWidth: 1, borderRadius: 10 },
+  input: { paddingHorizontal: 12, paddingVertical: 7, minHeight: 44, borderWidth: 1, borderRadius: Radius.md },
   dropdown: { alignItems: 'center', flexDirection: 'row', gap: 8 },
   value: { fontFamily: FontFamily.sansRegular, fontSize: 14, flexShrink: 1 },
   dropdownValue: { flex: 1 },
   retry: { minHeight: 44, justifyContent: 'center' },
-  save: { alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12 },
+  save: { alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.md },
   buttonLabel: { fontFamily: FontFamily.sansSemiBold, fontSize: 13, textAlign: 'center' },
   pressed: { opacity: 0.82 },
 });

@@ -9,7 +9,7 @@ import {
 import { CheckCircle2, Play, Square, Trash2 } from 'lucide-react-native';
 
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { checkSessionStartWindow } from '../sequence';
@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   primaryButton: {
     height: 44,
     paddingHorizontal: 16,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
   },
   windowInfoBox: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   closedNotice: {
     height: 42,
     paddingHorizontal: 12,
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   errorBox: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   cancelBtn: {
     flex: 1,
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   confirmBtn: {
     flex: 1.3,
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

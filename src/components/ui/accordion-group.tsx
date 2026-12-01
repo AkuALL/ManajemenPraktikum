@@ -2,7 +2,7 @@ import React, { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChevronDown, ChevronRight } from 'lucide-react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 type AccordionGroupProps = {
@@ -76,7 +76,7 @@ export function AccordionGroup({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     paddingHorizontal: 15,
     paddingVertical: 13,
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   badge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 9,
     paddingVertical: 3,
   },

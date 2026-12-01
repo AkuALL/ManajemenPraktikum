@@ -15,7 +15,7 @@ import { AppHeader, getFirstName } from '@/components/ui/app-header';
 import { PickerBottomSheet, type PickerOption } from '@/components/ui/picker-bottom-sheet';
 import { SearchFilterBar } from '@/components/ui/search-filter-bar';
 import { CardListSkeleton, RowListSkeleton } from '@/components/ui/skeleton';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useSessionAttendance } from '@/features/attendance';
 import { useAuth } from '@/features/auth';
 import { evaluateAttendanceLateness } from '@/features/fines';
@@ -682,7 +682,7 @@ const styles = StyleSheet.create({
   classDropdown: {
     flex: 1,
     height: 44,
-    borderRadius: 22,
+    borderRadius: Radius.md,
     paddingHorizontal: 15,
     flexDirection: 'row',
     alignItems: 'center',
@@ -697,7 +697,7 @@ const styles = StyleSheet.create({
   },
   csvBtn: {
     height: 44,
-    borderRadius: 22,
+    borderRadius: Radius.md,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -709,12 +709,12 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   loadingCard: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 15,
   },
   recapRow: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     paddingHorizontal: 13,
     paddingVertical: 11,
     flexDirection: 'row',
@@ -727,7 +727,7 @@ const styles = StyleSheet.create({
   },
   manualButton: {
     alignSelf: 'flex-end',
-    borderRadius: 10,
+    borderRadius: Radius.sm,
     paddingHorizontal: 11,
     paddingVertical: 7,
   },
@@ -736,7 +736,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
   },
   manualPanel: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     padding: 11,
     gap: 8,
   },
@@ -746,7 +746,7 @@ const styles = StyleSheet.create({
   },
   manualInput: {
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: Radius.md,
     minHeight: 58,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -756,7 +756,7 @@ const styles = StyleSheet.create({
   },
   manualConfirm: {
     minHeight: 40,
-    borderRadius: 11,
+    borderRadius: Radius.md,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -790,7 +790,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   leaveBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 9,
     paddingVertical: 4,
   },
@@ -804,7 +804,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   emptyCard: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 22,
     alignItems: 'center',
@@ -822,7 +822,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   retryBtn: {
-    borderRadius: 12,
+    borderRadius: Radius.md,
     paddingHorizontal: 14,
     paddingVertical: 8,
     marginTop: 4,

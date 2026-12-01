@@ -5,7 +5,7 @@ import { Bell, X } from 'lucide-react-native';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { subscribeAllFines, subscribeStudentFines } from '@/features/fines';
 import { useAssistantLeaveRequests, useLeave } from '@/features/leave';
@@ -152,7 +152,7 @@ export function ForegroundNotificationHost({ role }: { role: UserRole }) {
 
 const styles = StyleSheet.create({
   container: { position: 'absolute', left: 12, right: 12, zIndex: 100, alignItems: 'center' },
-  card: { width: '100%', maxWidth: MaxContentWidth, flexDirection: 'row', gap: 10, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: Colors.light.border, backgroundColor: Colors.light.surface, elevation: 8, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  card: { width: '100%', maxWidth: MaxContentWidth, flexDirection: 'row', gap: 10, padding: 14, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.light.border, backgroundColor: Colors.light.surface, elevation: 8, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   content: { flex: 1, gap: 3 },
   title: { fontFamily: FontFamily.sansBold, color: Colors.light.textPrimary, fontSize: 14 },
   message: { fontFamily: FontFamily.sansRegular, color: Colors.light.textSecondary, fontSize: 12.5, lineHeight: 18 },

@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
-import { Bell, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react-native';
+import { Bell, ChevronRight, RefreshCw } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CardListSkeleton } from '@/components/ui/skeleton';
-import { Colors, FontFamily, MaxContentWidth, type ThemeColors } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius, type ThemeColors } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { APP_ROUTES } from '@/features/navigation';
 import {
@@ -123,19 +123,9 @@ export function LabDashboardScreen() {
           {/* Baltic Operational Header Card */}
           <View style={[styles.headerCard, { backgroundColor: colors.baltic }]}>
             <View style={styles.headerTopRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Kembali"
-                onPress={() =>
-                  router.canGoBack()
-                    ? router.back()
-                    : router.replace(APP_ROUTES.MASTER_LAB as never)
-                }
-                style={({ pressed }) => [styles.backPill, pressed && styles.pressed]}
-              >
-                <ChevronLeft size={16} color="#FCFCFA" strokeWidth={1.75} />
-                <Text style={styles.backPillText}>Kembali</Text>
-              </Pressable>
+              <Text accessibilityRole="header" style={styles.pageTitle}>
+                Operasional Lab
+              </Text>
 
               <View style={styles.topActions}>
                 <Pressable
@@ -164,10 +154,6 @@ export function LabDashboardScreen() {
                 </Pressable>
               </View>
             </View>
-
-            <Text accessibilityRole="header" style={styles.pageTitle}>
-              Operasional Lab
-            </Text>
 
             <View style={styles.chipRow}>
               <View style={styles.monoChip}>
@@ -875,7 +861,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   headerCard: {
-    borderRadius: 24,
+    borderRadius: Radius.xl,
     padding: 16,
     gap: 12,
   },
@@ -884,22 +870,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-  },
-  backPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(252, 252, 250, 0.16)',
-    borderRadius: 999,
-    paddingLeft: 8,
-    paddingRight: 12,
-    height: 32,
-  },
-  backPillText: {
-    fontFamily: FontFamily.sansSemiBold,
-    fontSize: 12,
-    lineHeight: 16,
-    color: '#FCFCFA',
   },
   topActions: {
     flexDirection: 'row',
@@ -948,7 +918,7 @@ const styles = StyleSheet.create({
   },
   monoChip: {
     backgroundColor: 'rgba(13, 35, 54, 0.28)',
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 12,
     paddingVertical: 4,
   },
@@ -960,7 +930,7 @@ const styles = StyleSheet.create({
   },
   statusChip: {
     backgroundColor: 'rgba(252, 252, 250, 0.14)',
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 12,
     paddingVertical: 4,
     flexDirection: 'row',
@@ -975,7 +945,7 @@ const styles = StyleSheet.create({
   },
   viewBar: {
     flexDirection: 'row',
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 4,
     gap: 4,
@@ -983,7 +953,7 @@ const styles = StyleSheet.create({
   viewSegment: {
     flex: 1,
     height: 36,
-    borderRadius: 8,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
@@ -1001,7 +971,7 @@ const styles = StyleSheet.create({
   },
   periodBar: {
     flexDirection: 'row',
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 4,
     gap: 4,
@@ -1009,7 +979,7 @@ const styles = StyleSheet.create({
   periodSegment: {
     flex: 1,
     height: 32,
-    borderRadius: 8,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1017,7 +987,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   panel: {
-    borderRadius: 16,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -1216,7 +1186,7 @@ const styles = StyleSheet.create({
   retryBtn: {
     marginTop: 8,
     height: 36,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',

@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { confirmAction } from '@/lib/cross-platform-alert';
 import type { SessionSummary } from '@/types';
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   },
   textarea: {
     minHeight: 88,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   },
   attachmentBox: {
     minHeight: 46,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 14,
     flexDirection: 'row',
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   errorBox: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     height: 48,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

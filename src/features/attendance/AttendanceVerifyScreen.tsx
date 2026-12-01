@@ -23,7 +23,7 @@ import {
   type PickerOption,
 } from '@/components/ui/picker-bottom-sheet';
 import { CardListSkeleton } from '@/components/ui/skeleton';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { useLabs } from '@/features/labs/firestore-labs';
 import { APP_ROUTES } from '@/features/navigation';
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   card: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 16,
     gap: 12,
@@ -550,7 +550,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   switchSessionBtn: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     paddingHorizontal: 11,
     paddingVertical: 6,
@@ -563,7 +563,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
   },
   metaGrid: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     paddingHorizontal: 12,
     paddingVertical: 10,
     gap: 8,
@@ -585,7 +585,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   feedbackBanner: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 11,
@@ -598,7 +598,7 @@ const styles = StyleSheet.create({
   },
   feedbackRetryBtn: {
     alignSelf: 'flex-start',
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
   },
   historyBtn: {
     height: 44,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -639,7 +639,7 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     height: 50,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -656,7 +656,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   emptyCard: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 22,
     alignItems: 'center',
@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryBtn: {
-    borderRadius: 14,
+    borderRadius: Radius.md,
     paddingHorizontal: 14,
     paddingVertical: 9,
     marginTop: 4,

@@ -25,7 +25,7 @@ import {
 
 import { SubScreenHeader } from '@/components/ui/app-header';
 import { CardListSkeleton } from '@/components/ui/skeleton';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { normalizeFineDoc } from '@/features/fines';
 import { APP_ROUTES } from '@/features/navigation';
@@ -585,7 +585,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
-    borderRadius: 18,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 15,
     gap: 12,
@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   badge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   amountBox: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     padding: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -636,7 +636,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   detailGrid: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     padding: 10,
     gap: 6,
   },
@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   statusBanner: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 14,
     flexDirection: 'row',
@@ -682,7 +682,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   errorCard: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 12,
   },
@@ -696,7 +696,7 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     minHeight: 48,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -710,7 +710,7 @@ const styles = StyleSheet.create({
   },
   secondaryBtn: {
     minHeight: 44,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 14,
     flexDirection: 'row',
@@ -723,7 +723,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   stateCard: {
-    borderRadius: 18,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 16,
     gap: 6,

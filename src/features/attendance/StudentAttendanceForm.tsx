@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { Colors, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import type { LabSession, SessionStatusV2, SessionSummary } from '@/types';
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
-    borderRadius: 12,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 16,
     gap: 12,
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
   },
   statusPill: {
     alignSelf: 'flex-start',
-    borderRadius: 8,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 4,
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   attendButton: {
-    borderRadius: 8,
+    borderRadius: Radius.md,
     minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   feedbackBanner: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 16,
     gap: 8,
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 380,
-    borderRadius: 12,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 24,
     gap: 12,
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
   modalButtonSecondary: {
     flex: 1,
     minHeight: 48,
-    borderRadius: 8,
+    borderRadius: Radius.md,
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
   modalButtonPrimary: {
     flex: 1,
     minHeight: 48,
-    borderRadius: 8,
+    borderRadius: Radius.md,
     justifyContent: 'center',
     alignItems: 'center',
   },

@@ -9,6 +9,7 @@ import {
   useColorScheme,
   ActivityIndicator,
 } from 'react-native';
+import { Radius } from '@/constants/theme';
 import { LabSession, SessionActionType } from '@/types';
 
 export interface ConfirmSessionModalProps {
@@ -280,7 +281,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 380,
-    borderRadius: 16,
+    borderRadius: Radius.xl,
     padding: 20,
     borderWidth: 1,
     shadowColor: '#000',
@@ -305,7 +306,7 @@ const styles = StyleSheet.create({
   iconBadge: {
     width: 44,
     height: 44,
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -347,7 +348,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   infoBox: {
-    borderRadius: 10,
+    borderRadius: Radius.md,
     padding: 12,
     marginBottom: 14,
     borderWidth: 1,
@@ -389,7 +390,7 @@ const styles = StyleSheet.create({
   button: {
     flex: 1,
     minHeight: 48,
-    borderRadius: 10,
+    borderRadius: Radius.md,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 16,

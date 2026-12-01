@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ChevronDown, ListFilter, Search, X } from 'lucide-react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 type SearchFilterBarProps = {
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   searchPill: {
     flex: 1,
     height: 42,
-    borderRadius: 21,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 14,
     flexDirection: 'row',
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   },
   filterPill: {
     height: 42,
-    borderRadius: 21,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 13,
     flexDirection: 'row',

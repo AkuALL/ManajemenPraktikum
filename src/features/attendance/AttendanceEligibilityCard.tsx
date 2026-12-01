@@ -19,7 +19,7 @@ import {
   Settings,
 } from 'lucide-react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { showAlert } from '@/lib/cross-platform-alert';
 import type { GeofenceResult, SessionLocationSummary } from '@/types';
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 16,
     gap: 12,
@@ -486,7 +486,7 @@ const styles = StyleSheet.create({
     fontSize: 15.5,
   },
   statusBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   radiusTargetBox: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -541,12 +541,12 @@ const styles = StyleSheet.create({
   },
   progressTrack: {
     height: 8,
-    borderRadius: 999,
+    borderRadius: Radius.xs,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    borderRadius: 999,
+    borderRadius: Radius.xs,
   },
   progressLabels: {
     flexDirection: 'row',
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   feedbackBox: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -590,7 +590,7 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
   },
   sensorPill: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
@@ -599,7 +599,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   coordsList: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     paddingHorizontal: 12,
     paddingVertical: 4,
   },
@@ -631,7 +631,7 @@ const styles = StyleSheet.create({
     height: 1,
   },
   fallbackNote: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 11,
     paddingVertical: 8,
@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
   settingsBtn: {
     flex: 1,
     height: 42,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
   },
   refreshBtn: {
     height: 42,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',

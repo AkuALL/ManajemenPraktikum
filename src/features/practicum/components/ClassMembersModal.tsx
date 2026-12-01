@@ -19,7 +19,7 @@ import {
 
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
 import { RowListSkeleton } from '@/components/ui/skeleton';
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { confirmAction, showAlert } from '@/lib/cross-platform-alert';
 
@@ -931,7 +931,7 @@ const styles = StyleSheet.create({
   },
   roleSwitcher: {
     flexDirection: 'row',
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 4,
     gap: 4,
@@ -939,7 +939,7 @@ const styles = StyleSheet.create({
   roleSegment: {
     flex: 1,
     height: 34,
-    borderRadius: 8,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
@@ -959,7 +959,7 @@ const styles = StyleSheet.create({
   },
   searchBox: {
     height: 42,
-    borderRadius: 21,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 14,
     flexDirection: 'row',
@@ -979,7 +979,7 @@ const styles = StyleSheet.create({
   filterBtn: {
     flex: 1,
     height: 38,
-    borderRadius: 19,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 12,
     flexDirection: 'row',
@@ -996,7 +996,7 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.sansBold,
   },
   inlineDropdown: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 10,
   },
@@ -1006,7 +1006,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   dropChip: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     paddingHorizontal: 11,
     paddingVertical: 6,
@@ -1035,7 +1035,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   candidateRow: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     paddingHorizontal: 12,
     paddingVertical: 11,
     flexDirection: 'row',
@@ -1045,7 +1045,7 @@ const styles = StyleSheet.create({
   checkbox: {
     width: 22,
     height: 22,
-    borderRadius: 7,
+    borderRadius: Radius.xs,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1065,7 +1065,7 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1081,7 +1081,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   memberRow: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     paddingHorizontal: 13,
     paddingVertical: 10,
     flexDirection: 'row',
@@ -1107,13 +1107,13 @@ const styles = StyleSheet.create({
   removeIconBtn: {
     width: 28,
     height: 28,
-    borderRadius: 10,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addTriggerBtn: {
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1124,7 +1124,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
   },
   feedbackBox: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -1134,7 +1134,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   errorBox: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -1144,7 +1144,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   emptyBox: {
-    borderRadius: 16,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 18,
     alignItems: 'center',
@@ -1156,7 +1156,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryPill: {
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },

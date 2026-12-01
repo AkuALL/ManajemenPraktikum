@@ -14,7 +14,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppHeader, getFirstName } from '@/components/ui/app-header';
 import { QrSessionBottomSheet } from '@/features/attendance/QrSessionBottomSheet';
 import { CardListSkeleton } from '@/components/ui/skeleton';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { subscribeStudentFines } from '@/features/fines';
 import { APP_ROUTES } from '@/features/navigation';
@@ -796,7 +796,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   weekResetBtn: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     paddingHorizontal: 11,
     paddingVertical: 5,
@@ -809,7 +809,7 @@ const styles = StyleSheet.create({
   weekNavBtn: {
     width: 34,
     height: 34,
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -817,7 +817,7 @@ const styles = StyleSheet.create({
   weekRangePill: {
     flex: 1,
     height: 34,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 12,
     flexDirection: 'row',
@@ -843,7 +843,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dropdownHeader: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 11,
@@ -861,7 +861,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   dropdownCountPill: {
-    borderRadius: 999,
+    borderRadius: Radius.xs,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
@@ -875,7 +875,7 @@ const styles = StyleSheet.create({
   },
   dayChip: {
     flex: 1,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingVertical: 8,
     alignItems: 'center',
@@ -905,7 +905,7 @@ const styles = StyleSheet.create({
   assistantActionBtn: {
     flex: 1,
     height: 40,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -921,7 +921,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   heroSessionCard: {
-    borderRadius: 22,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 16,
     gap: 10,
@@ -936,7 +936,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statusTag: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 5,
     flexDirection: 'row',
@@ -954,7 +954,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   roomTag: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 5,
     maxWidth: '48%',
@@ -975,7 +975,7 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
   metaStrip: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     paddingHorizontal: 12,
     paddingVertical: 9,
     flexDirection: 'row',
@@ -1000,7 +1000,7 @@ const styles = StyleSheet.create({
   },
   presensiHeroBtn: {
     height: 44,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1018,7 +1018,7 @@ const styles = StyleSheet.create({
   secondaryHeroBtn: {
     flex: 1,
     height: 42,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1033,7 +1033,7 @@ const styles = StyleSheet.create({
   },
   qrBtn: {
     height: 42,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1048,7 +1048,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   compactCard: {
-    borderRadius: 18,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -1071,7 +1071,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   compactBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
@@ -1080,7 +1080,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   emptyCard: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 20,
     alignItems: 'center',
@@ -1098,7 +1098,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryBtn: {
-    borderRadius: 14,
+    borderRadius: Radius.md,
     paddingHorizontal: 14,
     paddingVertical: 9,
     marginTop: 4,

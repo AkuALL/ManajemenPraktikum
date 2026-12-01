@@ -8,7 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { Colors, MaxContentWidth } from '@/constants/theme';
+import { Colors, MaxContentWidth, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export function SkeletonGroup({
@@ -55,7 +55,7 @@ export function SkeletonGroup({
 export function SkeletonBox({
   width = '100%',
   height = 14,
-  radius = 8,
+  radius = Radius.sm,
   style,
 }: {
   width?: DimensionValue;
@@ -101,7 +101,7 @@ export function CardListSkeleton({
               <SkeletonBox width="42%" height={11} />
               <SkeletonBox width="78%" height={18} />
             </View>
-            <SkeletonBox width={74} height={24} radius={12} />
+            <SkeletonBox width={74} height={24} radius={Radius.sm} />
           </View>
 
           <View style={styles.metaRow}>
@@ -112,8 +112,8 @@ export function CardListSkeleton({
 
           {showActions ? (
             <View style={[styles.footerRow, { borderTopColor: colors.border }]}>
-              <SkeletonBox width={88} height={32} radius={12} />
-              <SkeletonBox width={112} height={32} radius={12} />
+              <SkeletonBox width={88} height={32} radius={Radius.sm} />
+              <SkeletonBox width={112} height={32} radius={Radius.sm} />
             </View>
           ) : null}
         </View>
@@ -142,7 +142,7 @@ export function RowListSkeleton({
             <SkeletonBox width="56%" height={14} />
             <SkeletonBox width="36%" height={11} />
           </View>
-          <SkeletonBox width={58} height={24} radius={12} />
+          <SkeletonBox width={58} height={24} radius={Radius.sm} />
         </View>
       ))}
     </SkeletonGroup>
@@ -155,11 +155,11 @@ export function AppShellSkeleton() {
   return (
     <SkeletonGroup label="Memeriksa sesi" style={styles.shell}>
       <View style={[styles.balticCardSkeleton, { backgroundColor: colors.baltic }]}>
-        <SkeletonBox width={120} height={11} radius={6} style={{ opacity: 0.35 }} />
-        <SkeletonBox width={160} height={22} radius={8} style={{ opacity: 0.35 }} />
+        <SkeletonBox width={120} height={11} radius={Radius.xs} style={{ opacity: 0.35 }} />
+        <SkeletonBox width={160} height={22} radius={Radius.sm} style={{ opacity: 0.35 }} />
         <View style={styles.balticBottomRow}>
-          <SkeletonBox width={110} height={26} radius={13} style={{ opacity: 0.3 }} />
-          <SkeletonBox width={92} height={26} radius={13} style={{ opacity: 0.3 }} />
+          <SkeletonBox width={110} height={26} radius={Radius.sm} style={{ opacity: 0.3 }} />
+          <SkeletonBox width={92} height={26} radius={Radius.sm} style={{ opacity: 0.3 }} />
         </View>
       </View>
 
@@ -175,20 +175,20 @@ export function AppShellSkeleton() {
               <SkeletonBox width="45%" height={12} />
               <SkeletonBox width="80%" height={20} />
             </View>
-            <SkeletonBox width={78} height={26} radius={12} />
+            <SkeletonBox width={78} height={26} radius={Radius.sm} />
           </View>
-          <SkeletonBox width="100%" height={36} radius={12} />
+          <SkeletonBox width="100%" height={36} radius={Radius.lg} />
           <View style={styles.metaRow}>
-            <SkeletonBox width="48%" height={40} radius={12} />
-            <SkeletonBox width="48%" height={40} radius={12} />
+            <SkeletonBox width="48%" height={40} radius={Radius.md} />
+            <SkeletonBox width="48%" height={40} radius={Radius.md} />
           </View>
         </View>
       </View>
 
       <View style={[styles.bottomDock, { backgroundColor: colors.dockBg }]}>
-        <SkeletonBox width={54} height={14} radius={7} style={{ opacity: 0.28 }} />
-        <SkeletonBox width={54} height={14} radius={7} style={{ opacity: 0.28 }} />
-        <SkeletonBox width={54} height={14} radius={7} style={{ opacity: 0.28 }} />
+        <SkeletonBox width={54} height={14} radius={Radius.xs} style={{ opacity: 0.28 }} />
+        <SkeletonBox width={54} height={14} radius={Radius.xs} style={{ opacity: 0.28 }} />
+        <SkeletonBox width={54} height={14} radius={Radius.xs} style={{ opacity: 0.28 }} />
       </View>
     </SkeletonGroup>
   );
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   },
   card: {
     borderWidth: 1,
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     padding: 16,
     gap: 12,
   },
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   },
   balticCardSkeleton: {
     marginHorizontal: 14,
-    borderRadius: 26,
+    borderRadius: Radius.xl,
     padding: 16,
     gap: 12,
     maxWidth: MaxContentWidth - 28,
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 14,
     marginBottom: 14,
     height: 62,
-    borderRadius: 31,
+    borderRadius: Radius.xl,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',

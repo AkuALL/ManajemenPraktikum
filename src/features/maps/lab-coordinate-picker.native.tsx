@@ -10,7 +10,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import { LocateFixed, MapPin, RefreshCw, Settings } from 'lucide-react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import type { LabCoordinatePickerProps } from './lab-coordinate-picker';
 import {
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   },
   mapBox: {
     height: 270,
-    borderRadius: 18,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     overflow: 'hidden',
     position: 'relative',
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 10,
     right: 10,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 7,

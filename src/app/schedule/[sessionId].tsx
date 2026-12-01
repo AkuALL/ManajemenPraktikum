@@ -7,7 +7,7 @@ import { CalendarClock, CheckCircle2, QrCode } from 'lucide-react-native';
 import { SubScreenHeader } from '@/components/ui/app-header';
 import { QrSessionBottomSheet } from '@/features/attendance/QrSessionBottomSheet';
 import { CardListSkeleton } from '@/components/ui/skeleton';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { AssistantSessionRosterPanel, useAttendance } from '@/features/attendance';
 import { useIdentity } from '@/features/identity';
 import { LeaveRequestAction } from '@/features/leave';
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   modulesCard: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 16,
     gap: 12,
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     minWidth: 48,
     paddingHorizontal: 12,
     height: 40,
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   attendedBanner: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 11,
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
   },
   attendanceCtaBtn: {
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
   moduleBtn: {
     flex: 1,
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
   },
   rescheduleBtn: {
     height: 44,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   },
   qrBtn: {
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
     color: '#FCFCFA',
   },
   notFound: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 24,
     alignItems: 'center',
