@@ -884,9 +884,6 @@ async function main() {
         await labMemberBatch.commit();
       }
 
-      await signOut(auth);
-      await signInWithEmailAndPassword(auth, leadAssistant.email, leadAssistant.password);
-
       const memberBatch = writeBatch(db);
       let hasBatchOps = false;
       const missingNims = [];
@@ -930,6 +927,9 @@ async function main() {
       if (hasBatchOps) {
         await memberBatch.commit();
       }
+
+      await signOut(auth);
+      await signInWithEmailAndPassword(auth, leadAssistant.email, leadAssistant.password);
 
       const existingSessions = await getDocs(
         query(collection(db, 'sessions'), where('classId', '==', classId)),
