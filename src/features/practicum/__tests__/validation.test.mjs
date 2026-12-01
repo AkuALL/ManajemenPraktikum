@@ -28,7 +28,22 @@ test('FR-14: class input is trimmed and requires meaningful values', () => {
       lab: 'Lab Software',
     },
   });
-  assert.deepEqual(validateClassInput({ courseName: 'A', className: 'IF-3A' }), {
+  const singleLetter = validateClassInput({
+    courseName: 'Dasar Pemrograman',
+    className: ' A ',
+    lab: 'Lab Informatika B',
+  });
+  assert.deepEqual(singleLetter, {
+    value: {
+      courseName: 'Dasar Pemrograman',
+      className: 'A',
+      lab: 'Lab Informatika B',
+    },
+  });
+  assert.deepEqual(validateClassInput({ courseName: 'Dasar Pemrograman', className: '   ', lab: 'Lab B' }), {
+    error: 'Nama kelas tidak boleh kosong',
+  });
+  assert.deepEqual(validateClassInput({ courseName: 'A', className: 'A' }), {
     error: 'Nama praktikum minimal 2 karakter',
   });
   assert.deepEqual(validateClassInput({ courseName: 'Pemrograman Mobile', className: 'IF-3A' }), {

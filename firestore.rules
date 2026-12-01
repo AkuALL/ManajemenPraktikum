@@ -183,7 +183,7 @@ service cloud.firestore {
           || (request.resource.data.memberUids is list
             && request.resource.data.memberUids.size() <= 1000))
         && validText(request.resource.data.practicumName, 2, 120)
-        && validText(request.resource.data.className, 2, 80)
+        && validText(request.resource.data.className, 1, 80)
         && (!request.resource.data.keys().hasAll(['lab'])
           || validText(request.resource.data.lab, 2, 120))
         && validOptionalLabId(request.resource.data)
@@ -203,7 +203,7 @@ service cloud.firestore {
         && request.resource.data.assistantIds is list
         && request.resource.data.assistantIds.size() <= 50
         && validText(request.resource.data.practicumName, 2, 120)
-        && validText(request.resource.data.className, 2, 80)
+        && validText(request.resource.data.className, 1, 80)
         && (!request.resource.data.keys().hasAll(['lab'])
           || validText(request.resource.data.lab, 2, 120))
         && validOptionalLabId(request.resource.data)
