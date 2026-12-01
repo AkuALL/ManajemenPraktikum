@@ -118,9 +118,9 @@ test('leave rules restrict decisions to class assistants and limit student updat
     updateRule,
     /isClassAssistant\(resource\.data\.classId\)[\s\S]*validLeaveDecision\(\)[\s\S]*validLeaveClassificationFailure\(\)[\s\S]*validLeaveClassificationSuccess\(\)/,
   );
-  assert.match(
+  assert.doesNotMatch(
     updateRule,
-    /hasRole\('student'\)[\s\S]*request\.auth\.uid == resource\.data\.studentId[\s\S]*validLeaveClassificationFailure\(\)[\s\S]*validLeaveClassificationSuccess\(\)/,
+    /hasRole\('student'\)[\s\S]*request\.auth\.uid == resource\.data\.studentId/,
   );
   assert.doesNotMatch(
     updateRule,

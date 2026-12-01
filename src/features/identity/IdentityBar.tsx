@@ -16,7 +16,7 @@ export function IdentityBar({ title = 'Praktikum' }: IdentityBarProps) {
 
   const roleLabel =
     activeIdentity?.role === 'aslab'
-      ? 'Asisten Lab'
+      ? 'Asisten Laboratorium'
       : activeIdentity?.role === 'assistant'
       ? 'Asisten Praktikum'
       : activeIdentity?.role === 'student'

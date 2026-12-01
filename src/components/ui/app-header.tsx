@@ -32,6 +32,8 @@ type AppHeaderProps = {
   monoBadge: string;
   statusBadge: string;
   hasUnreadNotification?: boolean;
+  backLabel?: string;
+  onBack?: () => void;
 };
 
 export function AppHeader({
@@ -40,6 +42,8 @@ export function AppHeader({
   monoBadge,
   statusBadge,
   hasUnreadNotification = false,
+  backLabel = 'Kembali',
+  onBack,
 }: AppHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -94,6 +98,20 @@ export function AppHeader({
       <View style={[styles.outerWrap, { maxWidth: MaxContentWidth }]}>
         <View style={[styles.balticCard, { backgroundColor: colors.baltic }]}>
           <View style={styles.orb} pointerEvents="none" />
+
+          {onBack ? (
+            <View style={styles.backRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Kembali ke ${backLabel}`}
+                onPress={onBack}
+                style={({ pressed }) => [styles.backPill, pressed && styles.pressed]}
+              >
+                <ChevronLeft size={15} color="#FCFCFA" strokeWidth={2.4} />
+                <Text style={styles.backPillText}>{backLabel}</Text>
+              </Pressable>
+            </View>
+          ) : null}
 
           <View style={styles.topRow}>
             <View style={styles.titleBlock}>
@@ -354,6 +372,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
+  },
+  backRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
   },
   backPill: {
     flexDirection: 'row',

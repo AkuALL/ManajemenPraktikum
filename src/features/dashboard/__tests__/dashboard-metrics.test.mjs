@@ -80,6 +80,11 @@ test('computeDashboardMetrics aggregates labs, unique students, sessions, and pe
         memberUids: ['stu-2', 'stu-4'],
       },
     ],
+    labMembers: [
+      { role: 'student', identifier: 'stu-5' },
+      { role: 'student', identifier: 'stu-2' },
+      { role: 'asprak', identifier: 'aspr-1' },
+    ],
     sessions: [
       {
         id: 'ses-open',
@@ -99,6 +104,16 @@ test('computeDashboardMetrics aggregates labs, unique students, sessions, and pe
         labId: 'lab-b',
         startsAt: '2026-11-29T08:00:00.000Z',
         endsAt: '2026-11-29T10:00:00.000Z',
+        status: 'scheduled',
+      },
+      {
+        id: 'ses-sched-next-month',
+        classId: 'cls-2',
+        title: 'Modul 06',
+        location: 'Lab Informatika B',
+        labId: 'lab-b',
+        startsAt: '2026-12-20T08:00:00.000Z',
+        endsAt: '2026-12-20T10:00:00.000Z',
         status: 'scheduled',
       },
       {
@@ -190,7 +205,7 @@ test('computeDashboardMetrics aggregates labs, unique students, sessions, and pe
 
   assert.equal(metrics.totalLabs, 3);
   assert.equal(metrics.activeLabs, 2);
-  assert.equal(metrics.totalStudents, 4);
+  assert.equal(metrics.totalStudents, 5);
   assert.equal(metrics.ongoingCount, 1);
   assert.equal(metrics.upcomingCount, 1);
   assert.equal(metrics.historyCount, 1);

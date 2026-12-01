@@ -146,11 +146,20 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    function validOptionalLabId(data) {
+      return !data.keys().hasAll(['labId'])
+        || (validText(data.labId, 1, 160)
+          && data.labId.matches('^[^/]+$')
+          && data.labId != '.'
+          && data.labId != '..');
+    }
+
     function validClassCreate() {
       return request.resource.data.keys().hasOnly([
           'practicumName',
           'className',
           'lab',
+          'labId',
           'assistantIds',
           'memberUids',
           'createdBy',
@@ -167,13 +176,15 @@ service cloud.firestore {
         ])
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.assistantIds is list
-        && request.resource.data.assistantIds.hasAny([request.auth.uid])
+        && request.resource.data.assistantIds.size() <= 50
         && (!request.resource.data.keys().hasAll(['memberUids'])
-          || request.resource.data.memberUids is list)
+          || (request.resource.data.memberUids is list
+            && request.resource.data.memberUids.size() <= 1000))
         && validText(request.resource.data.practicumName, 2, 120)
         && validText(request.resource.data.className, 2, 80)
         && (!request.resource.data.keys().hasAll(['lab'])
           || validText(request.resource.data.lab, 2, 120))
+        && validOptionalLabId(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
     }
@@ -181,35 +192,27 @@ service cloud.firestore {
     function validClassUpdate() {
       return !resource.data.get('archived', false)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'practicumName',
-          'className',
-          'lab',
-          'assistantIds',
-          'memberUids',
-          'archived',
-          'archivedBy',
-          'archivedAt',
-          'updatedAt'
+          'practicumName', 'className', 'lab', 'labId', 'assistantIds',
+          'memberUids', 'archived', 'archivedBy', 'archivedAt', 'updatedAt'
         ])
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.assistantIds == resource.data.assistantIds
+        && hasRole('aslab')
+        && request.resource.data.assistantIds is list
+        && request.resource.data.assistantIds.size() <= 50
         && validText(request.resource.data.practicumName, 2, 120)
         && validText(request.resource.data.className, 2, 80)
         && (!request.resource.data.keys().hasAll(['lab'])
           || validText(request.resource.data.lab, 2, 120))
+        && validOptionalLabId(request.resource.data)
         && (!request.resource.data.keys().hasAll(['memberUids'])
-          || request.resource.data.memberUids is list)
+          || (request.resource.data.memberUids is list
+            && request.resource.data.memberUids.size() <= 1000))
         && (
           (
-            !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-              'archived',
-              'archivedBy',
-              'archivedAt'
-            ])
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['archived', 'archivedBy', 'archivedAt'])
             && !request.resource.data.keys().hasAny(['archivedBy', 'archivedAt'])
-            && (!('archived' in request.resource.data)
-              || request.resource.data.archived == false)
+            && (!('archived' in request.resource.data) || request.resource.data.archived == false)
           )
           || (
             request.resource.data.keys().hasAll(['archived', 'archivedBy', 'archivedAt'])
@@ -217,10 +220,7 @@ service cloud.firestore {
             && request.resource.data.archivedBy == request.auth.uid
             && request.resource.data.archivedAt == request.time
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'archived',
-              'archivedBy',
-              'archivedAt',
-              'updatedAt'
+              'archived', 'archivedBy', 'archivedAt', 'updatedAt'
             ])
           )
         )
@@ -318,8 +318,8 @@ service cloud.firestore {
       let data = request.resource.data;
       let lab = sessionLabDefaults(data);
       return data.gracePeriodMinutes is int && data.fineAmount is int
-        && data.gracePeriodMinutes == sessionPolicyValue(lab.get('defaultGracePeriodMinutes', null), 1)
-        && data.fineAmount == sessionPolicyValue(lab.get('defaultFineAmount', null), 1000);
+        && data.gracePeriodMinutes == sessionPolicyValue(lab.get('defaultGracePeriodMinutes', null), 15)
+        && data.fineAmount == sessionPolicyValue(lab.get('defaultFineAmount', null), 5000);
     }
 
     function validSessionPolicyUpdate() {
@@ -341,9 +341,9 @@ service cloud.firestore {
       let lab = sessionLabDefaults(old);
       return data.gracePeriodMinutes is int && data.fineAmount is int
         && data.gracePeriodMinutes == sessionPolicyValue(old.get('gracePeriodMinutes', null),
-          sessionPolicyValue(lab.get('defaultGracePeriodMinutes', null), 1))
+          sessionPolicyValue(lab.get('defaultGracePeriodMinutes', null), 15))
         && data.fineAmount == sessionPolicyValue(old.get('fineAmount', null),
-          sessionPolicyValue(lab.get('defaultFineAmount', null), 1000));
+          sessionPolicyValue(lab.get('defaultFineAmount', null), 5000));
     }
 
     function validSessionLocationSnapshot() {
@@ -929,6 +929,13 @@ service cloud.firestore {
         && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
     }
 
+    function expectedSessionFineAmount(s) {
+      return sessionPolicyValue(
+        s.get('fineAmount', null),
+        sessionPolicyValue(sessionLabDefaults(s).get('defaultFineAmount', null), 5000)
+      );
+    }
+
     function validFineCreate(fineId) {
       return validFineSchema(fineId)
         && !('updatedAt' in request.resource.data)
@@ -941,7 +948,13 @@ service cloud.firestore {
         && exists(attendancePath(request.resource.data.attendanceId))
         && get(attendancePath(request.resource.data.attendanceId)).data.get('attendanceStatus', '') != 'excused'
         && get(attendancePath(request.resource.data.attendanceId)).data.studentId == request.resource.data.studentId
-        && get(attendancePath(request.resource.data.attendanceId)).data.sessionId == request.resource.data.sessionId;
+        && get(attendancePath(request.resource.data.attendanceId)).data.sessionId == request.resource.data.sessionId
+        && request.resource.data.sessionId != '.'
+        && request.resource.data.sessionId != '..'
+        && exists(sessionPath(request.resource.data.sessionId))
+        && request.resource.data.amount == expectedSessionFineAmount(
+          get(sessionPath(request.resource.data.sessionId)).data
+        );
     }
 
     function validFineWaive(fineId) {
@@ -963,8 +976,10 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if signedIn()
         && (request.auth.uid == userId
-          || (hasRole('assistant') && resource.data.role == 'student'));
+          || (hasRole('assistant') && resource.data.role == 'student')
+          || hasRole('aslab'));
       allow list: if hasRole('assistant') && resource.data.role == 'student';
+      allow list: if hasRole('aslab');
       allow create: if signedIn()
         && request.auth.uid == userId
         && validProfileCreate(userId);
@@ -997,21 +1012,22 @@ service cloud.firestore {
           || request.auth.uid in resource.data.assistantIds
           || currentUserIdentifier() in resource.data.memberUids
           || request.auth.uid in resource.data.memberUids);
-      allow create: if hasRole('assistant') && validClassCreate();
-      allow update: if isClassAssistant(classId) && validClassUpdate();
+      allow create: if hasRole('aslab') && validClassCreate();
+      allow update: if hasRole('aslab') && validClassUpdate();
       allow delete: if false;
 
       match /members/{memberId} {
-        allow get: if isClassAssistant(classId)
+        allow get: if hasRole('aslab')
+          || isClassAssistant(classId)
           || (signedIn() && (currentUserIdentifier() == memberId || request.auth.uid == memberId));
-        allow list: if isClassAssistant(classId);
-        allow create: if isClassAssistant(classId)
+        allow list: if hasRole('aslab') || isClassAssistant(classId);
+        allow create: if hasRole('aslab')
           && !get(classPath(classId)).data.get('archived', false)
           && validMemberCreate(memberId);
-        allow update: if isClassAssistant(classId)
+        allow update: if hasRole('aslab')
           && !get(classPath(classId)).data.get('archived', false)
           && validMemberUpdate();
-        allow delete: if isClassAssistant(classId)
+        allow delete: if hasRole('aslab')
           && !get(classPath(classId)).data.get('archived', false);
       }
     }
@@ -1136,7 +1152,8 @@ service cloud.firestore {
           && validText(data.identifier, 3, 40)
           && data.identifier.matches('^[A-Za-z0-9][A-Za-z0-9._/-]{2,39}$')
           && data.id == memberId
-          && memberId == data.role + '_' + data.identifier.lower().replace('/', '~')
+          && (memberId == data.labId + '_' + data.role + '_' + data.identifier.lower().replace('/', '~')
+            || memberId == data.role + '_' + data.identifier.lower().replace('/', '~'))
           && validText(data.displayName, 2, 100)
           && activeMembershipLab(data.labId)
           && data.createdBy == request.auth.uid
@@ -1175,13 +1192,14 @@ service cloud.firestore {
       allow create: if hasRole('aslab')
         && (validLabMembership(request.resource.data) || validInitialAslabTransfer(request.resource.data));
       allow update: if hasRole('aslab') && validLabMemberTransfer();
-      allow delete: if false;
+      allow delete: if hasRole('aslab') && ['student', 'asprak'].hasAny([resource.data.role]);
     }
 
     match /attendance/{attendanceId} {
       allow get, list: if signedIn()
         && (request.auth.uid == resource.data.studentId
           || isClassAssistant(resource.data.classId));
+      allow get, list: if hasRole('aslab');
       allow get: if resource == null && canReadMissingAttendanceForReview(attendanceId);
       allow create: if hasRole('student') && validAttendanceCreate(attendanceId);
       allow create: if hasRole('assistant') && validAssistantAttendanceCreate(attendanceId);
@@ -1195,22 +1213,13 @@ service cloud.firestore {
         && (request.auth.uid == resource.data.studentId
           || isClassAssistant(resource.data.classId));
       allow create: if hasRole('student') && validLeaveCreate(leaveId);
-      allow update: if (
-          hasRole('assistant') && isClassAssistant(resource.data.classId)
-          && (
-            validLeaveDecision()
-            || validLeaveSentimentUpdate()
-            || validLeaveClassificationFailure()
-            || validLeaveClassificationSuccess()
-          )
-        )
-        || (
-          hasRole('student')
-          && request.auth.uid == resource.data.studentId
-          && (
-            validLeaveClassificationFailure()
-            || validLeaveClassificationSuccess()
-          )
+      allow update: if hasRole('assistant')
+        && isClassAssistant(resource.data.classId)
+        && (
+          validLeaveDecision()
+          || validLeaveSentimentUpdate()
+          || validLeaveClassificationFailure()
+          || validLeaveClassificationSuccess()
         );
       allow delete: if false;
     }

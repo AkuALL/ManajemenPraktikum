@@ -31,6 +31,8 @@ export default function SessionDetailScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const { activeIdentity } = useIdentity();
   const isAssistant = activeIdentity?.role === 'assistant';
+  const isAslab = activeIdentity?.role === 'aslab';
+  const isStudent = activeIdentity?.role === 'student';
 
   const {
     classes,
@@ -90,7 +92,7 @@ export default function SessionDetailScreen() {
 
   const handleDeleteSession = async (id: string) => {
     await deleteSession(id);
-    router.replace(APP_ROUTES.ASPRAK_SESSIONS as never);
+    router.replace(APP_ROUTES.HOME as never);
   };
 
   const handleRescheduleSubmit = async (input: CreateSessionInput) => {
@@ -118,9 +120,14 @@ export default function SessionDetailScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <SubScreenHeader
-          backLabel={isAssistant ? 'Sesi' : 'Beranda'}
-          onBack={() => router.canGoBack() ? router.back()
-            : router.replace(isAssistant ? APP_ROUTES.ASPRAK_SESSIONS as never : '/schedule')}
+          backLabel={isAslab ? 'Dashboard' : 'Beranda'}
+          onBack={() =>
+            router.canGoBack()
+              ? router.back()
+              : router.replace(
+                  (isAslab ? APP_ROUTES.DASHBOARD : APP_ROUTES.HOME) as never,
+                )
+          }
           title={session?.courseClass ?? 'Detail Sesi'}
           subtitle={session?.practicumName ?? 'Informasi pertemuan praktikum'}
           rightBadgeLabel={statusPillText || undefined}
@@ -229,7 +236,7 @@ export default function SessionDetailScreen() {
                 </View>
               </View>
 
-              {!isAssistant && attendanceEntry ? (
+              {isStudent && attendanceEntry ? (
                 <View
                   style={[
                     styles.attendedBanner,
@@ -271,7 +278,7 @@ export default function SessionDetailScreen() {
                   ) : null}
                   <AssistantSessionRosterPanel session={practicumSession} />
                 </View>
-              ) : (
+              ) : isStudent ? (
                 <View style={styles.studentActionsWrap}>
                   {attendanceEntry ? (
                     <Pressable
@@ -299,7 +306,7 @@ export default function SessionDetailScreen() {
                     />
                   </View>
                 </View>
-              )}
+              ) : null}
             </>
           ) : (
             <View
@@ -328,6 +335,7 @@ export default function SessionDetailScreen() {
             classId={practicumSession.classId}
             sessionTitle={practicumSession.courseName ?? practicumSession.title}
             subtitle={`${practicumSession.className ?? ''} · ${practicumSession.location}`}
+            radiusMeters={practicumSession.radiusMeters}
             sessionStatus={practicumSession.status}
             onOpenSession={() => openSession(practicumSession.id)}
           />

@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { Check, Search } from 'lucide-react-native';
 
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
 import { Colors, FontFamily } from '@/constants/theme';
@@ -14,26 +16,44 @@ import { useLabs } from '@/features/labs/firestore-labs';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { confirmAction } from '@/lib/cross-platform-alert';
 
-import type { CreateClassInput, PracticumClass } from '../types';
+import type {
+  AddMemberInput,
+  AssistantCandidate,
+  CreateClassInput,
+  PracticumClass,
+  StudentCandidate,
+} from '../types';
 import { validateClassInput } from '../validation';
 
 interface ClassFormModalProps {
   visible: boolean;
   initialClass?: PracticumClass | null;
   onClose: () => void;
-  onSubmit: (input: CreateClassInput) => Promise<void>;
+  fetchAssistantCandidates?: () => Promise<AssistantCandidate[]>;
+  fetchStudentCandidates?: () => Promise<StudentCandidate[]>;
+  onSubmit: (
+    input: CreateClassInput,
+    initialStudents?: AddMemberInput[],
+  ) => Promise<void>;
   onDelete?: (classId: string) => Promise<void>;
 }
 
 function ClassFormContent({
   initialClass,
   onClose,
+  fetchAssistantCandidates,
+  fetchStudentCandidates,
   onSubmit,
   onDelete,
 }: {
   initialClass?: PracticumClass | null;
   onClose: () => void;
-  onSubmit: (input: CreateClassInput) => Promise<void>;
+  fetchAssistantCandidates?: () => Promise<AssistantCandidate[]>;
+  fetchStudentCandidates?: () => Promise<StudentCandidate[]>;
+  onSubmit: (
+    input: CreateClassInput,
+    initialStudents?: AddMemberInput[],
+  ) => Promise<void>;
   onDelete?: (classId: string) => Promise<void>;
 }) {
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
@@ -43,22 +63,130 @@ function ClassFormContent({
   const [courseName, setCourseName] = useState(initialClass?.courseName ?? '');
   const [className, setClassName] = useState(initialClass?.className ?? '');
   const [lab, setLab] = useState(initialClass?.lab ?? '');
+  const [labId, setLabId] = useState(initialClass?.labId ?? '');
+  const [selectedAssistantIds, setSelectedAssistantIds] = useState<string[]>(
+    initialClass?.assistantIds ?? [],
+  );
+  const [assistantCandidates, setAssistantCandidates] = useState<AssistantCandidate[]>([]);
+  const [loadingAssistants, setLoadingAssistants] = useState(
+    Boolean(fetchAssistantCandidates),
+  );
+  const [assistantSearch, setAssistantSearch] = useState('');
+
+  const [studentCandidates, setStudentCandidates] = useState<StudentCandidate[]>([]);
+  const [loadingStudents, setLoadingStudents] = useState(
+    Boolean(!initialClass && fetchStudentCandidates),
+  );
+  const [studentSearch, setStudentSearch] = useState('');
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    if (!fetchAssistantCandidates) return;
+    let cancelled = false;
+    fetchAssistantCandidates()
+      .then((list) => {
+        if (!cancelled) {
+          setAssistantCandidates(list);
+          setLoadingAssistants(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAssistantCandidates([]);
+          setLoadingAssistants(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchAssistantCandidates]);
+
+  useEffect(() => {
+    if (initialClass || !fetchStudentCandidates) return;
+    let cancelled = false;
+    fetchStudentCandidates()
+      .then((list) => {
+        if (!cancelled) {
+          setStudentCandidates(list);
+          setLoadingStudents(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setStudentCandidates([]);
+          setLoadingStudents(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchStudentCandidates, initialClass]);
+
+  const filteredAssistants = useMemo(() => {
+    const q = assistantSearch.trim().toLowerCase();
+    if (!q) return assistantCandidates;
+    return assistantCandidates.filter(
+      (a) =>
+        a.displayName.toLowerCase().includes(q) ||
+        a.identifier.toLowerCase().includes(q),
+    );
+  }, [assistantCandidates, assistantSearch]);
+
+  const filteredStudents = useMemo(() => {
+    const q = studentSearch.trim().toLowerCase();
+    if (!q) return studentCandidates;
+    return studentCandidates.filter(
+      (s) =>
+        s.displayName.toLowerCase().includes(q) ||
+        s.identifier.toLowerCase().includes(q),
+    );
+  }, [studentCandidates, studentSearch]);
+
+  const toggleAssistant = (uid: string) => {
+    setSelectedAssistantIds((prev) =>
+      prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid],
+    );
+  };
+
+  const toggleStudent = (userId: string) => {
+    setSelectedStudentIds((prev) =>
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId],
+    );
+  };
 
   const handleSubmit = async () => {
     if (submitting) return;
 
-    const validation = validateClassInput({ courseName, className, lab });
+    const validation = validateClassInput({ courseName, className, lab, labId });
     if ('error' in validation) {
       setErrorMessage(validation.error);
       return;
     }
 
+    const selectedSet = new Set(selectedStudentIds);
+    const initialStudents: AddMemberInput[] = !initialClass
+      ? studentCandidates
+          .filter((s) => selectedSet.has(s.userId))
+          .map((s) => ({
+            userId: s.userId,
+            displayName: s.displayName,
+            identifier: s.identifier,
+          }))
+      : [];
+
     try {
       setSubmitting(true);
       setErrorMessage('');
-      await onSubmit(validation.value);
+      await onSubmit(
+        {
+          ...validation.value,
+          assistantIds: selectedAssistantIds,
+        },
+        initialStudents.length > 0 ? initialStudents : undefined,
+      );
       onClose();
     } catch (err: any) {
       setErrorMessage(err.message ?? 'Gagal menyimpan kelas');
@@ -91,7 +219,11 @@ function ClassFormContent({
   };
 
   return (
-    <View style={styles.form}>
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.form}
+    >
       {errorMessage ? (
         <View
           accessibilityRole="alert"
@@ -172,6 +304,7 @@ function ClassFormContent({
               disabled={submitting}
               onPress={() => {
                 setLab('');
+                setLabId('');
                 setErrorMessage('');
               }}
               style={({ pressed }) => [
@@ -194,7 +327,9 @@ function ClassFormContent({
             </Pressable>
 
             {activeLabs.map((item) => {
-              const selected = lab.trim().toLowerCase() === item.name.toLowerCase();
+              const selected =
+                (labId && labId === item.id) ||
+                (!labId && lab.trim().toLowerCase() === item.name.toLowerCase());
               return (
                 <Pressable
                   key={item.id}
@@ -202,6 +337,7 @@ function ClassFormContent({
                   disabled={submitting}
                   onPress={() => {
                     setLab(item.name);
+                    setLabId(item.id);
                     setErrorMessage('');
                   }}
                   style={({ pressed }) => [
@@ -227,6 +363,182 @@ function ClassFormContent({
           </View>
         )}
       </View>
+
+      {fetchAssistantCandidates ? (
+        <View style={styles.fieldGroup}>
+          <View style={styles.sectionHeaderInline}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              Pilih Asisten Praktikum
+            </Text>
+            <Text style={[styles.countMeta, { color: colors.pacificDark }]}>
+              {selectedAssistantIds.length} dipilih
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.searchBox,
+              { backgroundColor: colors.background, borderColor: colors.border },
+            ]}
+          >
+            <Search size={14} color={colors.textSubtle} strokeWidth={2} />
+            <TextInput
+              value={assistantSearch}
+              onChangeText={setAssistantSearch}
+              placeholder="Cari nama atau kode asisten praktikum..."
+              placeholderTextColor={colors.textSubtle}
+              editable={!submitting}
+              style={[styles.searchInput, { color: colors.textPrimary }]}
+            />
+          </View>
+
+          {loadingAssistants ? (
+            <ActivityIndicator color={colors.pacific} size="small" />
+          ) : filteredAssistants.length === 0 ? (
+            <Text style={[styles.helperNote, { color: colors.textSecondary }]}>
+              {assistantCandidates.length === 0
+                ? 'Belum ada akun asisten praktikum terdaftar.'
+                : 'Asisten praktikum tidak ditemukan.'}
+            </Text>
+          ) : (
+            <ScrollView
+              nestedScrollEnabled
+              style={[styles.checklistScroll, { borderColor: colors.border }]}
+              contentContainerStyle={styles.checklistContent}
+              showsVerticalScrollIndicator={false}
+            >
+              {filteredAssistants.map((assistant) => {
+                const checked = selectedAssistantIds.includes(assistant.uid);
+                return (
+                  <Pressable
+                    key={assistant.uid}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked }}
+                    disabled={submitting}
+                    onPress={() => toggleAssistant(assistant.uid)}
+                    style={({ pressed }) => [
+                      styles.checkRow,
+                      {
+                        backgroundColor: checked ? colors.pacificSoft : colors.background,
+                        borderColor: checked ? colors.pacific : colors.border,
+                      },
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.checkbox,
+                        {
+                          backgroundColor: checked ? colors.pacific : colors.surface,
+                          borderColor: checked ? colors.pacific : colors.borderStrong,
+                        },
+                      ]}
+                    >
+                      {checked ? <Check size={12} color="#FCFCFA" strokeWidth={3} /> : null}
+                    </View>
+                    <View style={styles.checkInfo}>
+                      <Text style={[styles.checkName, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {assistant.displayName}
+                      </Text>
+                      <Text style={[styles.checkMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {assistant.identifier}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
+        </View>
+      ) : null}
+
+      {!initialClass && fetchStudentCandidates ? (
+        <View style={styles.fieldGroup}>
+          <View style={styles.sectionHeaderInline}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>
+              Tambah Praktikan (opsional)
+            </Text>
+            <Text style={[styles.countMeta, { color: colors.pacificDark }]}>
+              {selectedStudentIds.length} dipilih
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.searchBox,
+              { backgroundColor: colors.background, borderColor: colors.border },
+            ]}
+          >
+            <Search size={14} color={colors.textSubtle} strokeWidth={2} />
+            <TextInput
+              value={studentSearch}
+              onChangeText={setStudentSearch}
+              placeholder="Cari nama atau NIM praktikan..."
+              placeholderTextColor={colors.textSubtle}
+              editable={!submitting}
+              style={[styles.searchInput, { color: colors.textPrimary }]}
+            />
+          </View>
+
+          {loadingStudents ? (
+            <ActivityIndicator color={colors.pacific} size="small" />
+          ) : filteredStudents.length === 0 ? (
+            <Text style={[styles.helperNote, { color: colors.textSecondary }]}>
+              {studentCandidates.length === 0
+                ? 'Belum ada akun praktikan terdaftar.'
+                : 'Praktikan tidak ditemukan.'}
+            </Text>
+          ) : (
+            <ScrollView
+              nestedScrollEnabled
+              style={[styles.checklistScroll, { borderColor: colors.border }]}
+              contentContainerStyle={styles.checklistContent}
+              showsVerticalScrollIndicator={false}
+            >
+              {filteredStudents.map((student) => {
+                const checked = selectedStudentIds.includes(student.userId);
+                return (
+                  <Pressable
+                    key={student.userId}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked }}
+                    disabled={submitting}
+                    onPress={() => toggleStudent(student.userId)}
+                    style={({ pressed }) => [
+                      styles.checkRow,
+                      {
+                        backgroundColor: checked ? colors.pacificSoft : colors.background,
+                        borderColor: checked ? colors.pacific : colors.border,
+                      },
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.checkbox,
+                        {
+                          backgroundColor: checked ? colors.pacific : colors.surface,
+                          borderColor: checked ? colors.pacific : colors.borderStrong,
+                        },
+                      ]}
+                    >
+                      {checked ? <Check size={12} color="#FCFCFA" strokeWidth={3} /> : null}
+                    </View>
+                    <View style={styles.checkInfo}>
+                      <Text style={[styles.checkName, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {student.displayName}
+                      </Text>
+                      <Text style={[styles.checkMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {student.identifier}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
+        </View>
+      ) : null}
 
       <View style={styles.buttonRow}>
         <Pressable
@@ -276,7 +588,7 @@ function ClassFormContent({
           <Text style={[styles.deleteBtnText, { color: colors.rosyDark }]}>Hapus Kelas Ini</Text>
         </Pressable>
       ) : null}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -284,6 +596,8 @@ export function ClassFormModal({
   visible,
   initialClass,
   onClose,
+  fetchAssistantCandidates,
+  fetchStudentCandidates,
   onSubmit,
   onDelete,
 }: ClassFormModalProps) {
@@ -292,12 +606,15 @@ export function ClassFormModal({
       visible={visible}
       onClose={onClose}
       title={initialClass ? 'Ubah Kelas Praktikum' : 'Tambah Kelas Baru'}
-      subtitle="Lengkapi detail mata kuliah, kelas, dan ruang laboratorium"
+      subtitle="Lengkapi detail mata kuliah, asisten praktikum, dan praktikan"
+      maxHeight="90%"
     >
       <ClassFormContent
         key={initialClass?.id ?? 'new-class'}
         initialClass={initialClass}
         onClose={onClose}
+        fetchAssistantCandidates={fetchAssistantCandidates}
+        fetchStudentCandidates={fetchStudentCandidates}
         onSubmit={onSubmit}
         onDelete={onDelete}
       />
@@ -308,7 +625,7 @@ export function ClassFormModal({
 const styles = StyleSheet.create({
   form: {
     gap: 13,
-    paddingBottom: 6,
+    paddingBottom: 12,
   },
   errorBox: {
     borderRadius: 12,
@@ -323,6 +640,17 @@ const styles = StyleSheet.create({
   fieldGroup: {
     gap: 6,
   },
+  sectionHeaderInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  countMeta: {
+    fontFamily: FontFamily.monoMedium,
+    fontSize: 11.5,
+    fontVariant: ['tabular-nums'],
+  },
   label: {
     fontFamily: FontFamily.sansSemiBold,
     fontSize: 12,
@@ -334,6 +662,59 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontFamily: FontFamily.sansRegular,
     fontSize: 13.5,
+  },
+  searchBox: {
+    height: 40,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: FontFamily.sansRegular,
+    fontSize: 13,
+  },
+  checklistScroll: {
+    maxHeight: 160,
+    borderWidth: 1,
+    borderRadius: 12,
+  },
+  checklistContent: {
+    padding: 6,
+    gap: 6,
+  },
+  checkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkInfo: {
+    flex: 1,
+    gap: 1,
+  },
+  checkName: {
+    fontFamily: FontFamily.sansSemiBold,
+    fontSize: 13,
+  },
+  checkMeta: {
+    fontFamily: FontFamily.monoMedium,
+    fontSize: 11,
+    fontVariant: ['tabular-nums'],
   },
   helperNote: {
     fontFamily: FontFamily.sansRegular,

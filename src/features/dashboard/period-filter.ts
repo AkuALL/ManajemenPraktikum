@@ -201,6 +201,7 @@ export function computeDashboardMetrics(input: {
   labs: readonly DashboardLabInput[];
   sessions: readonly DashboardSessionInput[];
   classes: readonly DashboardClassInput[];
+  labMembers?: readonly { role?: unknown; identifier?: unknown }[];
   fines: readonly FineRecord[];
   transactions: readonly PaymentTransaction[];
   period: DashboardPeriod;
@@ -215,11 +216,16 @@ export function computeDashboardMetrics(input: {
     if (Array.isArray(cls.memberUids) && cls.memberUids.length > 0) {
       cls.memberUids.forEach((uid) => {
         if (typeof uid === 'string' && uid.trim()) {
-          uniqueStudents.add(uid.trim());
+          uniqueStudents.add(uid.trim().toLowerCase());
         }
       });
     } else if (typeof cls.memberCount === 'number' && cls.memberCount > 0) {
       fallbackMemberTotal += cls.memberCount;
+    }
+  }
+  for (const member of input.labMembers ?? []) {
+    if (member.role === 'student' && typeof member.identifier === 'string' && member.identifier.trim()) {
+      uniqueStudents.add(member.identifier.trim().toLowerCase());
     }
   }
   const totalStudents = uniqueStudents.size > 0 ? uniqueStudents.size : fallbackMemberTotal;
@@ -228,9 +234,12 @@ export function computeDashboardMetrics(input: {
     .filter((s) => s.status === 'open')
     .sort((a, b) => (parseTimestampToMs(a.startsAt) ?? 0) - (parseTimestampToMs(b.startsAt) ?? 0));
 
-  const upcomingSessions = input.sessions
-    .filter((s) => s.status === 'scheduled')
-    .sort((a, b) => (parseTimestampToMs(a.startsAt) ?? 0) - (parseTimestampToMs(b.startsAt) ?? 0));
+  const upcomingSessions = filterByPeriod(
+    input.sessions.filter((s) => s.status === 'scheduled'),
+    (s) => parseTimestampToMs(s.startsAt),
+    input.period,
+    now,
+  ).sort((a, b) => (parseTimestampToMs(a.startsAt) ?? 0) - (parseTimestampToMs(b.startsAt) ?? 0));
 
   const historySessions = filterByPeriod(
     input.sessions.filter((s) => s.status === 'closed'),
@@ -255,7 +264,7 @@ export function computeDashboardMetrics(input: {
       operationalStatus = 'scheduled';
     }
 
-    const focusSession = active ?? upcoming[0] ?? null;
+    const focusSession = !lab.isActive ? null : (active ?? upcoming[0] ?? null);
 
     return {
       labId: lab.id,
@@ -316,6 +325,7 @@ export function computeDashboardMetrics(input: {
   );
   for (const tx of filteredTransactions) {
     if (tx.transactionStatus === 'success' && !countedFineIds.has(tx.fineId)) {
+      countedFineIds.add(tx.fineId);
       totalCollected += tx.grossAmount;
       paidCount += 1;
     }

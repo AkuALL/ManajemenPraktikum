@@ -179,14 +179,26 @@ export function validateClassInput(input: CreateClassInput): ValidationResult<Cr
   const courseName = input.courseName.trim();
   const className = input.className.trim();
   const lab = input.lab?.trim();
+  const labId = input.labId?.trim();
 
   if (courseName.length < 2) return { error: 'Nama praktikum minimal 2 karakter' };
   if (courseName.length > 120) return { error: 'Nama praktikum maksimal 120 karakter' };
   if (className.length < 2) return { error: 'Nama kelas minimal 2 karakter' };
   if (className.length > 80) return { error: 'Nama kelas maksimal 80 karakter' };
   if (lab && lab.length > 120) return { error: 'Nama laboratorium maksimal 120 karakter' };
+  if (labId && (labId.length > 160 || labId.includes('/'))) {
+    return { error: 'ID laboratorium tidak valid' };
+  }
 
-  return { value: { ...input, courseName, className, lab: lab || undefined } };
+  return {
+    value: {
+      ...input,
+      courseName,
+      className,
+      lab: lab || undefined,
+      ...(labId ? { labId } : {}),
+    },
+  };
 }
 
 export function validateSessionInput(

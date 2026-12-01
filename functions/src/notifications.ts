@@ -240,22 +240,33 @@ export const notifyPaymentTransactionStatus = onDocumentWritten(
 
     const prevStatus = typeof before?.transactionStatus === 'string' ? before.transactionStatus : null;
     const nextStatus = typeof after.transactionStatus === 'string' ? after.transactionStatus : null;
-    if (!nextStatus || nextStatus === prevStatus || (nextStatus !== 'success' && nextStatus !== 'failed')) {
+    if (
+      !nextStatus ||
+      nextStatus === prevStatus ||
+      (nextStatus !== 'pending' && nextStatus !== 'success' && nextStatus !== 'failed')
+    ) {
       return;
     }
 
+    const isPending = nextStatus === 'pending';
     const isSuccess = nextStatus === 'success';
     const sessionTitle = typeof after.sessionTitle === 'string' ? after.sessionTitle : 'Sesi Praktikum';
     const amountText = formatRupiah(after.grossAmount);
     const fineId = typeof after.fineId === 'string' ? after.fineId : '';
 
     await sendEventPush(event.id, [after.studentId], {
-      title: isSuccess ? 'Pembayaran Denda Berhasil' : 'Pembayaran Denda Gagal',
-      body: isSuccess
-        ? `Pembayaran denda ${sessionTitle} sebesar ${amountText} telah diverifikasi.`
-        : `Transaksi pembayaran ${sessionTitle} sebesar ${amountText} gagal atau kedaluwarsa. Silakan coba lagi.`,
+      title: isPending
+        ? 'Pembayaran Menunggu Penyelesaian'
+        : isSuccess
+          ? 'Pembayaran Denda Berhasil'
+          : 'Pembayaran Denda Gagal',
+      body: isPending
+        ? `Selesaikan pembayaran denda ${sessionTitle} sebesar ${amountText} sebelum kedaluwarsa.`
+        : isSuccess
+          ? `Pembayaran denda ${sessionTitle} sebesar ${amountText} telah diverifikasi.`
+          : `Transaksi pembayaran ${sessionTitle} sebesar ${amountText} gagal atau kedaluwarsa. Silakan coba lagi.`,
       data: {
-        type: isSuccess ? 'PAYMENT_SUCCESS' : 'PAYMENT_FAILED',
+        type: isPending ? 'PAYMENT_PENDING' : isSuccess ? 'PAYMENT_SUCCESS' : 'PAYMENT_FAILED',
         fineId,
         orderId: event.params.orderId,
         route: '/payments/history',

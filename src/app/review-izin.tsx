@@ -312,11 +312,16 @@ export default function LeaveReviewScreen() {
             </Text>
           </View>
         ) : (
-          <Text style={[styles.spotlightMeta, { color: colors.textSecondary }]}>
-            {analysis?.summary ?? (request.sentimentAnalysis?.label
-              ? `Sentimen sebelumnya: ${formatLeaveSentiment(request.sentimentAnalysis)}. Tinjau alasan secara manual.`
-              : 'Analisis belum tersedia. Tinjau alasan izin secara manual.')}
-          </Text>
+          <View style={styles.spotlightTitleGroup}>
+            <Text style={[styles.spotlightMeta, { color: colors.textSecondary }]}>
+              {analysis?.summary ?? 'Analisis AI belum tersedia. Tinjau alasan izin secara manual.'}
+            </Text>
+            {request.sentimentAnalysis?.label ? (
+              <Text style={[styles.spotlightMeta, { color: colors.textSecondary }]}>
+                Sentimen lokal (EDOM): {formatLeaveSentiment(request.sentimentAnalysis)}
+              </Text>
+            ) : null}
+          </View>
         )}
 
         <View style={[styles.reasonBox, { backgroundColor: colors.background }]}>
@@ -404,6 +409,10 @@ export default function LeaveReviewScreen() {
       </View>
     );
   };
+
+  if (user?.role !== 'assistant') {
+    return null;
+  }
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -504,20 +513,22 @@ export default function LeaveReviewScreen() {
                 );
               })}
 
-              {(filterMode !== 'pending' || processedRequests.length > 0) ? (
+              {(filterMode !== 'pending' || filteredProcessed.length > 0) ? (
                 <AccordionGroup
                   title="Sudah Diproses"
-                  badgeText={`${processedRequests.length} selesai`}
+                  badgeText={`${filteredProcessed.length} selesai`}
                   badgeTone="pacific"
                   expanded={doneExpanded || filterMode === 'done'}
                   onToggle={() => setDoneExpanded((v) => !v)}
                 >
-                  {processedRequests.length === 0 ? (
+                  {filteredProcessed.length === 0 ? (
                     <Text style={[styles.emptyDone, { color: colors.textSecondary }]}>
-                      Belum ada pengajuan izin yang diproses.
+                      {searchQuery.trim()
+                        ? 'Tidak ada izin selesai yang cocok dengan pencarian.'
+                        : 'Belum ada pengajuan izin yang diproses.'}
                     </Text>
                   ) : (
-                    processedRequests.map((item) => {
+                    filteredProcessed.map((item) => {
                       const student = studentById.get(item.studentId);
                       const approved = item.status === 'approved';
                       return (

@@ -130,5 +130,6 @@ export type LeaveRequestV4 = {
 
 export type Sprint4NotificationType =
   | 'FINE_ISSUED'
+  | 'PAYMENT_PENDING'
   | 'PAYMENT_SUCCESS'
   | 'PAYMENT_FAILED';

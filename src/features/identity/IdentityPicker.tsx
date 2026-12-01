@@ -24,7 +24,7 @@ export function IdentityPicker({
   const identities = getIdentitiesByRole(role);
   const sectionLabel =
     role === 'aslab'
-      ? 'IDENTITAS ASISTEN LAB'
+      ? 'IDENTITAS ASISTEN LABORATORIUM'
       : role === 'assistant'
         ? 'IDENTITAS ASISTEN PRAKTIKUM'
         : 'IDENTITAS PRAKTIKAN';

@@ -151,8 +151,36 @@ export function resolveSessionLocationSummary(
     DEFAULT_FALLBACK_LAB;
 
   const resolvedName =
-    matchedLiveLab?.name ??
-    (session.locationName?.trim() || session.location?.trim() || matchedFallback.name);
+    (session.locationName?.trim() || session.location?.trim() || matchedLiveLab?.name || matchedFallback.name);
+
+  const hasSessionCoords = isFiniteCoordinatePair(session.latitude, session.longitude);
+  const validRadius =
+    typeof session.radiusMeters === 'number' &&
+    Number.isFinite(session.radiusMeters) &&
+    session.radiusMeters > 0
+      ? session.radiusMeters
+      : matchedFallback.radiusMeters;
+
+  // Prioritaskan snapshot koordinat & radius pada dokumen sesi agar selaras dengan firestore.rules.
+  if (hasSessionCoords) {
+    return {
+      summary: {
+        sessionId: session.id,
+        classId: session.classId,
+        title: session.title,
+        labId: session.labId ?? matchedLiveLab?.id ?? matchedFallback.id,
+        locationName: resolvedName,
+        latitude: session.latitude!,
+        longitude: session.longitude!,
+        radiusMeters: validRadius,
+        status: session.status,
+        startsAt: session.startsAt,
+        endsAt: session.endsAt,
+      },
+      isFallbackCoords: false,
+      building: matchedLiveLab?.building ?? matchedFallback.building,
+    };
+  }
 
   if (matchedLiveLab && isFiniteCoordinatePair(matchedLiveLab.latitude, matchedLiveLab.longitude)) {
     const liveRadius =
@@ -178,34 +206,6 @@ export function resolveSessionLocationSummary(
       },
       isFallbackCoords: false,
       building: matchedLiveLab.building,
-    };
-  }
-
-  const hasSessionCoords = isFiniteCoordinatePair(session.latitude, session.longitude);
-  const validRadius =
-    typeof session.radiusMeters === 'number' &&
-    Number.isFinite(session.radiusMeters) &&
-    session.radiusMeters > 0
-      ? session.radiusMeters
-      : matchedFallback.radiusMeters;
-
-  if (hasSessionCoords) {
-    return {
-      summary: {
-        sessionId: session.id,
-        classId: session.classId,
-        title: session.title,
-        labId: session.labId ?? matchedFallback.id,
-        locationName: resolvedName,
-        latitude: session.latitude!,
-        longitude: session.longitude!,
-        radiusMeters: validRadius,
-        status: session.status,
-        startsAt: session.startsAt,
-        endsAt: session.endsAt,
-      },
-      isFallbackCoords: false,
-      building: matchedFallback.building,
     };
   }
 

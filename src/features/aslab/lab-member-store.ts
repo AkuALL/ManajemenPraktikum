@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
-  collection, doc, onSnapshot, query, runTransaction, serverTimestamp, where,
+  collection, doc, getDocs, onSnapshot, query, runTransaction, serverTimestamp, where,
 } from 'firebase/firestore';
 
+import { buildLabMemberDocId } from '@/features/bulk_insert/bulk-data';
 import { db } from '@/lib/firebase';
 
+import { transferMemberBetweenLabClasses, type SyncLabInfo } from './lab-class-sync';
 import {
   checkCurrentAssignment, legacyAslabMember, readLabMember, transferError, type LabMember,
 } from './lab-members';
@@ -62,37 +64,109 @@ export function useLabMembers(lab: { id: string; managedBy?: string } | undefine
   };
 }
 
-export async function transferLabMember(member: LabMember, targetId: string, actorId: string) {
+export async function fetchAslabDirectory(): Promise<Map<string, { displayName: string; identifier: string }>> {
+  const snap = await getDocs(query(collection(db, 'users'), where('role', '==', 'aslab')));
+  const map = new Map<string, { displayName: string; identifier: string }>();
+  snap.docs.forEach((item) => {
+    const data = item.data();
+    if (typeof data.displayName === 'string' && typeof data.identifier === 'string') {
+      map.set(item.id, { displayName: data.displayName, identifier: data.identifier });
+    }
+  });
+  return map;
+}
+
+export async function transferLabMember(
+  member: LabMember,
+  targetId: string,
+  actorId: string,
+  targetClassId?: string,
+) {
   const memberRef = doc(db, 'labMembers', member.id);
   const targetRef = doc(db, 'labs', targetId);
+  const sourceRef = doc(db, 'labs', member.labId);
+
+  let fromLab: SyncLabInfo = { id: member.labId, name: member.labId };
+  let toLab: SyncLabInfo = { id: targetId, name: targetId };
 
   await runTransaction(db, async (transaction) => {
-    const [memberSnapshot, targetSnapshot] = await Promise.all([
+    const [memberSnapshot, targetSnapshot, sourceSnapshot] = await Promise.all([
       transaction.get(memberRef),
       transaction.get(targetRef),
+      transaction.get(sourceRef),
     ]);
+    const targetData = targetSnapshot.data();
+    const sourceData = sourceSnapshot.data();
     const error = transferError(member, targetSnapshot.exists()
-      ? { id: targetId, isActive: targetSnapshot.data().isActive === true } : undefined);
+      ? { id: targetId, isActive: targetData?.isActive === true } : undefined);
     if (error) throw new Error(error);
 
-    if (memberSnapshot.exists()) {
-      checkCurrentAssignment(member, readLabMember(member.id, memberSnapshot.data()));
-      transaction.update(memberRef, {
-        labId: targetId, updatedBy: actorId, updatedAt: serverTimestamp(),
+    fromLab = {
+      id: member.labId,
+      name: typeof sourceData?.name === 'string' ? sourceData.name : member.labId,
+      courseName: typeof sourceData?.courseName === 'string' ? sourceData.courseName : undefined,
+    };
+    toLab = {
+      id: targetId,
+      name: typeof targetData?.name === 'string' ? targetData.name : targetId,
+      courseName: typeof targetData?.courseName === 'string' ? targetData.courseName : undefined,
+    };
+
+    if (member.role === 'aslab') {
+      if (memberSnapshot.exists()) {
+        checkCurrentAssignment(member, readLabMember(member.id, memberSnapshot.data()));
+        transaction.update(memberRef, {
+          labId: targetId, updatedBy: actorId, updatedAt: serverTimestamp(),
+        });
+        return;
+      }
+
+      if (member.initialLabId !== member.labId) {
+        throw new Error('Anggota sudah tidak terdaftar di lab asal.');
+      }
+      if (sourceData?.managedBy !== member.userId) {
+        throw new Error('Penanggung jawab lab asal sudah berubah. Muat ulang daftar.');
+      }
+      transaction.set(memberRef, {
+        id: member.id, role: 'aslab', userId: member.userId, labId: targetId,
+        initialLabId: member.initialLabId, createdBy: actorId, createdAt: serverTimestamp(),
       });
       return;
     }
 
-    if (member.role !== 'aslab' || member.initialLabId !== member.labId) {
+    if (!memberSnapshot.exists()) {
       throw new Error('Anggota sudah tidak terdaftar di lab asal.');
     }
-    const source = await transaction.get(doc(db, 'labs', member.labId));
-    if (source.data()?.managedBy !== member.userId) {
-      throw new Error('Penanggung jawab lab asal sudah berubah. Muat ulang daftar.');
+    checkCurrentAssignment(member, readLabMember(member.id, memberSnapshot.data()));
+
+    const newMemberId = buildLabMemberDocId(targetId, member.role, member.identifier);
+    const newMemberRef = doc(db, 'labMembers', newMemberId);
+    const existingTargetSnap = await transaction.get(newMemberRef);
+    if (existingTargetSnap.exists()) {
+      throw new Error(`${member.displayName} sudah terdaftar di laboratorium tujuan.`);
     }
-    transaction.set(memberRef, {
-      id: member.id, role: 'aslab', userId: member.userId, labId: targetId,
-      initialLabId: member.initialLabId, createdBy: actorId, createdAt: serverTimestamp(),
+
+    transaction.set(newMemberRef, {
+      id: newMemberId,
+      role: member.role,
+      identifier: member.identifier,
+      displayName: member.displayName,
+      labId: targetId,
+      createdBy: actorId,
+      createdAt: serverTimestamp(),
     });
+    transaction.delete(memberRef);
   });
+
+  if (member.role === 'student' || member.role === 'asprak') {
+    await transferMemberBetweenLabClasses({
+      role: member.role,
+      identifier: member.identifier,
+      displayName: member.displayName,
+      fromLab,
+      toLab,
+      actorUid: actorId,
+      targetClassId,
+    });
+  }
 }

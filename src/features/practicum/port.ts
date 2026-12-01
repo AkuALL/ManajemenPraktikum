@@ -1,5 +1,6 @@
 import type {
   AddMemberInput,
+  AssistantCandidate,
   ClassMember,
   CreateClassInput,
   CreateSessionInput,
@@ -34,6 +35,7 @@ export interface PracticumPort {
 
   // === ANGGOTA KELAS ===
   getRegisteredStudents(): Promise<StudentCandidate[]>;
+  getRegisteredAssistants(): Promise<AssistantCandidate[]>;
   getClassMembers(classId: string): Promise<ClassMember[]>;
   subscribeClassMembers(
     classId: string,

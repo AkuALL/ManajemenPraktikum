@@ -20,6 +20,7 @@ import { Colors, FontFamily } from '@/constants/theme';
 import { useIdentity } from '@/features/identity';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
+import { normalizePathname, shouldShowRoleTabBar } from './rbac';
 import { APP_ROUTES } from './types';
 
 type DockTab = {
@@ -37,19 +38,11 @@ export function RoleTabBar() {
   const insets = useSafeAreaInsets();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
 
-  if (
-    !activeIdentity ||
-    pathname === '/scan' ||
-    pathname === '/presensi' ||
-    pathname === '/izin' ||
-    pathname === '/payments/checkout' ||
-    pathname === '/login' ||
-    pathname === '/register' ||
-    pathname?.includes('/assistant-actions-demo')
-  ) {
+  if (!activeIdentity || !shouldShowRoleTabBar(activeIdentity.role, pathname)) {
     return null;
   }
 
+  const normalizedPathname = normalizePathname(pathname);
   const role = activeIdentity.role;
 
   const tabs: DockTab[] =
@@ -63,7 +56,7 @@ export function RoleTabBar() {
         ]
       : role === 'assistant'
         ? [
-            { key: 'sesi', label: 'Sesi', route: APP_ROUTES.ASPRAK_SESSIONS },
+            { key: 'beranda', label: 'Beranda', route: APP_ROUTES.HOME },
             { key: 'maps', label: 'Maps', route: APP_ROUTES.MAPS },
             { key: 'kelas', label: 'Kelas', route: APP_ROUTES.CLASSES },
             { key: 'rekap', label: 'Rekap', route: APP_ROUTES.ASSISTANT_REKAP },
@@ -79,18 +72,15 @@ export function RoleTabBar() {
 
   const isTabSelected = (tab: DockTab): boolean => {
     if (tab.key === 'dashboard') {
-      return pathname === APP_ROUTES.DASHBOARD || pathname === '/';
+      return normalizedPathname === APP_ROUTES.DASHBOARD || normalizedPathname === '/';
     }
     if (tab.key === 'beranda') {
-      return pathname === '/' || pathname.startsWith('/schedule');
+      return normalizedPathname === '/' || normalizedPathname === APP_ROUTES.SCHEDULE;
     }
     if (tab.key === 'kelas') {
-      return pathname === APP_ROUTES.CLASSES;
+      return normalizedPathname === APP_ROUTES.CLASSES;
     }
-    if (tab.key === 'sesi') {
-      return pathname === APP_ROUTES.ASPRAK_SESSIONS || pathname.startsWith('/schedule');
-    }
-    return pathname === tab.route;
+    return normalizedPathname === tab.route;
   };
 
   const renderIcon = (key: string, color: string) => {
@@ -108,7 +98,6 @@ export function RoleTabBar() {
       case 'maps':
         return <MapPin size={size} color={color} strokeWidth={strokeWidth} />;
       case 'riwayat':
-      case 'sesi':
         return <Clock size={size} color={color} strokeWidth={strokeWidth} />;
       case 'profil':
         return <User size={size} color={color} strokeWidth={strokeWidth} />;

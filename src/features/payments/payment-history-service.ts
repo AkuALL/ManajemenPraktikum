@@ -148,7 +148,7 @@ export function subscribePersistentPaymentHistory(input: {
       fromCache,
       cachedAt: new Date().toISOString(),
     });
-    if (!fromCache) {
+    if (hasServerFines || hasServerTx) {
       void saveCachedPaymentHistory(scopeKey, {
         fines: latestFines,
         transactions: latestTransactions,
@@ -160,12 +160,18 @@ export function subscribePersistentPaymentHistory(input: {
     finesQuery,
     { includeMetadataChanges: true },
     (snapshot) => {
-      hasServerFines = !snapshot.metadata.fromCache;
+      const fromCache = snapshot.metadata.fromCache;
+      if (fromCache && snapshot.empty && latestFines.length > 0) {
+        return;
+      }
+      if (!fromCache) {
+        hasServerFines = true;
+      }
       latestFines = snapshot.docs
         .map((snap) => normalizeFineDoc(snap.id, snap.data()))
         .filter((item): item is FineRecord => item !== null)
         .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
-      emitSynced(snapshot.metadata.fromCache);
+      emitSynced(fromCache);
     },
     () => {
       input.onError('Riwayat denda tidak dapat disinkronkan dari server.');
@@ -176,12 +182,18 @@ export function subscribePersistentPaymentHistory(input: {
     txQuery,
     { includeMetadataChanges: true },
     (snapshot) => {
-      hasServerTx = !snapshot.metadata.fromCache;
+      const fromCache = snapshot.metadata.fromCache;
+      if (fromCache && snapshot.empty && latestTransactions.length > 0) {
+        return;
+      }
+      if (!fromCache) {
+        hasServerTx = true;
+      }
       latestTransactions = snapshot.docs
         .map((snap) => normalizeTransactionDoc(snap.id, snap.data()))
         .filter((item): item is PaymentTransaction => item !== null)
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-      emitSynced(snapshot.metadata.fromCache);
+      emitSynced(fromCache);
     },
     () => {
       input.onError('Riwayat pembayaran tidak dapat disinkronkan dari server.');

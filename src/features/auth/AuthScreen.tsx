@@ -63,7 +63,7 @@ const QUICK_PROFILES: readonly QuickProfile[] = [
     id: 'aslab-demo',
     role: 'aslab',
     displayName: 'Asisten Laboratorium',
-    subtitle: 'ASLAB-001 · Asisten Lab',
+    subtitle: 'ASLAB-001 · Asisten Laboratorium',
     email: 'aslab1@praktikum.ac.id',
     identifier: 'ASLAB-001',
   },
@@ -136,7 +136,11 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 
   const isRegister = mode === 'register';
   const identifierLabel =
-    role === 'assistant' ? 'Kode asprak' : role === 'aslab' ? 'Kode aslab' : 'NIM';
+    role === 'assistant'
+      ? 'Kode asisten praktikum'
+      : role === 'aslab'
+        ? 'Kode asisten laboratorium'
+        : 'NIM';
   const identifierPlaceholder =
     role === 'assistant'
       ? 'Contoh: 24060122120001'
@@ -238,7 +242,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             [
               { value: 'student', label: 'Praktikan' },
               { value: 'assistant', label: 'Asisten Praktikum' },
-              { value: 'aslab', label: 'Asisten Lab' },
+              { value: 'aslab', label: 'Asisten Laboratorium' },
             ] as const
           ).map((option) => {
             const selected = role === option.value;

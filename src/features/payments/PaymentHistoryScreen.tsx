@@ -15,6 +15,7 @@ import { SubScreenHeader } from '@/components/ui/app-header';
 import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
+import { APP_ROUTES } from '@/features/navigation';
 import { formatSessionDate, formatSessionTime } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import type {
@@ -82,13 +83,13 @@ export function PaymentHistoryScreen() {
   const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
-    if (!user?.uid) {
+    if (!user?.uid || (user.role !== 'student' && user.role !== 'aslab')) {
       return undefined;
     }
 
     const unsubscribe = subscribePersistentPaymentHistory({
       userId: user.uid,
-      isAssistant: user.role === 'assistant' || user.role === 'aslab',
+      isAssistant: user.role === 'aslab',
       onUpdate: (data) => {
         setFines(data.fines);
         setTransactions(data.transactions);
@@ -128,7 +129,10 @@ export function PaymentHistoryScreen() {
   }, [fines]);
 
   const unpaidFinesCount = useMemo(
-    () => fines.filter((f) => f.status === 'unpaid' || f.status === 'failed').length,
+    () =>
+      fines.filter(
+        (f) => f.status === 'unpaid' || f.status === 'pending' || f.status === 'failed',
+      ).length,
     [fines],
   );
 
@@ -140,6 +144,38 @@ export function PaymentHistoryScreen() {
     [transactions],
   );
 
+  if (user?.role !== 'student' && user?.role !== 'aslab') {
+    return (
+      <View style={[styles.screen, { backgroundColor: colors.background }]}>
+        <SubScreenHeader
+          backLabel="Kembali"
+          onBack={() =>
+            router.canGoBack()
+              ? router.back()
+              : router.replace(APP_ROUTES.HOME as never)
+          }
+          title="Riwayat Pembayaran"
+          subtitle="Halaman tidak tersedia untuk peran ini."
+        />
+        <View style={styles.bodyContainer}>
+          <View
+            style={[
+              styles.stateCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.stateTitle, { color: colors.textPrimary }]}>
+              Akses ditolak
+            </Text>
+            <Text style={[styles.stateBody, { color: colors.textSecondary }]}>
+              Riwayat pembayaran & denda hanya tersedia untuk Praktikan dan Asisten Laboratorium.
+            </Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView
@@ -148,7 +184,15 @@ export function PaymentHistoryScreen() {
       >
         <SubScreenHeader
           backLabel="Kembali"
-          onBack={() => router.back()}
+          onBack={() =>
+            router.canGoBack()
+              ? router.back()
+              : router.replace(
+                  (user.role === 'aslab'
+                    ? APP_ROUTES.DASHBOARD
+                    : APP_ROUTES.STUDENT_ATTENDANCE) as never,
+                )
+          }
           title="Riwayat Pembayaran"
           subtitle="Catatan transaksi denda praktikum yang tersimpan persisten."
           rightBadgeLabel={fromCache ? 'Mode Cache' : `${transactions.length} Transaksi`}

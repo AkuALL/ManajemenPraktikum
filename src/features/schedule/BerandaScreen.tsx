@@ -8,9 +8,8 @@ import {
   MapPin,
   Plus,
   QrCode,
-  SlidersHorizontal,
 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, getFirstName } from '@/components/ui/app-header';
@@ -18,7 +17,10 @@ import { QrSessionBottomSheet } from '@/features/attendance/QrSessionBottomSheet
 import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
+import { subscribeStudentFines } from '@/features/fines';
 import { APP_ROUTES } from '@/features/navigation';
+import { formatRupiah } from '@/features/payments/payment-history-service';
+import type { FineRecord } from '@/types';
 import {
   formatSessionDate,
   formatSessionTime,
@@ -124,6 +126,7 @@ export function BerandaScreen() {
   } = usePracticum();
 
   const isAssistant = user?.role === 'assistant';
+  const isStudent = user?.role === 'student';
   const todayStr = useMemo(() => toIsoDateLocal(new Date()), []);
 
   const defaultAnchorDate = useMemo(() => {
@@ -141,6 +144,42 @@ export function BerandaScreen() {
   const [qrSession, setQrSession] = useState<PracticumSession | null>(null);
   const [formVisible, setFormVisible] = useState(false);
   const [editingSession, setEditingSession] = useState<PracticumSession | null>(null);
+  const [studentFinesState, setStudentFinesState] = useState<{
+    uid: string;
+    items: FineRecord[];
+  }>({ uid: '', items: [] });
+
+  useEffect(() => {
+    if (!isStudent || !user?.uid) {
+      return undefined;
+    }
+    const uid = user.uid;
+    return subscribeStudentFines(uid, (items) => {
+      setStudentFinesState({ uid, items });
+    });
+  }, [isStudent, user?.uid]);
+
+  const studentFines = useMemo(
+    () =>
+      isStudent && user?.uid && studentFinesState.uid === user.uid
+        ? studentFinesState.items
+        : [],
+    [isStudent, studentFinesState, user],
+  );
+
+  const activeFines = useMemo(
+    () =>
+      studentFines.filter(
+        (fine) =>
+          !fine.isWaived &&
+          (fine.status === 'unpaid' || fine.status === 'pending' || fine.status === 'failed'),
+      ),
+    [studentFines],
+  );
+  const activeFinesTotal = useMemo(
+    () => activeFines.reduce((sum, fine) => sum + fine.amount, 0),
+    [activeFines],
+  );
 
   const weekAnchorDate = useMemo(
     () => shiftIsoDate(defaultAnchorDate, weekOffset * 7),
@@ -210,13 +249,24 @@ export function BerandaScreen() {
     });
   }, []);
 
-  const firstClassName = classes[0]?.className ?? (isAssistant ? 'Asisten Praktikum' : 'Praktikum');
+  const assignedClasses = useMemo(
+    () =>
+      isAssistant && user?.uid
+        ? classes.filter((item) => item.assistantIds.includes(user.uid))
+        : classes,
+    [classes, isAssistant, user?.uid],
+  );
+
+  const firstClassName =
+    assignedClasses[0]?.className ??
+    classes[0]?.className ??
+    (isAssistant ? 'Asisten Praktikum' : 'Praktikum');
 
   const handleOpenCreateSession = () => {
-    if (classes.length === 0) {
+    if (assignedClasses.length === 0) {
       showAlert(
-        'Kelas Belum Ada',
-        'Buat kelas praktikum terlebih dahulu di tab Kelas sebelum menambahkan sesi.',
+        'Belum Ada Kelas Ditugaskan',
+        'Belum ada kelas yang ditugaskan kepada Anda.',
       );
       return;
     }
@@ -231,6 +281,10 @@ export function BerandaScreen() {
       await createSession(input);
     }
   };
+
+  if (!user || user.role === 'aslab') {
+    return null;
+  }
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -360,6 +414,30 @@ export function BerandaScreen() {
             </View>
           ) : null}
 
+          {isStudent && activeFines.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(APP_ROUTES.PAYMENT_HISTORY as never)}
+              style={({ pressed }) => [
+                styles.compactCard,
+                { backgroundColor: colors.rosySoft, borderColor: colors.rosyBorder },
+                pressed && styles.cardPressed,
+              ]}
+            >
+              <View style={styles.compactText}>
+                <Text style={[styles.compactTitle, { color: colors.rosyDark }]} numberOfLines={1}>
+                  {activeFines.length} Tagihan Denda Aktif
+                </Text>
+                <Text style={[styles.compactMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                  Total {formatRupiah(activeFinesTotal)} · Ketuk untuk bayar via Midtrans
+                </Text>
+              </View>
+              <View style={[styles.compactBadge, { backgroundColor: colors.rosy }]}>
+                <Text style={[styles.compactBadgeText, { color: '#FCFCFA' }]}>Bayar</Text>
+              </View>
+            </Pressable>
+          ) : null}
+
           {isAssistant ? (
             <View style={styles.assistantBar}>
               <Pressable
@@ -373,26 +451,6 @@ export function BerandaScreen() {
               >
                 <Plus size={15} color="#FCFCFA" strokeWidth={2.4} />
                 <Text style={styles.assistantActionPrimaryText}>Tambah Sesi</Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Buka Master Lab"
-                onPress={() => router.push(APP_ROUTES.MASTER_LAB as never)}
-                style={({ pressed }) => [
-                  styles.assistantActionBtn,
-                  {
-                    backgroundColor: colors.pacificSoft,
-                    borderColor: colors.pacificLight,
-                    borderWidth: 1,
-                  },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <SlidersHorizontal size={15} color={colors.pacificDark} strokeWidth={2} />
-                <Text style={[styles.assistantActionSecondaryText, { color: colors.pacificDark }]}>
-                  Master Lab
-                </Text>
               </Pressable>
             </View>
           ) : null}
@@ -537,7 +595,7 @@ export function BerandaScreen() {
                                 <Text style={styles.qrBtnText}>Tampilkan QR Sesi</Text>
                               </Pressable>
                             </View>
-                          ) : (
+                          ) : isStudent ? (
                             <View style={styles.studentHeroActions}>
                               <View style={styles.studentActionsRow}>
                                 <Pressable
@@ -579,7 +637,7 @@ export function BerandaScreen() {
                                 </Pressable>
                               </View>
                             </View>
-                          )}
+                          ) : null}
                         </View>
                       ))}
                     </View>
@@ -752,6 +810,7 @@ export function BerandaScreen() {
         classId={qrSession?.classId}
         sessionTitle={qrSession?.courseName ?? qrSession?.title ?? 'Sesi Praktikum'}
         subtitle={`${qrSession?.className ?? ''} · ${qrSession?.location ?? ''}`}
+        radiusMeters={qrSession?.radiusMeters}
         sessionStatus={qrSession?.status}
         onOpenSession={
           qrSession ? () => openSession(qrSession.id) : undefined
@@ -760,7 +819,7 @@ export function BerandaScreen() {
 
       <SessionFormModal
         visible={formVisible}
-        classes={classes}
+        classes={assignedClasses}
         initialSession={editingSession}
         onClose={() => {
           setFormVisible(false);

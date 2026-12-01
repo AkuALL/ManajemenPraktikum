@@ -17,7 +17,7 @@ export async function pickBulkFile() {
   }
 }
 
-export async function downloadTemplate(name: string, content: string, mimeType: string) {
+export async function downloadTemplate(name: string, content: string, mimeType: string): Promise<boolean> {
   const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
   const link = document.createElement('a');
   link.href = url;
@@ -26,4 +26,5 @@ export async function downloadTemplate(name: string, content: string, mimeType: 
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }

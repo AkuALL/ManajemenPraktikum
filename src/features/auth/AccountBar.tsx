@@ -16,7 +16,7 @@ export function AccountBar() {
 
   const roleLabel =
     user.role === 'aslab'
-      ? 'Asisten Lab'
+      ? 'Asisten Laboratorium'
       : user.role === 'assistant'
         ? 'Asisten Praktikum'
         : 'Praktikan';

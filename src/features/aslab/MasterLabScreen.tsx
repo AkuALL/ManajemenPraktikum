@@ -1,4 +1,5 @@
-import { Link } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { ChevronRight } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -59,6 +60,7 @@ export default function MasterLabScreen() {
 }
 
 function MasterLabEditor({ userId, displayName }: { userId: string; displayName: string }) {
+  const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { labs, loading, error, retry } = useLabs();
   const [selection, setSelection] = useState<string | null>(null);
@@ -172,25 +174,77 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
         eyebrow="Master Data Laboratorium"
         title={`Hai, ${getFirstName(displayName)}`}
         monoBadge={`${labs.length} RUANG LAB`}
-        statusBadge="Aslab"
+        statusBadge="Asisten Laboratorium"
+        backLabel="Dashboard"
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace(APP_ROUTES.DASHBOARD as never)
+        }
       />
       <View style={styles.body}>
-        <Link href={APP_ROUTES.BULK_INSERT as never} asChild>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          Alat data & anggota
+        </Text>
+        <View style={[styles.toolPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Pressable
-            accessibilityRole="link"
-            style={StyleSheet.flatten([styles.button, { backgroundColor: colors.pacificSoft }])}
+            accessibilityRole="button"
+            onPress={() => router.push(APP_ROUTES.BULK_INSERT as never)}
+            style={({ pressed }) => [styles.toolRow, pressed && styles.pressed]}
           >
-            <Text style={[styles.label, { color: colors.pacificDark }]}>Impor data lab dan anggota</Text>
+            <View style={styles.toolTextWrap}>
+              <Text style={[styles.toolTitle, { color: colors.textPrimary }]}>
+                Impor data lab dan anggota
+              </Text>
+              <Text style={[styles.toolSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>
+                Unggah CSV/JSON laboratorium, praktikan, & asisten praktikum
+              </Text>
+            </View>
+            <ChevronRight size={16} color={colors.textSubtle} strokeWidth={1.75} />
           </Pressable>
-        </Link>
-        <Link href={APP_ROUTES.LAB_MEMBER_TRANSFER as never} asChild>
           <Pressable
-            accessibilityRole="link"
-            style={StyleSheet.flatten([styles.button, { backgroundColor: colors.pacificSoft }])}
+            accessibilityRole="button"
+            onPress={() => router.push(APP_ROUTES.CLASSES as never)}
+            style={({ pressed }) => [
+              styles.toolRow,
+              { borderTopWidth: 1, borderTopColor: colors.border },
+              pressed && styles.pressed,
+            ]}
           >
-            <Text style={[styles.label, { color: colors.pacificDark }]}>Pindahkan anggota lab</Text>
+            <View style={styles.toolTextWrap}>
+              <Text style={[styles.toolTitle, { color: colors.textPrimary }]}>
+                Kelola kelas praktikum
+              </Text>
+              <Text style={[styles.toolSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>
+                Tambah, ubah, dan atur anggota kelas praktikum
+              </Text>
+            </View>
+            <ChevronRight size={16} color={colors.textSubtle} strokeWidth={1.75} />
           </Pressable>
-        </Link>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push(APP_ROUTES.LAB_MEMBER_TRANSFER as never)}
+            style={({ pressed }) => [
+              styles.toolRow,
+              { borderTopWidth: 1, borderTopColor: colors.border },
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={styles.toolTextWrap}>
+              <Text style={[styles.toolTitle, { color: colors.textPrimary }]}>
+                Pindahkan anggota lab
+              </Text>
+              <Text style={[styles.toolSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>
+                Transfer praktikan, asisten praktikum, atau asisten laboratorium
+              </Text>
+            </View>
+            <ChevronRight size={16} color={colors.textSubtle} strokeWidth={1.75} />
+          </Pressable>
+        </View>
+
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          Editor laboratorium
+        </Text>
         {loading ? (
           <ActivityIndicator accessibilityLabel="Memuat data laboratorium" color={colors.baltic} />
         ) : error ? (
@@ -325,5 +379,12 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontFamily: FontFamily.sansRegular },
   label: { fontFamily: FontFamily.sansMedium, fontSize: 14 },
   title: { fontFamily: FontFamily.displayBold, fontSize: 18 },
+  sectionTitle: { fontFamily: FontFamily.sansBold, fontSize: 14 },
+  toolPanel: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
+  toolRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
+  toolTextWrap: { flex: 1, gap: 2 },
+  toolTitle: { fontFamily: FontFamily.sansSemiBold, fontSize: 14 },
+  toolSubtitle: { fontFamily: FontFamily.sansRegular, fontSize: 12 },
+  pressed: { opacity: 0.72 },
   mapBody: { padding: 16, gap: 12 },
 });

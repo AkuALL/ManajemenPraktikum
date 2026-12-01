@@ -5,6 +5,7 @@ import {
 } from './sequence';
 import {
   AddMemberInput,
+  AssistantCandidate,
   ClassMember,
   CreateClassInput,
   CreateSessionInput,
@@ -43,6 +44,7 @@ function mapClassDoc(id: string, data: Record<string, any>): PracticumClass {
     courseName: data.practicumName ?? '',
     className: data.className ?? '',
     lab: data.lab,
+    labId: typeof data.labId === 'string' ? data.labId : undefined,
     assistantIds: Array.isArray(data.assistantIds) ? data.assistantIds : [],
     memberUids: Array.isArray(data.memberUids) ? data.memberUids : [],
     createdBy: data.createdBy ?? '',
@@ -218,14 +220,16 @@ export class FirestorePracticumAdapter implements PracticumPort {
     const db = await this.getDb();
     const { addDoc, collection, serverTimestamp } = await import('firebase/firestore');
 
-    const assistantIds = input.assistantIds?.length
-      ? Array.from(new Set([...input.assistantIds, assistantId]))
-      : [assistantId];
+    const assistantIds =
+      input.assistantIds !== undefined
+        ? Array.from(new Set(input.assistantIds.filter((id) => id.trim().length > 0)))
+        : [assistantId];
 
     const payload = {
       practicumName: input.courseName,
       className: input.className,
       ...(input.lab ? { lab: input.lab } : {}),
+      ...(input.labId ? { labId: input.labId } : {}),
       assistantIds,
       memberUids: [] as string[],
       createdBy: assistantId,
@@ -240,6 +244,7 @@ export class FirestorePracticumAdapter implements PracticumPort {
       courseName: input.courseName,
       className: input.className,
       lab: input.lab,
+      labId: input.labId,
       assistantIds,
       memberUids: [],
       createdBy: assistantId,
@@ -258,6 +263,7 @@ export class FirestorePracticumAdapter implements PracticumPort {
     if (input.courseName !== undefined) updatePayload.practicumName = input.courseName;
     if (input.className !== undefined) updatePayload.className = input.className;
     if (input.lab !== undefined) updatePayload.lab = input.lab;
+    if (input.labId !== undefined) updatePayload.labId = input.labId;
     if (input.assistantIds !== undefined) updatePayload.assistantIds = input.assistantIds;
 
     await updateDoc(doc(db, 'classes', classId), updatePayload);
@@ -359,6 +365,24 @@ export class FirestorePracticumAdapter implements PracticumPort {
           authUid: d.id,
           displayName: data.displayName ?? '',
           identifier: nim,
+        };
+      })
+      .sort((a, b) => a.displayName.localeCompare(b.displayName, 'id'));
+  }
+
+  async getRegisteredAssistants(): Promise<AssistantCandidate[]> {
+    const db = await this.getDb();
+    const { collection, getDocs, query, where } = await import('firebase/firestore');
+    const q = query(collection(db, 'users'), where('role', '==', 'assistant'));
+    const snapshot = await getDocs(q);
+
+    return snapshot.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          uid: d.id,
+          displayName: String(data.displayName ?? ''),
+          identifier: String(data.identifier ?? d.id).trim(),
         };
       })
       .sort((a, b) => a.displayName.localeCompare(b.displayName, 'id'));
