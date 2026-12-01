@@ -293,7 +293,7 @@ function useNotificationItems(enabled: boolean): NotificationItem[] {
         .forEach(({ session: s, timestampMs }) => {
           result.push({
             id: `${user?.uid}-upcoming-${s.id}`,
-            title: `Sesi baru ? ${s.title}`,
+            title: `Sesi baru · ${s.title}`,
             meta: `${formatSessionTime(s.startsAt)} · ${s.location}`,
             unread: user?.role === 'student' && !readIds.includes(`${user.uid}-upcoming-${s.id}`),
             targetRoute: APP_ROUTES.SCHEDULE,
