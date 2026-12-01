@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { SubScreenHeader } from '@/components/ui/app-header';
 import { PickerBottomSheet } from '@/components/ui/picker-bottom-sheet';
-import { BottomTabInset, Colors, FontFamily, MaxContentWidth, type ThemeColors } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
-import { useLabs } from '@/features/labs/firestore-labs';
+import { useLabs, type StoredLab } from '@/features/labs/firestore-labs';
 import { APP_ROUTES } from '@/features/navigation';
+import { usePracticum, type PracticumClass } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { confirmAction } from '@/lib/cross-platform-alert';
 
@@ -24,8 +25,7 @@ const ROLE_LABELS: Record<ClassTransferMember['role'], string> = {
   asprak: 'Asisten Praktikum',
 };
 
-const ROLE_LABELS = { student: 'Praktikan', asprak: 'Asprak', aslab: 'Aslab' };
-const UNASSIGNED = '/unassigned';
+type ActionColors = (typeof Colors)['light' | 'dark'];
 
 function resolveClassLab(cls: PracticumClass, labs: readonly StoredLab[]): StoredLab | undefined {
   if (cls.labId) {
@@ -45,14 +45,22 @@ export default function LabMemberTransferScreen({ embedded = false }: { embedded
   return <TransferEditor key={user.uid} user={user} embedded={embedded} />;
 }
 
-function TransferEditor({ user }: { user: { uid: string; displayName: string; identifier: string } }) {
+function TransferEditor({
+  user,
+  embedded = false,
+}: {
+  user: { uid: string; displayName: string; identifier: string };
+  embedded?: boolean;
+}) {
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { labs, loading: labsLoading, error: labsError, retry: retryLabs } = useLabs();
-  const [sourceId, setSourceId] = useState('');
-  const unassigned = sourceId === UNASSIGNED;
-  const source = labs.find((lab) => lab.id === sourceId);
-  const { members, loading, error: membersError, retry: retryMembers } = useLabMembers(source, unassigned);
+  const { classes, loadingClasses } = usePracticum({ sessions: false });
+  const [assistantDirectory, setAssistantDirectory] = useState<
+    Map<string, { displayName: string; identifier: string }>
+  >(() => new Map());
+
+  const [sourceClassId, setSourceClassId] = useState('');
   const [memberId, setMemberId] = useState('');
   const [targetClassId, setTargetClassId] = useState('');
   const [picker, setPicker] = useState<'sourceClass' | 'targetClass' | null>(null);
@@ -61,7 +69,6 @@ function TransferEditor({ user }: { user: { uid: string; displayName: string; id
   const writing = useRef(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
-  const showFooter = Boolean(selected || busy || error || feedback);
 
   useEffect(() => {
     let active = true;
@@ -114,31 +121,58 @@ function TransferEditor({ user }: { user: { uid: string; displayName: string; id
 
   const visibleMembers = useMemo(() => {
     const searchText = search.trim().toLowerCase();
-    return members.map((member) => {
-      if (member.role !== 'aslab') {
-        return { member, name: member.displayName, identifier: member.identifier };
-      }
-      return member.userId === user.uid
-        ? { member, name: user.displayName, identifier: user.identifier }
-        : { member, name: 'Aslab penanggung jawab', identifier: member.userId };
-    }).filter(({ member, name, identifier }) =>
-      `${name} ${identifier} ${ROLE_LABELS[member.role]}`.toLowerCase().includes(searchText)
-    ).sort((a, b) => a.name.localeCompare(b.name) || a.identifier.localeCompare(b.identifier));
-  }, [members, search, user.displayName, user.identifier, user.uid]);
+    return classMembers
+      .filter((member) =>
+        `${member.displayName} ${member.identifier} ${ROLE_LABELS[member.role]}`
+          .toLowerCase()
+          .includes(searchText),
+      )
+      .sort(
+        (left, right) =>
+          left.role.localeCompare(right.role) ||
+          left.displayName.localeCompare(right.displayName) ||
+          left.identifier.localeCompare(right.identifier),
+      );
+  }, [classMembers, search]);
 
-  const labOptions = useMemo(() => [
-    { value: UNASSIGNED, label: 'Belum ditempatkan' },
-    ...labs.map((lab) => ({
-      value: lab.id,
-      label: lab.name,
-      subtitle: [lab.building, lab.isActive ? 'Aktif' : 'Nonaktif'].filter(Boolean).join(' · '),
-    })),
-  ], [labs]);
-  const targetOptions = useMemo(() => labs.filter((lab) => lab.isActive && lab.id !== sourceId)
-    .map((lab) => ({ value: lab.id, label: lab.name, subtitle: lab.building || undefined })),
-  [labs, sourceId]);
+  const sourceClassOptions = useMemo(
+    () =>
+      sortedClasses.map((cls) => {
+        const lab = resolveClassLab(cls, labs);
+        return {
+          value: cls.id,
+          label: `${cls.courseName} · ${cls.className}`,
+          subtitle: `${lab?.name ?? cls.lab ?? 'Lab belum diatur'} · ${cls.memberUids?.length ?? 0} praktikan · ${cls.assistantIds.length} asprak`,
+        };
+      }),
+    [labs, sortedClasses],
+  );
 
-  function selectLab(id: string) {
+  const sameCourseTargets = useMemo(() => {
+    if (!sourceClass || !sourceLab) return [];
+    return sortedClasses
+      .filter(
+        (cls) => cls.id !== sourceClass.id && isSameCourse(sourceClass.courseName, cls.courseName),
+      )
+      .map((cls) => ({ cls, lab: resolveClassLab(cls, labs) }))
+      .filter(
+        (entry): entry is { cls: PracticumClass; lab: StoredLab } =>
+          Boolean(entry.lab && entry.lab.isActive && entry.lab.id !== sourceLab.id),
+      );
+  }, [labs, sortedClasses, sourceClass, sourceLab]);
+
+  const targetEntry = sameCourseTargets.find((entry) => entry.cls.id === targetClassId);
+  const targetOptions = useMemo(
+    () =>
+      sameCourseTargets.map(({ cls, lab }) => ({
+        value: cls.id,
+        label: `${lab.name} (${cls.className})`,
+        subtitle: `${cls.courseName} · ${cls.memberUids?.length ?? 0} praktikan · ${cls.assistantIds.length} asprak`,
+      })),
+    [sameCourseTargets],
+  );
+
+  function handlePickerSelect(id: string) {
     setError('');
     setFeedback('');
     if (picker === 'sourceClass') {
@@ -206,22 +240,32 @@ function TransferEditor({ user }: { user: { uid: string; displayName: string; id
   }
 
   function requestTransfer() {
-    if (!selected || writing.current) return;
-    const problem = transferError(selected, target);
-    if (problem || !target) {
-      setError(problem ?? 'Pilih lab tujuan.');
+    if (!selected || !sourceClass || !sourceLab || writing.current) return;
+    const problem = transferClassError(
+      { id: sourceClass.id, courseName: sourceClass.courseName, labId: sourceLab.id },
+      targetEntry ? { id: targetEntry.cls.id, courseName: targetEntry.cls.courseName, labId: targetEntry.lab.id } : undefined,
+      targetEntry?.lab,
+      sourceLab.id,
+    );
+    if (problem || !targetEntry) {
+      setError(problem ?? 'Pilih lab tujuan pada mata kuliah yang sama.');
       return;
     }
 
     const { cls: targetClass, lab: targetLab } = targetEntry;
     confirmAction({
-      title: unassigned ? 'Tempatkan anggota?' : 'Pindahkan anggota?',
-      message: source
-        ? `${name} akan dipindahkan dari ${source.name} ke ${target.name}. Jadwal sesi tetap mengikuti kelas asal.`
-        : `${name} akan ditempatkan di ${target.name}.`,
-      confirmText: unassigned ? 'Tempatkan' : 'Pindahkan',
-      onConfirm: () => void save(selected, target.id,
-        `${name} ${unassigned ? 'ditempatkan di' : 'dipindahkan ke'} ${target.name}.`),
+      title: 'Pindahkan anggota?',
+      message: `${selected.displayName} (${ROLE_LABELS[selected.role]}) akan dipindahkan pada mata kuliah ${sourceClass.courseName} dari ${sourceLab.name} (${sourceClass.className}) ke ${targetLab.name} (${targetClass.className}).`,
+      confirmText: 'Pindahkan',
+      onConfirm: () =>
+        void saveTransfer(
+          selected,
+          sourceClass,
+          targetClass,
+          sourceLab,
+          targetLab,
+          `${selected.displayName} dipindahkan ke ${targetLab.name} (${targetClass.courseName} · ${targetClass.className}).`,
+        ),
     });
   }
 
@@ -403,113 +447,24 @@ function TransferEditor({ user }: { user: { uid: string; displayName: string; id
   }
 
   return (
-    <View style={[styles.screen, showFooter && styles.withFooter, { backgroundColor: colors.background }]}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <SubScreenHeader
+        backLabel="Master Lab"
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace(APP_ROUTES.MASTER_LAB as never)
+        }
+        title="Pindahkan Anggota Lab"
+        subtitle="Pilih kelas mata kuliah asal, pilih anggota, lalu arahkan ke lab tujuan pada mata kuliah yang sama."
+      />
       <FlatList
         data={displayedMembers}
         keyExtractor={(member) => member.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.content, { paddingBottom: showFooter ? 16 : BottomTabInset + 16 }]}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <SubScreenHeader backLabel="Master Lab" onBack={() => router.navigate(APP_ROUTES.MASTER_LAB)}
-              title="Pindahkan Anggota Lab" />
-            <View style={styles.section}>
-              <TransferButton
-                label={unassigned ? 'Belum ditempatkan' : source ? `Lab asal ${source.name}` : 'Pilih asal anggota'}
-                colors={colors}
-                disabled={busy || labsLoading || Boolean(labsError)}
-                onPress={() => setPicker('source')}
-              />
-              {labsError ? (
-                <>
-                  <Text accessibilityRole="alert" style={[styles.body, { color: colors.rosyDark }]}>{labsError}</Text>
-                  <TransferButton label="Muat ulang lab" colors={colors} onPress={retryLabs} />
-                </>
-              ) : labsLoading || loading ? (
-                <ActivityIndicator accessibilityLabel="Memuat data" color={colors.baltic} />
-              ) : membersError ? (
-                <>
-                  <Text accessibilityRole="alert" style={[styles.body, { color: colors.rosyDark }]}>Daftar anggota gagal dimuat.</Text>
-                  <TransferButton label="Muat ulang anggota" colors={colors} onPress={retryMembers} />
-                </>
-              ) : members.length > 0 ? (
-                <>
-                  <TextInput
-                    accessibilityLabel="Cari nama, kode, atau peran anggota"
-                    placeholder="Cari nama, kode, atau peran"
-                    placeholderTextColor={colors.textSubtle}
-                    value={search}
-                    editable={!busy}
-                    onChangeText={setSearch}
-                    style={[styles.input, {
-                      borderColor: colors.border, color: colors.textPrimary, backgroundColor: colors.surface,
-                    }]}
-                  />
-                  {!visibleMembers.length
-                    ? <Text style={[styles.body, { color: colors.textSecondary }]}>Anggota yang cocok tidak ditemukan.</Text>
-                    : null}
-                </>
-              ) : source || unassigned ? (
-                <Text style={[styles.body, { color: colors.textSecondary }]}>
-                  {unassigned ? 'Semua anggota sudah ditempatkan.' : 'Belum ada anggota di lab ini.'}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-        }
-        renderItem={({ item: { member, name, identifier } }) => (
-          <Pressable
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selected?.id === member.id, disabled: busy }}
-            disabled={busy}
-            onPress={() => {
-              setMemberId(member.id);
-              setTargetId('');
-              setError('');
-              setFeedback('');
-            }}
-            style={({ pressed }) => [styles.card, {
-              borderColor: selected?.id === member.id ? colors.pacificLight : colors.border,
-              backgroundColor: selected?.id === member.id ? colors.pacificSoft : colors.surface,
-            }, pressed && styles.pressed]}
-          >
-            <Text style={[styles.label, { color: colors.textPrimary }]}>{name}</Text>
-            <Text style={[styles.body, { color: colors.textSecondary }]}>
-              {ROLE_LABELS[member.role]} · {identifier}
-            </Text>
-            {member.role === 'aslab' ? (
-              <Text style={[styles.body, { color: colors.textSecondary }]}>
-                Penugasan awal: {labs.find((lab) => lab.id === member.initialLabId)?.name ?? member.initialLabId}
-              </Text>
-            ) : null}
-          </Pressable>
-        )}
-      />
-      {showFooter ? (
-        <View style={[styles.footer, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-          {selected ? (
-            <>
-              <TransferButton label={target ? `Lab tujuan: ${target.name}` : 'Pilih lab tujuan'}
-                colors={colors} disabled={busy || !targetOptions.length} onPress={() => setPicker('target')} />
-              {!targetOptions.length ? (
-                <Text style={[styles.body, { color: colors.textSecondary }]}>Belum ada lab aktif lain sebagai tujuan.</Text>
-              ) : null}
-              <TransferButton label={busy ? 'Menyimpan…' : unassigned ? 'Tempatkan anggota' : 'Konfirmasi pindah'} colors={colors}
-                disabled={busy || Boolean(transferError(selected, target))} primary onPress={requestTransfer} />
-            </>
-          ) : busy ? <ActivityIndicator accessibilityLabel="Memindahkan anggota" color={colors.baltic} /> : null}
-          {error ? <Text accessibilityRole="alert" style={[styles.body, { color: colors.rosyDark }]}>{error}</Text> : null}
-          {feedback ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.pacificDark }]}>{feedback}</Text> : null}
-        </View>
-      ) : null}
-      <PickerBottomSheet
-        visible={picker !== null}
-        title={picker === 'target' ? 'Pilih lab tujuan' : 'Pilih asal anggota'}
-        options={picker === 'target' ? targetOptions : labOptions}
-        selectedValue={picker === 'target' ? targetId : sourceId}
-        onSelect={selectLab}
-        onClose={() => setPicker(null)}
-        searchable
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={headerSection}
+        renderItem={({ item }) => renderMemberCard(item)}
       />
       {actionFooter}
       {pickerSheet}
@@ -525,7 +480,7 @@ function TransferButton({
   primary,
 }: {
   label: string;
-  colors: ThemeColors;
+  colors: ActionColors;
   onPress: () => void;
   disabled?: boolean;
   primary?: boolean;
@@ -536,11 +491,15 @@ function TransferButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, {
-        backgroundColor: disabled ? colors.disabledSurface : primary ? colors.baltic : colors.pacificSoft,
-      }, pressed && styles.pressed]}
+      style={[
+        styles.button,
+        {
+          backgroundColor: primary ? colors.baltic : colors.pacificSoft,
+          opacity: disabled ? 0.55 : 1,
+        },
+      ]}
     >
-      <Text style={[styles.buttonLabel, { color: disabled ? colors.disabledText : primary ? Colors.light.surface : colors.pacificDark }]}>
+      <Text style={[styles.label, { color: primary ? '#fff' : colors.pacificDark }]} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -549,16 +508,15 @@ function TransferButton({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  withFooter: { paddingBottom: BottomTabInset },
-  content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', gap: 10 },
-  header: { gap: 14 },
-  section: { gap: 10, paddingHorizontal: 14 },
+  embeddedContainer: { width: '100%', gap: 10 },
+  sectionTitle: { fontFamily: FontFamily.sansBold, fontSize: 14 },
+  content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 16, gap: 10 },
+  section: { gap: 10 },
   label: { fontFamily: FontFamily.sansSemiBold, fontSize: 14 },
-  body: { fontFamily: FontFamily.sansRegular, fontSize: 13, lineHeight: 18 },
-  input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontFamily: FontFamily.sansRegular, fontSize: 14 },
-  card: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 4, marginHorizontal: 14 },
-  button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12 },
-  buttonLabel: { fontFamily: FontFamily.sansSemiBold, fontSize: 13, textAlign: 'center' },
-  footer: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: 1, gap: 8 },
-  pressed: { opacity: 0.82 },
+  helperText: { fontFamily: FontFamily.sansRegular, fontSize: 12, lineHeight: 17 },
+  input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10 },
+  card: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 3 },
+  button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, borderRadius: 10 },
+  footer: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 12, borderTopWidth: 1, gap: 8 },
+  embeddedFooter: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 8 },
 });

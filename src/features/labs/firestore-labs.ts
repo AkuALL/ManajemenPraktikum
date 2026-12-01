@@ -107,6 +107,8 @@ export type LabInput = {
   floor: number | null;
   capacity: number;
   roomCode: string;
+  courseId?: string;
+  courseName?: string;
   latitude: number;
   longitude: number;
   radiusMeters: number;

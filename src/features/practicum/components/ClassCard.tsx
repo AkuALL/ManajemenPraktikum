@@ -17,7 +17,9 @@ interface ClassCardProps {
   onToggleExpand?: () => void;
   hasLiveSession?: boolean;
   scheduleSummary?: string;
+  sessionCount?: number;
   onShowQr?: (cls: PracticumClass) => void;
+  onManageSessions?: (cls: PracticumClass) => void;
   onManageMembers: (cls: PracticumClass) => void;
   onEdit: (cls: PracticumClass) => void;
   onDelete: (classId: string) => Promise<void>;
@@ -34,7 +36,9 @@ export const ClassCard = React.memo(function ClassCard({
   onToggleExpand,
   hasLiveSession = false,
   scheduleSummary,
+  sessionCount = 0,
   onShowQr,
+  onManageSessions,
   onManageMembers,
   onEdit,
   isDeleting = false,
@@ -149,6 +153,23 @@ export const ClassCard = React.memo(function ClassCard({
               ]}
             >
               <Text style={[styles.btnEditText, { color: colors.textPrimary }]}>Ubah</Text>
+            </Pressable>
+          ) : null}
+
+          {canManageClass && onManageSessions ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={isDeleting}
+              onPress={() => onManageSessions(practicumClass)}
+              style={({ pressed }) => [
+                styles.btnQr,
+                { backgroundColor: colors.baltic },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.btnQrText} numberOfLines={1}>
+                Sesi ({sessionCount})
+              </Text>
             </Pressable>
           ) : null}
 

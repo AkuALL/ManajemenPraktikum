@@ -11,30 +11,22 @@ import {
 } from 'react-native';
 
 import { AppHeader, getFirstName } from '@/components/ui/app-header';
-import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
-import { PickerBottomSheet } from '@/components/ui/picker-bottom-sheet';
-import { BottomTabInset, Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { applyGlobalAttendancePolicy, useLabs } from '@/features/labs/firestore-labs';
 import { APP_ROUTES } from '@/features/navigation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { showAlert } from '@/lib/cross-platform-alert';
 
-import { makeLabDraft, parseLabNumber, validateLabDraft, type LabDraft } from './lab-form';
-
-type Field = {
-  key: keyof LabDraft;
-  label: string;
-  keyboardType?: TextInputProps['keyboardType'];
-};
-
-const DETAILS: Field[] = [
-  { key: 'name', label: 'Nama laboratorium' },
-  { key: 'building', label: 'Gedung (opsional)' },
-  { key: 'floor', label: 'Lantai (opsional)', keyboardType: 'number-pad' },
-  { key: 'capacity', label: 'Kapasitas (kursi)', keyboardType: 'number-pad' },
-  { key: 'roomCode', label: 'Kode ruang' },
-];
+import ClassesScreen from '@/features/practicum/ClassesScreen';
+import { LabEditorPanel } from './LabEditorScreen';
+import LabMemberTransferScreen from './LabMemberTransferScreen';
+import {
+  makeGlobalPolicyDraft,
+  resolveGlobalAttendancePolicy,
+  validateGlobalPolicyDraft,
+  type GlobalAttendancePolicyDraft,
+} from './lab-form';
 
 type MasterLabTab = 'global' | 'editor' | 'classes' | 'transfer';
 
@@ -102,13 +94,7 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
     setActiveTab(tab);
   }
 
-  const radius = parseLabNumber(draft.radiusMeters);
-  const options = labs.map((lab) => ({
-    value: lab.id,
-    label: lab.name,
-    subtitle: [lab.building, lab.isActive ? 'Aktif' : 'Nonaktif'].filter(Boolean).join(' · '),
-  }));
-  const actionsDisabled = busy || loading || Boolean(error);
+  const actionsDisabled = globalBusy || loading || Boolean(error);
 
   return (
     <ScrollView
@@ -129,27 +115,57 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
         }
       />
       <View style={styles.body}>
-        <Link href={APP_ROUTES.LAB_MEMBER_TRANSFER as never} asChild>
-          <Pressable
-            accessibilityRole="link"
-            style={StyleSheet.flatten([styles.button, { backgroundColor: colors.pacificSoft }])}
-          >
-            <Text style={[styles.label, { color: colors.pacificDark }]}>Pindahkan anggota lab</Text>
-          </Pressable>
-        </Link>
-        {loading ? (
-          <ActivityIndicator accessibilityLabel="Memuat data laboratorium" color={colors.baltic} />
-        ) : error ? (
-          <View style={styles.field}>
-            <Text accessibilityRole="alert" style={[styles.bodyText, { color: colors.rosyDark }]}>{error}</Text>
-            <Pressable accessibilityRole="button" onPress={retry} style={styles.button}>
-              <Text style={[styles.label, { color: colors.pacificDark }]}>Coba lagi</Text>
-            </Pressable>
-          </View>
-        ) : (
+        <View
+          style={[
+            styles.viewBar,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          {MENU_TABS.map((option) => {
+            const active = activeTab === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => handleSelectTab(option.value)}
+                style={({ pressed }) => [
+                  styles.viewSegment,
+                  active && { backgroundColor: colors.baltic },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.viewSegmentText,
+                    {
+                      color: active ? '#FCFCFA' : colors.textSecondary,
+                      fontFamily: active ? FontFamily.sansBold : FontFamily.sansMedium,
+                    },
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {activeTab === 'global' ? (
           <>
-            {labs.length === 0 ? (
-              <Text style={[styles.bodyText, { color: colors.textSecondary }]}>Belum ada lab. Tambahkan lab pertama di bawah.</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              Pengaturan Presensi Global
+            </Text>
+            {loading ? (
+              <ActivityIndicator accessibilityLabel="Memuat data laboratorium" color={colors.baltic} />
+            ) : error ? (
+              <View style={styles.field}>
+                <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{error}</Text>
+                <Pressable accessibilityRole="button" onPress={retry} style={styles.button}>
+                  <Text style={[styles.label, { color: colors.pacificDark }]}>Coba lagi</Text>
+                </Pressable>
+              </View>
             ) : (
               <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
                 {globalPolicy.hasInconsistentValues ? (
@@ -246,47 +262,6 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
                 </Pressable>
               </View>
             )}
-            <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-              <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
-                {selection ? 'Detail laboratorium' : 'Laboratorium baru'}
-              </Text>
-              {selectedLab ? (
-                <Text style={[styles.bodyText, { color: colors.textSecondary }]}>Status: {selectedLab.isActive ? 'Aktif' : 'Nonaktif'}</Text>
-              ) : null}
-              {DETAILS.map(renderField)}
-              <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>Lokasi dan presensi</Text>
-              <Pressable
-                accessibilityRole="button"
-                disabled={actionsDisabled}
-                onPress={openMap}
-                style={[styles.button, { backgroundColor: colors.pacificSoft }]}
-              >
-                <Text style={[styles.label, { color: colors.pacificDark }]}>Pilih titik dari peta</Text>
-              </Pressable>
-              {LOCATION.map(renderField)}
-              {ATTENDANCE.map(renderField)}
-              {formError ? <Text accessibilityRole="alert" style={[styles.bodyText, { color: colors.rosyDark }]}>{formError}</Text> : null}
-              <Pressable
-                accessibilityRole="button"
-                disabled={actionsDisabled || Boolean(selection && !selectedLab)}
-                onPress={() => void save()}
-                style={[styles.button, { backgroundColor: colors.baltic, opacity: busy ? 0.6 : 1 }]}
-              >
-                <Text style={[styles.label, { color: Colors.light.surface }]}>{busy ? 'Memproses…' : 'Simpan lab'}</Text>
-              </Pressable>
-              {selectedLab ? (
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={actionsDisabled}
-                  onPress={confirmStatusChange}
-                  style={[styles.button, { backgroundColor: colors.rosySoft }]}
-                >
-                  <Text style={[styles.label, { color: colors.rosyDark }]}>
-                    {selectedLab.isActive ? 'Nonaktifkan lab' : 'Aktifkan kembali lab'}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
           </>
         ) : activeTab === 'editor' ? (
           <LabEditorPanel
@@ -302,53 +277,12 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
           <LabMemberTransferScreen embedded />
         )}
       </View>
-      <PickerBottomSheet
-        visible={pickerVisible}
-        onClose={() => setPickerVisible(false)}
-        title="Pilih laboratorium"
-        options={options}
-        selectedValue={selection ?? ''}
-        onSelect={selectLab}
-      />
-      <FlyAwayBottomSheet
-        visible={mapSelection !== null}
-        onClose={() => setMapSelection(null)}
-        title="Pilih titik laboratorium"
-        maxHeight="84%"
-      >
-        {mapSelection ? (
-          <View style={styles.mapBody}>
-            <LabCoordinatePicker
-              {...mapSelection}
-              radiusMeters={radius >= 10 && radius <= 500 ? radius : DEFAULT_LAB_RADIUS_METERS}
-              onSelectCoordinate={setMapSelection}
-            />
-            <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-              {mapSelection.latitude.toFixed(6)}, {mapSelection.longitude.toFixed(6)}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              style={[styles.button, { backgroundColor: colors.baltic }]}
-              onPress={() => {
-                setDraft((current) => ({
-                  ...current,
-                  latitude: String(mapSelection.latitude),
-                  longitude: String(mapSelection.longitude),
-                }));
-                setMapSelection(null);
-              }}
-            >
-              <Text style={[styles.label, { color: Colors.light.surface }]}>Gunakan titik ini</Text>
-            </Pressable>
-          </View>
-        ) : null}
-      </FlyAwayBottomSheet>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: BottomTabInset + 16 },
+  content: { paddingBottom: 112 },
   body: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 16, gap: 14 },
   viewBar: {
     flexDirection: 'row',
@@ -373,7 +307,7 @@ const styles = StyleSheet.create({
   field: { gap: 5 },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontFamily: FontFamily.sansRegular },
   label: { fontFamily: FontFamily.sansMedium, fontSize: 14 },
-  bodyText: { fontFamily: FontFamily.sansRegular, fontSize: 13, lineHeight: 18 },
-  title: { fontFamily: FontFamily.displayBold, fontSize: 18 },
-  mapBody: { padding: 16, gap: 12 },
+  sectionTitle: { fontFamily: FontFamily.sansBold, fontSize: 14 },
+  noticeText: { fontFamily: FontFamily.sansMedium, fontSize: 12, lineHeight: 17 },
+  pressed: { opacity: 0.72 },
 });
