@@ -1,5 +1,5 @@
-import { Link } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,7 +8,6 @@ import {
   Text,
   TextInput,
   View,
-  type TextInputProps,
 } from 'react-native';
 
 import { AppHeader, getFirstName } from '@/components/ui/app-header';
@@ -16,12 +15,10 @@ import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
 import { PickerBottomSheet } from '@/components/ui/picker-bottom-sheet';
 import { BottomTabInset, Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
-import { DEFAULT_LAB_RADIUS_METERS, FSM_UNDIP_LABS } from '@/features/labs/fsm-undip-labs';
-import { saveLab, setLabActive, useLabs } from '@/features/labs/firestore-labs';
-import { LabCoordinatePicker } from '@/features/maps/lab-coordinate-picker';
+import { applyGlobalAttendancePolicy, useLabs } from '@/features/labs/firestore-labs';
 import { APP_ROUTES } from '@/features/navigation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { confirmAction, showAlert } from '@/lib/cross-platform-alert';
+import { showAlert } from '@/lib/cross-platform-alert';
 
 import { makeLabDraft, parseLabNumber, validateLabDraft, type LabDraft } from './lab-form';
 
@@ -39,117 +36,70 @@ const DETAILS: Field[] = [
   { key: 'roomCode', label: 'Kode ruang' },
 ];
 
-const LOCATION: Field[] = [
-  { key: 'latitude', label: 'Latitude', keyboardType: 'numbers-and-punctuation' },
-  { key: 'longitude', label: 'Longitude', keyboardType: 'numbers-and-punctuation' },
-  { key: 'radiusMeters', label: 'Radius presensi (10–500 meter)', keyboardType: 'decimal-pad' },
-];
+type MasterLabTab = 'global' | 'editor' | 'classes' | 'transfer';
 
-const ATTENDANCE: Field[] = [
-  { key: 'defaultGracePeriodMinutes', label: 'Toleransi keterlambatan (menit)', keyboardType: 'number-pad' },
-  { key: 'defaultFineAmount', label: 'Denda keterlambatan default (Rp)', keyboardType: 'number-pad' },
+const MENU_TABS: readonly { value: MasterLabTab; label: string }[] = [
+  { value: 'global', label: 'Konfigurasi Global' },
+  { value: 'editor', label: 'Kelola Lab' },
+  { value: 'classes', label: 'Kelola Kelas' },
+  { value: 'transfer', label: 'Pindah Mahasiswa' },
 ];
 
 export default function MasterLabScreen() {
   const { user } = useAuth();
   if (user?.role !== 'aslab') return null;
-  return <MasterLabEditor key={user.uid} userId={user.uid} displayName={user.displayName} />;
+  return <MasterLabHub key={user.uid} userId={user.uid} displayName={user.displayName} />;
 }
 
-function MasterLabEditor({ userId, displayName }: { userId: string; displayName: string }) {
+function MasterLabHub({ userId, displayName }: { userId: string; displayName: string }) {
+  const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { labs, loading, error, retry } = useLabs();
-  const [selection, setSelection] = useState<string | null>(null);
-  const selectedLab = labs.find((lab) => lab.id === selection);
-  const [draft, setDraft] = useState(() => makeLabDraft());
-  const [pickerVisible, setPickerVisible] = useState(false);
-  const [mapSelection, setMapSelection] = useState<{ latitude: number; longitude: number } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [activeTab, setActiveTab] = useState<MasterLabTab>('global');
+  const globalPolicy = useMemo(() => resolveGlobalAttendancePolicy(labs), [labs]);
+  const [globalDraftOverride, setGlobalDraftOverride] =
+    useState<GlobalAttendancePolicyDraft | null>(null);
+  const globalDraft = useMemo(
+    () => globalDraftOverride ?? makeGlobalPolicyDraft(globalPolicy),
+    [globalDraftOverride, globalPolicy],
+  );
+  const [globalBusy, setGlobalBusy] = useState(false);
+  const [globalError, setGlobalError] = useState<string | null>(null);
   const writing = useRef(false);
-  const [formError, setFormError] = useState<string | null>(null);
 
-  function selectLab(id: string | null) {
-    setSelection(id);
-    setDraft(makeLabDraft(labs.find((lab) => lab.id === id)));
-    setFormError(null);
-  }
-
-  async function save() {
-    if (writing.current || (selection && !selectedLab)) return;
-    const result = validateLabDraft(draft);
+  async function saveGlobalPolicy() {
+    if (writing.current || labs.length === 0) return;
+    const result = validateGlobalPolicyDraft(globalDraft);
     if ('error' in result) {
-      setFormError(result.error);
+      setGlobalError(result.error);
       return;
     }
+
     writing.current = true;
-    setBusy(true);
-    setFormError(null);
+    setGlobalBusy(true);
+    setGlobalError(null);
     try {
-      const id = await saveLab(result.data, userId, selectedLab);
-      setSelection(id);
-      showAlert('Lab tersimpan', 'Perubahan laboratorium berhasil disimpan.');
+      const summary = await applyGlobalAttendancePolicy(result.data, labs, userId);
+      setGlobalDraftOverride(null);
+      const sessionNote = summary.sessionsSyncSkipped
+        ? ' Sinkronisasi sesi terjadwal/aktif dilewati karena izin aturan Firestore belum diperbarui.'
+        : summary.updatedSessionsCount > 0
+          ? ` ${summary.updatedSessionsCount} sesi terjadwal/aktif juga diperbarui.`
+          : '';
+      showAlert(
+        'Pengaturan global disimpan',
+        `Cakupan lokasi ${result.data.radiusMeters} m, toleransi ${result.data.defaultGracePeriodMinutes} menit, dan denda Rp${result.data.defaultFineAmount.toLocaleString('id-ID')}/menit diterapkan ke ${summary.updatedLabsCount} lab.${sessionNote}`,
+      );
     } catch {
-      setFormError('Perubahan lab tidak dapat disimpan. Periksa koneksi dan coba lagi.');
+      setGlobalError('Pengaturan presensi global gagal disimpan. Periksa koneksi dan coba lagi.');
     } finally {
       writing.current = false;
-      setBusy(false);
+      setGlobalBusy(false);
     }
   }
 
-  function confirmStatusChange() {
-    if (!selectedLab || writing.current) return;
-    const { id, name, isActive } = selectedLab;
-    const action = isActive ? 'Nonaktifkan' : 'Aktifkan';
-    confirmAction({
-      title: `${action} laboratorium?`,
-      message: isActive
-        ? `${name} tidak akan tersedia saat memilih lab untuk sesi baru. Data sesi lama tetap tersimpan.`
-        : `${name} akan tersedia kembali untuk sesi baru.`,
-      confirmText: action,
-      destructive: isActive,
-      onConfirm: async () => {
-        if (writing.current) return;
-        writing.current = true;
-        setBusy(true);
-        try {
-          await setLabActive(id, !isActive);
-        } catch {
-          showAlert('Status lab gagal diubah', 'Periksa koneksi dan coba lagi.');
-        } finally {
-          writing.current = false;
-          setBusy(false);
-        }
-      },
-    });
-  }
-
-  function renderField({ key, label, keyboardType }: Field) {
-    return (
-      <View key={key} style={styles.field}>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
-        <TextInput
-          accessibilityLabel={label}
-          value={draft[key]}
-          onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
-          keyboardType={keyboardType}
-          editable={!busy}
-          style={[styles.input, {
-            color: colors.textPrimary,
-            borderColor: colors.border,
-            backgroundColor: colors.background,
-          }]}
-        />
-      </View>
-    );
-  }
-
-  function openMap() {
-    const latitude = parseLabNumber(draft.latitude);
-    const longitude = parseLabNumber(draft.longitude);
-    setMapSelection({
-      latitude: Math.abs(latitude) <= 90 ? latitude : FSM_UNDIP_LABS[0].latitude,
-      longitude: Math.abs(longitude) <= 180 ? longitude : FSM_UNDIP_LABS[0].longitude,
-    });
+  function handleSelectTab(tab: MasterLabTab) {
+    setActiveTab(tab);
   }
 
   const radius = parseLabNumber(draft.radiusMeters);
@@ -170,7 +120,13 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
         eyebrow="Master Data Laboratorium"
         title={`Hai, ${getFirstName(displayName)}`}
         monoBadge={`${labs.length} RUANG LAB`}
-        statusBadge="Aslab"
+        statusBadge="Asisten Laboratorium"
+        backLabel="Dashboard"
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace(APP_ROUTES.DASHBOARD as never)
+        }
       />
       <View style={styles.body}>
         <Link href={APP_ROUTES.LAB_MEMBER_TRANSFER as never} asChild>
@@ -195,24 +151,98 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
             {labs.length === 0 ? (
               <Text style={[styles.bodyText, { color: colors.textSecondary }]}>Belum ada lab. Tambahkan lab pertama di bawah.</Text>
             ) : (
-              <View style={styles.actions}>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={actionsDisabled}
-                  onPress={() => setPickerVisible(true)}
-                  style={[styles.button, { backgroundColor: colors.pacificSoft }]}
-                >
-                  <Text style={[styles.label, { color: colors.pacificDark }]} numberOfLines={1}>
-                    {selectedLab?.name ?? 'Pilih laboratorium'}
+              <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+                {globalPolicy.hasInconsistentValues ? (
+                  <Text style={[styles.noticeText, { color: colors.pacificDark }]}>
+                    Beberapa lab saat ini memiliki nilai berbeda. Simpan di sini untuk menyeragamkan semua lab.
                   </Text>
-                </Pressable>
+                ) : null}
+                <View style={styles.field}>
+                  <Text style={[styles.label, { color: colors.textSecondary }]}>
+                    Cakupan lokasi presensi (meter)
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Cakupan lokasi presensi (meter)"
+                    value={globalDraft.radiusMeters}
+                    onChangeText={(value) => {
+                      setGlobalDraftOverride((current) => ({
+                        ...(current ?? makeGlobalPolicyDraft(globalPolicy)),
+                        radiusMeters: value,
+                      }));
+                    }}
+                    keyboardType="decimal-pad"
+                    editable={!actionsDisabled && labs.length > 0}
+                    style={[styles.input, {
+                      color: colors.textPrimary,
+                      borderColor: colors.border,
+                      backgroundColor: colors.background,
+                    }]}
+                  />
+                </View>
+                <View style={styles.field}>
+                  <Text style={[styles.label, { color: colors.textSecondary }]}>
+                    Toleransi keterlambatan (menit)
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Toleransi keterlambatan (menit)"
+                    value={globalDraft.defaultGracePeriodMinutes}
+                    onChangeText={(value) => {
+                      setGlobalDraftOverride((current) => ({
+                        ...(current ?? makeGlobalPolicyDraft(globalPolicy)),
+                        defaultGracePeriodMinutes: value,
+                      }));
+                    }}
+                    keyboardType="number-pad"
+                    editable={!actionsDisabled && labs.length > 0}
+                    style={[styles.input, {
+                      color: colors.textPrimary,
+                      borderColor: colors.border,
+                      backgroundColor: colors.background,
+                    }]}
+                  />
+                </View>
+                <View style={styles.field}>
+                  <Text style={[styles.label, { color: colors.textSecondary }]}>
+                    Denda keterlambatan per menit (Rp)
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Denda keterlambatan per menit (Rp)"
+                    value={globalDraft.defaultFineAmount}
+                    onChangeText={(value) => {
+                      setGlobalDraftOverride((current) => ({
+                        ...(current ?? makeGlobalPolicyDraft(globalPolicy)),
+                        defaultFineAmount: value,
+                      }));
+                    }}
+                    keyboardType="number-pad"
+                    editable={!actionsDisabled && labs.length > 0}
+                    style={[styles.input, {
+                      color: colors.textPrimary,
+                      borderColor: colors.border,
+                      backgroundColor: colors.background,
+                    }]}
+                  />
+                </View>
+                {globalError ? (
+                  <Text accessibilityRole="alert" style={{ color: colors.rosyDark }}>
+                    {globalError}
+                  </Text>
+                ) : null}
                 <Pressable
                   accessibilityRole="button"
-                  disabled={actionsDisabled}
-                  onPress={() => selectLab(null)}
-                  style={[styles.button, { backgroundColor: colors.pacificSoft }]}
+                  disabled={actionsDisabled || labs.length === 0}
+                  onPress={() => void saveGlobalPolicy()}
+                  style={[
+                    styles.button,
+                    {
+                      backgroundColor: colors.baltic,
+                      opacity: actionsDisabled || labs.length === 0 ? 0.6 : 1,
+                    },
+                  ]}
                 >
-                  <Text style={[styles.label, { color: colors.pacificDark }]}>Tambah lab</Text>
+                  <Text style={[styles.label, { color: '#fff' }]}>
+                    {globalBusy ? 'Menerapkan…' : 'Terapkan ke semua lab'}
+                  </Text>
                 </Pressable>
               </View>
             )}
@@ -258,6 +288,18 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
               ) : null}
             </View>
           </>
+        ) : activeTab === 'editor' ? (
+          <LabEditorPanel
+            userId={userId}
+            labs={labs}
+            loading={loading}
+            error={error}
+            retry={retry}
+          />
+        ) : activeTab === 'classes' ? (
+          <ClassesScreen embedded />
+        ) : (
+          <LabMemberTransferScreen embedded />
         )}
       </View>
       <PickerBottomSheet
@@ -308,8 +350,25 @@ function MasterLabEditor({ userId, displayName }: { userId: string; displayName:
 const styles = StyleSheet.create({
   content: { paddingBottom: BottomTabInset + 16 },
   body: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 16, gap: 14 },
+  viewBar: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4,
+  },
+  viewSegment: {
+    flex: 1,
+    height: 36,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  viewSegmentText: {
+    fontSize: 12,
+  },
   card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 14 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: 12, maxWidth: '100%' },
   field: { gap: 5 },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontFamily: FontFamily.sansRegular },

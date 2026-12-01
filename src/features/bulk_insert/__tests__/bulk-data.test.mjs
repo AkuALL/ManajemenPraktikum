@@ -14,6 +14,9 @@ const hooks = registerHooks({
     if (specifier.startsWith('@/features/')) {
       return nextResolve(specifier.replace('@/features/', '../') + '.ts', context);
     }
+    if (specifier === '@/features/fines/grace-period') {
+      return nextResolve('../fines/grace-period.ts', context);
+    }
     return nextResolve(specifier, context);
   },
 });

@@ -357,6 +357,16 @@ function BulkEditor({ userId }: { userId: string }) {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <SubScreenHeader
+        backLabel="Dashboard"
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace(APP_ROUTES.DASHBOARD as never)
+        }
+        title="Impor Data Massal"
+        subtitle="Unggah CSV/JSON atau tambah data lab, praktikan, dan asisten praktikum."
+      />
       <FlatList
         data={isSingle ? [] : rows}
         keyExtractor={(row) => row.rowId}

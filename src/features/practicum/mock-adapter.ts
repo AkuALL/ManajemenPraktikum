@@ -5,6 +5,7 @@ import {
 } from './sequence';
 import type {
   AddMemberInput,
+  AssistantCandidate,
   ClassMember,
   CreateClassInput,
   CreateSessionInput,
@@ -23,13 +24,13 @@ let mockIdSeq = 1000;
 
 export const SEED_PRACTICUM_COURSES = [
   { courseName: 'Sistem Operasi', className: 'A1', lab: 'Lab Sistem & Jaringan' },
-  { courseName: 'Pengembangan Platform Khusus', className: 'A2', lab: 'Lab Mobile & IoT' },
-  { courseName: 'Pembelajaran Mesin', className: 'B1', lab: 'Lab Kecerdasan Buatan' },
-  { courseName: 'Struktur Data', className: 'B2', lab: 'Lab Pemrograman 1' },
-  { courseName: 'Basis Data', className: 'A1', lab: 'Lab Basis Data' },
+  { courseName: 'Pengembangan Platform Khusus', className: 'B1', lab: 'Lab Mobile & IoT' },
+  { courseName: 'Pembelajaran Mesin', className: 'C1', lab: 'Lab Kecerdasan Buatan' },
+  { courseName: 'Struktur Data', className: 'D1', lab: 'Lab Pemrograman 1' },
+  { courseName: 'Basis Data', className: 'E1', lab: 'Lab Basis Data' },
   { courseName: 'Algoritma Pemrograman', className: 'A2', lab: 'Lab Pemrograman 2' },
-  { courseName: 'Dasar Sistem', className: 'B1', lab: 'Lab Arsitektur Komputer' },
-  { courseName: 'Dasar Pemrograman', className: 'B2', lab: 'Lab Dasar Komputasi' },
+  { courseName: 'Dasar Sistem', className: 'B2', lab: 'Lab Arsitektur Komputer' },
+  { courseName: 'Dasar Pemrograman', className: 'C2', lab: 'Lab Dasar Komputasi' },
 ] as const;
 
 const SEED_STUDENT_ACCOUNTS: StudentCandidate[] = [
@@ -38,7 +39,11 @@ const SEED_STUDENT_ACCOUNTS: StudentCandidate[] = [
 ];
 
 export class MockPracticumAdapter implements PracticumPort {
-  constructor(private readonly nowProvider: () => Date = () => new Date()) {}
+  private readonly nowProvider: () => Date;
+
+  constructor(nowProvider: () => Date = () => new Date()) {
+    this.nowProvider = nowProvider;
+  }
 
   private classes: PracticumClass[] = SEED_PRACTICUM_COURSES.map((course, idx) => ({
     id: `class-${idx + 1}`,
@@ -299,6 +304,14 @@ export class MockPracticumAdapter implements PracticumPort {
     return [...this.registeredStudents].sort((a, b) =>
       a.displayName.localeCompare(b.displayName, 'id'),
     );
+  }
+
+  async getRegisteredAssistants(): Promise<AssistantCandidate[]> {
+    return [
+      { uid: 'AS-202401', displayName: 'Galang Bintang', identifier: '24060122140123' },
+      { uid: 'AS-202402', displayName: 'Al Rivaldi', identifier: '24060122120001' },
+      { uid: 'assistant-demo', displayName: 'Asisten Demo', identifier: 'AS-DEMO' },
+    ].sort((a, b) => a.displayName.localeCompare(b.displayName, 'id'));
   }
 
   async getClassMembers(classId: string): Promise<ClassMember[]> {

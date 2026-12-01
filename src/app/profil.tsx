@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
-import { Bell, LogOut, Receipt } from 'lucide-react-native';
+import { Bell, LogOut } from 'lucide-react-native';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, getFirstName } from '@/components/ui/app-header';
+import { AppHeader, getFirstName, SubScreenHeader } from '@/components/ui/app-header';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { APP_ROUTES } from '@/features/navigation';
@@ -21,7 +21,7 @@ export default function ProfilScreen() {
 
   const isAslab = user.role === 'aslab';
   const isAssistant = user.role === 'assistant';
-  const roleLabel = isAslab ? 'Asisten Lab' : isAssistant ? 'Asisten Praktikum' : 'Praktikan';
+  const roleLabel = isAslab ? 'Asisten Laboratorium' : isAssistant ? 'Asisten Praktikum' : 'Praktikan';
   const enableNotifications = async () => {
     setIsEnablingPush(true);
     try {
@@ -43,12 +43,27 @@ export default function ProfilScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <AppHeader
-          eyebrow={isAslab ? 'Profil Asisten Lab' : isAssistant ? 'Profil Asisten Praktikum' : 'Profil Praktikan'}
-          title={`Hai, ${getFirstName(user.displayName)}`}
-          monoBadge={isAslab || isAssistant ? user.identifier : `NIM ${user.identifier}`}
-          statusBadge="Aktif"
-        />
+        {isAssistant ? (
+          <SubScreenHeader
+            backLabel="Kembali"
+            onBack={() =>
+              router.canGoBack()
+                ? router.back()
+                : router.replace(APP_ROUTES.HOME as never)
+            }
+            title={`Hai, ${getFirstName(user.displayName)}`}
+            subtitle="Profil Asisten Praktikum"
+            rightBadgeLabel={user.identifier}
+            rightBadgeTone="mono"
+          />
+        ) : (
+          <AppHeader
+            eyebrow={isAslab ? 'Profil Asisten Laboratorium' : 'Profil Praktikan'}
+            title={`Hai, ${getFirstName(user.displayName)}`}
+            monoBadge={isAslab ? user.identifier : `NIM ${user.identifier}`}
+            statusBadge="Aktif"
+          />
+        )}
 
         <View style={styles.bodyContainer}>
           <View
@@ -59,7 +74,13 @@ export default function ProfilScreen() {
           >
             <ProfileRow label="Nama lengkap" value={user.displayName} colors={colors} />
             <ProfileRow
-              label={isAslab ? 'Kode Aslab' : isAssistant ? 'Kode Asprak' : 'NIM'}
+              label={
+                isAslab
+                  ? 'Kode Asisten Laboratorium'
+                  : isAssistant
+                    ? 'Kode Asisten Praktikum'
+                    : 'NIM'
+              }
               value={user.identifier}
               colors={colors}
               mono
@@ -71,21 +92,6 @@ export default function ProfilScreen() {
             />
             <ProfileRow label="Semester" value="Semester Genap 2026/2027" colors={colors} isLast />
           </View>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(APP_ROUTES.PAYMENT_HISTORY as never)}
-            style={({ pressed }) => [
-              styles.logoutBtn,
-              { backgroundColor: colors.pacificSoft, borderColor: colors.pacificLight },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Receipt size={16} color={colors.pacificDark} strokeWidth={2} />
-            <Text style={[styles.logoutText, { color: colors.pacificDark }]}>
-              Riwayat Pembayaran & Denda
-            </Text>
-          </Pressable>
 
           {Platform.OS === 'web' && (
             <Pressable

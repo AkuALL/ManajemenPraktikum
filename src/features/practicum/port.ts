@@ -1,5 +1,6 @@
 import type {
   AddMemberInput,
+  AssistantCandidate,
   ClassMember,
   CreateClassInput,
   CreateSessionInput,
@@ -34,6 +35,7 @@ export interface PracticumPort {
 
   // === ANGGOTA KELAS ===
   getRegisteredStudents(): Promise<StudentCandidate[]>;
+  getRegisteredAssistants(): Promise<AssistantCandidate[]>;
   getClassMembers(classId: string): Promise<ClassMember[]>;
   subscribeClassMembers(
     classId: string,
@@ -69,6 +71,33 @@ export interface PracticumPort {
 }
 
 const ISO_DATE_HINT = /^\d{4}-\d{2}-\d{2}[T ]/;
+const ISO_DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+function formatDateFromIso(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (ISO_DATE_ONLY.test(trimmed)) {
+    const [year, month, day] = trimmed.split('-').map(Number);
+    const localDate = new Date(year, month - 1, day);
+    if (!Number.isNaN(localDate.getTime())) {
+      return localDate.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
+  }
+  if (ISO_DATE_HINT.test(trimmed)) {
+    const parsed = Date.parse(trimmed);
+    if (!Number.isNaN(parsed)) {
+      return new Date(parsed).toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
+  }
+  return null;
+}
 
 /** Memformat ISO timestamp sesi menjadi jam lokal ringkas; string jam biasa dikembalikan apa adanya. */
 export function formatSessionTime(value: string): string {
@@ -85,16 +114,12 @@ export function formatSessionTime(value: string): string {
 /** Mengambil label tanggal sesi dari field date eksplisit atau fallback dari ISO startsAt. */
 export function formatSessionDate(dateStr?: string, startsAt?: string): string {
   const explicit = dateStr?.trim();
-  if (explicit) return explicit;
-  if (startsAt && ISO_DATE_HINT.test(startsAt.trim())) {
-    const parsed = Date.parse(startsAt);
-    if (!Number.isNaN(parsed)) {
-      return new Date(parsed).toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      });
-    }
+  if (explicit) {
+    return formatDateFromIso(explicit) ?? explicit;
+  }
+  if (startsAt) {
+    const formatted = formatDateFromIso(startsAt);
+    if (formatted) return formatted;
   }
   return 'Belum ditentukan';
 }

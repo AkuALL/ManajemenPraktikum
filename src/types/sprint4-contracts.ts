@@ -106,7 +106,7 @@ export type AIAnalysisStatus = 'completed' | 'fallback_manual_review';
 
 export type AIAnalysisResult = {
   status: AIAnalysisStatus;
-  sentiment: 'urgent_medical' | 'urgent_family' | 'academic' | 'neutral' | 'weak_reason' | null;
+  sentiment: 'sakit' | 'keluarga' | 'akademik' | 'darurat' | 'lainnya' | null;
   confidenceScore: number | null;
   summary: string;
   recommendation: 'recommend_approval' | 'needs_verification' | 'manual_review';
@@ -130,5 +130,6 @@ export type LeaveRequestV4 = {
 
 export type Sprint4NotificationType =
   | 'FINE_ISSUED'
+  | 'PAYMENT_PENDING'
   | 'PAYMENT_SUCCESS'
   | 'PAYMENT_FAILED';

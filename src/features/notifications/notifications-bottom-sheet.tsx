@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
     Animated,
@@ -13,14 +14,15 @@ import {
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
 import { Colors, FontFamily } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
-import { subscribeAllFines } from '@/features/fines';
+import { subscribeAllFines, subscribeStudentFines } from '@/features/fines';
 import { useAssistantLeaveRequests, useLeave } from '@/features/leave';
 import { APP_ROUTES } from '@/features/navigation';
-import { formatRupiah } from '@/features/payments/payment-history-service';
+import { formatRupiah, normalizeTransactionDoc } from '@/features/payments/payment-history-service';
 import { formatSessionTime, usePracticum } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { confirmAction } from '@/lib/cross-platform-alert';
-import type { FineRecord } from '@/types';
+import { db } from '@/lib/firebase';
+import type { FineRecord, PaymentTransaction } from '@/types';
 
 type NotificationsBottomSheetProps = {
   visible: boolean;
@@ -110,6 +112,8 @@ function useNotificationItems(enabled: boolean): NotificationItem[] {
   );
   const { requests } = useLeave();
   const [aslabFines, setAslabFines] = useState<FineRecord[]>([]);
+  const [studentFines, setStudentFines] = useState<FineRecord[]>([]);
+  const [studentTransactions, setStudentTransactions] = useState<PaymentTransaction[]>([]);
   const { readIds, dismissedIds } = useSyncExternalStore(
     subscribe,
     getSnapshot,
@@ -122,6 +126,28 @@ function useNotificationItems(enabled: boolean): NotificationItem[] {
     }
     return subscribeAllFines(setAslabFines);
   }, [enabled, isAslab]);
+
+  useEffect(() => {
+    if (!enabled || user?.role !== 'student' || !user.uid) {
+      return undefined;
+    }
+    const unsubFines = subscribeStudentFines(user.uid, setStudentFines);
+    const unsubTx = onSnapshot(
+      query(collection(db, 'paymentTransactions'), where('studentId', '==', user.uid)),
+      (snapshot) => {
+        setStudentTransactions(
+          snapshot.docs
+            .map((snap) => normalizeTransactionDoc(snap.id, snap.data()))
+            .filter((item): item is PaymentTransaction => item !== null),
+        );
+      },
+      () => undefined,
+    );
+    return () => {
+      unsubFines();
+      unsubTx();
+    };
+  }, [enabled, user?.role, user?.uid]);
 
   return useMemo<NotificationItem[]>(() => {
     const result: NotificationItem[] = [];
@@ -172,6 +198,45 @@ function useNotificationItems(enabled: boolean): NotificationItem[] {
     }
 
     if (user?.role === 'student') {
+      studentFines
+        .filter((fine) => !fine.isWaived && fine.status !== 'waived' && fine.status !== 'paid')
+        .map((fine) => {
+          const id = `${user.uid}-student-fine-${fine.id}-${fine.status}`;
+          return {
+            id,
+            title: `Tagihan denda · ${formatRupiah(fine.amount)}`,
+            meta: `${fine.sessionTitle} · Terlambat ${fine.minutesLate} mnt`,
+            unread: !readIds.includes(id),
+            targetRoute: APP_ROUTES.PAYMENT_HISTORY,
+            timestampMs: parseIsoMs(fine.issuedAt),
+          };
+        })
+        .sort((a, b) => b.timestampMs - a.timestampMs)
+        .slice(0, 5)
+        .forEach((item) => result.push(item));
+
+      studentTransactions
+        .map((tx) => {
+          const id = `${user.uid}-student-tx-${tx.orderId}-${tx.transactionStatus}`;
+          const title =
+            tx.transactionStatus === 'success'
+              ? `Pembayaran berhasil · ${formatRupiah(tx.grossAmount)}`
+              : tx.transactionStatus === 'failed'
+                ? `Pembayaran gagal · ${formatRupiah(tx.grossAmount)}`
+                : `Menunggu pembayaran · ${formatRupiah(tx.grossAmount)}`;
+          return {
+            id,
+            title,
+            meta: tx.sessionTitle,
+            unread: !readIds.includes(id),
+            targetRoute: APP_ROUTES.PAYMENT_HISTORY,
+            timestampMs: parseIsoMs(tx.updatedAt),
+          };
+        })
+        .sort((a, b) => b.timestampMs - a.timestampMs)
+        .slice(0, 5)
+        .forEach((item) => result.push(item));
+
       requests
         .map((req) => {
           const session = sessions.find((s) => s.id === req.sessionId);
@@ -228,7 +293,7 @@ function useNotificationItems(enabled: boolean): NotificationItem[] {
         .forEach(({ session: s, timestampMs }) => {
           result.push({
             id: `${user?.uid}-upcoming-${s.id}`,
-            title: `Sesi baru ? ${s.title}`,
+            title: `Sesi baru · ${s.title}`,
             meta: `${formatSessionTime(s.startsAt)} · ${s.location}`,
             unread: user?.role === 'student' && !readIds.includes(`${user.uid}-upcoming-${s.id}`),
             targetRoute: APP_ROUTES.SCHEDULE,
@@ -250,6 +315,8 @@ function useNotificationItems(enabled: boolean): NotificationItem[] {
     readIds,
     requests,
     sessions,
+    studentFines,
+    studentTransactions,
     user,
   ]);
 }

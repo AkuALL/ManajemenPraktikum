@@ -17,8 +17,15 @@ export async function pickBulkFile() {
   return { name: asset.name, text: await file.text() };
 }
 
-export async function downloadTemplate(name: string, content: string, mimeType: string) {
-  const folder = await Directory.pickDirectoryAsync();
-  const file = folder.createFile(name, mimeType);
-  file.write(content);
+export async function downloadTemplate(name: string, content: string, mimeType: string): Promise<boolean> {
+  let folder: Directory;
+  try {
+    folder = await Directory.pickDirectoryAsync();
+  } catch {
+    return false;
+  }
+  const existing = folder.list().find((entry) => entry.name === name && entry instanceof File);
+  const targetFile = existing instanceof File ? existing : folder.createFile(name, mimeType);
+  targetFile.write(content);
+  return true;
 }

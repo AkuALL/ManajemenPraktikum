@@ -29,6 +29,12 @@ export interface StudentCandidate {
   identifier: string;
 }
 
+export interface AssistantCandidate {
+  uid: string;
+  displayName: string;
+  identifier: string;
+}
+
 export interface ClassMember {
   userId: string;
   role: 'student';
@@ -69,6 +75,7 @@ export interface CreateClassInput {
   courseName: string;
   className: string;
   lab?: string;
+  labId?: string;
   assistantIds?: string[];
 }
 
@@ -76,6 +83,7 @@ export interface UpdateClassInput {
   courseName?: string;
   className?: string;
   lab?: string;
+  labId?: string;
   assistantIds?: string[];
 }
 

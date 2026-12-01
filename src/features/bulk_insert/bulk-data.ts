@@ -232,7 +232,7 @@ export function validateBulkRow(
     return { error: 'NIM tidak boleh mengandung garis miring.' };
   }
   if (!/^[A-Za-z0-9][A-Za-z0-9._/-]{2,39}$/.test(identifier)) {
-    return { error: 'NIM atau kode Asprak harus 3–40 karakter dan tidak boleh mengandung spasi.' };
+    return { error: 'NIM atau kode Asisten Praktikum harus 3–40 karakter dan tidak boleh mengandung spasi.' };
   }
   if (displayName.length < 2 || displayName.length > 100) {
     return { error: 'Nama harus 2–100 karakter.' };
@@ -249,4 +249,10 @@ export function validateBulkRow(
     return { record: { kind: type, id, identifier, displayName, classId: matches[0].id } };
   }
   return { record: { kind: type, id, identifier, displayName } };
+}
+
+export function buildLabMemberDocId(labId: string, role: 'student' | 'asprak', identifier: string): string {
+  const safeLab = labId.trim();
+  const normIdentifier = identifier.trim().toLowerCase().replace(/\//g, '~');
+  return `${safeLab}_${role}_${normIdentifier}`;
 }

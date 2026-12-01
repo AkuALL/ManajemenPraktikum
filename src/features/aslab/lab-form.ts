@@ -1,16 +1,110 @@
+import { DEFAULT_FINE_AMOUNT, DEFAULT_GRACE_PERIOD_MINUTES } from '@/features/fines/grace-period';
 import type { LabInput, StoredLab } from '@/features/labs/firestore-labs';
 import { DEFAULT_FINE_AMOUNT, DEFAULT_GRACE_PERIOD_MINUTES } from '@/features/fines/grace-period';
 import { DEFAULT_LAB_RADIUS_METERS, FSM_UNDIP_LABS } from '@/features/labs/fsm-undip-labs';
 
-export type LabDraft = Record<keyof LabInput, string>;
+export type LabDraft = Record<Exclude<keyof LabInput, 'courseId' | 'courseName'>, string> & {
+  courseId?: string;
+  courseName?: string;
+};
 
-export function makeLabDraft(lab?: StoredLab): LabDraft {
-  const location = lab ?? FSM_UNDIP_LABS[0];
+export type GlobalAttendancePolicy = {
+  radiusMeters: number;
+  defaultGracePeriodMinutes: number;
+  defaultFineAmount: number;
+};
+
+export type GlobalAttendancePolicyDraft = {
+  radiusMeters: string;
+  defaultGracePeriodMinutes: string;
+  defaultFineAmount: string;
+};
+
+function readValidRadius(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 10 && value <= 500
+    ? value
+    : DEFAULT_LAB_RADIUS_METERS;
+}
+
+function readValidGracePeriod(value: unknown): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : DEFAULT_GRACE_PERIOD_MINUTES;
+}
+
+function readValidFineAmount(value: unknown): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : DEFAULT_FINE_AMOUNT;
+}
+
+export function resolveGlobalAttendancePolicy(
+  labs: readonly Pick<
+    StoredLab,
+    'radiusMeters' | 'defaultGracePeriodMinutes' | 'defaultFineAmount' | 'isActive'
+  >[],
+): GlobalAttendancePolicy & { hasInconsistentValues: boolean } {
+  const baselineLab = labs.find((lab) => lab.isActive) ?? labs[0];
+  const radiusMeters = readValidRadius(baselineLab?.radiusMeters);
+  const defaultGracePeriodMinutes = readValidGracePeriod(baselineLab?.defaultGracePeriodMinutes);
+  const defaultFineAmount = readValidFineAmount(baselineLab?.defaultFineAmount);
+  const hasInconsistentValues = labs.some(
+    (lab) =>
+      readValidRadius(lab.radiusMeters) !== radiusMeters
+      || readValidGracePeriod(lab.defaultGracePeriodMinutes) !== defaultGracePeriodMinutes
+      || readValidFineAmount(lab.defaultFineAmount) !== defaultFineAmount,
+  );
+
+  return {
+    radiusMeters,
+    defaultGracePeriodMinutes,
+    defaultFineAmount,
+    hasInconsistentValues,
+  };
+}
+
+export function makeGlobalPolicyDraft(
+  policy: GlobalAttendancePolicy,
+): GlobalAttendancePolicyDraft {
+  return {
+    radiusMeters: String(policy.radiusMeters),
+    defaultGracePeriodMinutes: String(policy.defaultGracePeriodMinutes),
+    defaultFineAmount: String(policy.defaultFineAmount),
+  };
+}
+
+export function validateGlobalPolicyDraft(
+  draft: GlobalAttendancePolicyDraft,
+): { data: GlobalAttendancePolicy } | { error: string } {
+  const radiusMeters = parseLabNumber(draft.radiusMeters);
+  const defaultGracePeriodMinutes = parseLabNumber(draft.defaultGracePeriodMinutes);
+  const defaultFineAmount = parseLabNumber(draft.defaultFineAmount);
+
+  if (!Number.isFinite(radiusMeters) || radiusMeters < 10 || radiusMeters > 500) {
+    return { error: 'Cakupan lokasi presensi harus antara 10 dan 500 meter.' };
+  }
+  if (!Number.isSafeInteger(defaultGracePeriodMinutes) || defaultGracePeriodMinutes < 0) {
+    return { error: 'Toleransi keterlambatan harus berupa bilangan bulat mulai dari 0 menit.' };
+  }
+  if (!Number.isSafeInteger(defaultFineAmount) || defaultFineAmount < 0) {
+    return { error: 'Denda keterlambatan per menit harus berupa bilangan bulat mulai dari Rp0.' };
+  }
+
+  return {
+    data: {
+      radiusMeters,
+      defaultGracePeriodMinutes,
+      defaultFineAmount,
+    },
+  };
+}
+
+export function makeLabDraft(lab?: StoredLab, globalPolicy?: GlobalAttendancePolicy): LabDraft {
   return {
     name: lab?.name ?? '',
     building: lab?.building ?? '',
     floor: lab?.floor?.toString() ?? '',
-    capacity: String(lab?.capacity ?? 32),
+    capacity: lab ? String(lab.capacity) : '',
     roomCode: lab?.roomCode ?? lab?.id.toUpperCase() ?? '',
     latitude: String(location.latitude),
     longitude: String(location.longitude),
@@ -68,6 +162,8 @@ export function validateLabDraft(draft: LabDraft): { data: LabInput } | { error:
     data: {
       name, building, roomCode, floor, capacity, latitude, longitude,
       radiusMeters, defaultGracePeriodMinutes, defaultFineAmount,
+      ...(courseId ? { courseId } : {}),
+      ...(courseName ? { courseName } : {}),
     },
   };
 }

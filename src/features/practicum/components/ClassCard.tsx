@@ -10,6 +10,9 @@ import type { PracticumClass } from '../types';
 interface ClassCardProps {
   practicumClass: PracticumClass;
   isAssistant: boolean;
+  canManageClass?: boolean;
+  canManageMembers?: boolean;
+  canShowQr?: boolean;
   expanded?: boolean;
   onToggleExpand?: () => void;
   hasLiveSession?: boolean;
@@ -24,6 +27,9 @@ interface ClassCardProps {
 export const ClassCard = React.memo(function ClassCard({
   practicumClass,
   isAssistant,
+  canManageClass = isAssistant,
+  canManageMembers = isAssistant,
+  canShowQr = isAssistant,
   expanded = true,
   onToggleExpand,
   hasLiveSession = false,
@@ -112,50 +118,56 @@ export const ClassCard = React.memo(function ClassCard({
         </View>
       </Pressable>
 
-      {isAssistant ? (
+      {canManageMembers || canManageClass || canShowQr ? (
         <View style={styles.actionRow}>
-          <Pressable
-            accessibilityRole="button"
-            disabled={isDeleting}
-            onPress={() => onManageMembers(practicumClass)}
-            style={({ pressed }) => [
-              styles.btnMembers,
-              { backgroundColor: colors.pacificSoft },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={[styles.btnMembersText, { color: colors.pacificDark }]} numberOfLines={1}>
-              Anggota ({memberCount})
-            </Text>
-          </Pressable>
+          {canManageMembers ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={isDeleting}
+              onPress={() => onManageMembers(practicumClass)}
+              style={({ pressed }) => [
+                styles.btnMembers,
+                { backgroundColor: colors.pacificSoft },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={[styles.btnMembersText, { color: colors.pacificDark }]} numberOfLines={1}>
+                Anggota ({memberCount})
+              </Text>
+            </Pressable>
+          ) : null}
 
-          <Pressable
-            accessibilityRole="button"
-            disabled={isDeleting}
-            onPress={() => onEdit(practicumClass)}
-            style={({ pressed }) => [
-              styles.btnEdit,
-              { backgroundColor: colors.background },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={[styles.btnEditText, { color: colors.textPrimary }]}>Ubah</Text>
-          </Pressable>
+          {canManageClass ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={isDeleting}
+              onPress={() => onEdit(practicumClass)}
+              style={({ pressed }) => [
+                styles.btnEdit,
+                { backgroundColor: colors.background },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={[styles.btnEditText, { color: colors.textPrimary }]}>Ubah</Text>
+            </Pressable>
+          ) : null}
 
-          <Pressable
-            accessibilityRole="button"
-            disabled={isDeleting}
-            onPress={() => onShowQr?.(practicumClass)}
-            style={({ pressed }) => [
-              styles.btnQr,
-              { backgroundColor: colors.rosy },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.btnQrText} numberOfLines={1}>
-              Tampilkan QR
-            </Text>
-          </Pressable>
+          {canShowQr ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={isDeleting}
+              onPress={() => onShowQr?.(practicumClass)}
+              style={({ pressed }) => [
+                styles.btnQr,
+                { backgroundColor: colors.rosy },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.btnQrText} numberOfLines={1}>
+                Tampilkan QR
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
     </View>

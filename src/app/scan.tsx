@@ -34,13 +34,21 @@ export default function ScanQrScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
+  const openSessions = useMemo(
+    () => sessions.filter((item) => item.status === 'open'),
+    [sessions],
+  );
+  const [matchedSessionId, setMatchedSessionId] = useState<string | null>(null);
   const activeSession = useMemo(() => {
-    const requested =
+    const requestedId =
       typeof paramSessionId === 'string' && paramSessionId.trim()
-        ? sessions.find((item) => item.id === paramSessionId.trim() && item.status === 'open')
-        : undefined;
-    return requested ?? sessions.find((item) => item.status === 'open') ?? null;
-  }, [paramSessionId, sessions]);
+        ? paramSessionId.trim()
+        : matchedSessionId;
+    if (requestedId) {
+      return openSessions.find((item) => item.id === requestedId) ?? null;
+    }
+    return openSessions[0] ?? null;
+  }, [matchedSessionId, openSessions, paramSessionId]);
   const excused = Boolean(activeSession && leaveRequests.some((request) =>
     request.sessionId === activeSession.id && request.status === 'approved'));
   const existing = excused || records.some((record) => record.sessionId === activeSession?.id);
@@ -57,35 +65,64 @@ export default function ScanQrScreen() {
       : null;
 
   const submitQr = async (value: string) => {
-    if (scanLock.current || existing || submitting) return;
+    if (scanLock.current || submitting) return;
     scanLock.current = true;
-    if (!activeSession) {
+    if (openSessions.length === 0) {
       setFeedback({ tone: 'error', text: 'Belum ada sesi praktikum yang dibuka.' });
       return;
     }
     const parsed = parseQrPayload(value);
-    if (!parsed || parsed.sessionId !== activeSession.id) {
+    const hasPinnedSession = typeof paramSessionId === 'string' && paramSessionId.trim().length > 0;
+    const targetSession = parsed
+      ? (hasPinnedSession
+          ? (activeSession && parsed.sessionId === activeSession.id ? activeSession : null)
+          : openSessions.find((item) => item.id === parsed.sessionId) ?? null)
+      : null;
+
+    if (!parsed || !targetSession) {
       setFeedback({ tone: 'error', text: 'QR tidak valid atau bukan untuk sesi praktikum yang sedang dibuka.' });
       return;
     }
-    if (!geofence?.userCoords || !geofence.isWithinRadius) {
-      setFeedback({ tone: 'error', text: `Presensi QR hanya tersedia dalam radius ${requiredRadius} meter dari laboratorium. Pastikan GPS sudah akurat.` });
+    setMatchedSessionId(targetSession.id);
+
+    const targetExcused = leaveRequests.some(
+      (request) => request.sessionId === targetSession.id && request.status === 'approved',
+    );
+    const targetExisting = targetExcused || records.some((record) => record.sessionId === targetSession.id);
+    if (targetExisting) {
+      setFeedback({
+        tone: 'error',
+        text: targetExcused
+          ? 'Izin sesi ini sudah disetujui; Anda tidak perlu melakukan presensi.'
+          : 'Presensi Anda untuk sesi ini sudah tercatat.',
+      });
+      return;
+    }
+
+    const targetLab = resolveSessionLocationSummary(targetSession, labs);
+    const targetRadius = targetLab.summary.radiusMeters;
+    const targetGeofence = evaluateGeofence({
+      userCoords: location.coords,
+      labCoords: targetLab.summary,
+      radiusMeters: targetRadius,
+    });
+    if (!targetGeofence.userCoords || !targetGeofence.isWithinRadius) {
+      setFeedback({ tone: 'error', text: `Presensi QR hanya tersedia dalam radius ${targetRadius} meter dari laboratorium. Pastikan GPS sudah akurat.` });
       return;
     }
     setSubmitting(true); setFeedback(null);
     try {
       const result = await submitAttendance(
-        { id: activeSession.id, classId: activeSession.classId, status: activeSession.status },
+        { id: targetSession.id, classId: targetSession.classId, status: targetSession.status },
         {
-          latitude: geofence.userCoords.latitude, longitude: geofence.userCoords.longitude,
-          accuracy: geofence.userCoords.accuracy ?? 0, distanceMeters: geofence.distanceMeters,
-          isWithinRadius: geofence.isWithinRadius,
+          latitude: targetGeofence.userCoords.latitude, longitude: targetGeofence.userCoords.longitude,
+          accuracy: targetGeofence.userCoords.accuracy ?? 0, distanceMeters: targetGeofence.distanceMeters,
+          isWithinRadius: targetGeofence.isWithinRadius,
         },
         parsed.token,
       );
       if (result.ok) {
-        setFeedback({ tone: 'success', text: `Presensi QR berhasil dicatat beserta verifikasi radius ${requiredRadius} meter.` });
-
+        setFeedback({ tone: 'success', text: `Presensi QR berhasil dicatat beserta verifikasi radius ${targetRadius} meter.` });
       } else setFeedback({ tone: 'error', text: result.message });
     } catch {
       setFeedback({ tone: 'error', text: 'Terjadi kesalahan saat mencatat presensi. Silakan coba lagi.' });

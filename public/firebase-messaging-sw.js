@@ -1,5 +1,5 @@
 /* global importScripts, firebase, clients */
-const appRoutes = new Set(['/presensi', '/schedule', '/kehadiran', '/review-izin']);
+const appRoutes = new Set(['/presensi', '/schedule', '/kehadiran', '/review-izin', '/payments/history']);
 
 self.addEventListener('notificationclick', (event) => {
   if (event.notification.data?.source !== 'practicum') return;

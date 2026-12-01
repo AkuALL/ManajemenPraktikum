@@ -63,7 +63,7 @@ const QUICK_PROFILES: readonly QuickProfile[] = [
     id: 'aslab-demo',
     role: 'aslab',
     displayName: 'Asisten Laboratorium',
-    subtitle: 'ASLAB-001 · Asisten Lab',
+    subtitle: 'ASLAB-001 · Asisten Laboratorium',
     email: 'aslab1@praktikum.ac.id',
     identifier: 'ASLAB-001',
   },
@@ -136,7 +136,11 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 
   const isRegister = mode === 'register';
   const identifierLabel =
-    role === 'assistant' ? 'Kode asprak' : role === 'aslab' ? 'Kode aslab' : 'NIM';
+    role === 'assistant'
+      ? 'Kode asisten praktikum'
+      : role === 'aslab'
+        ? 'Kode asisten laboratorium'
+        : 'NIM';
   const identifierPlaceholder =
     role === 'assistant'
       ? 'Contoh: 24060122120001'
@@ -238,7 +242,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             [
               { value: 'student', label: 'Praktikan' },
               { value: 'assistant', label: 'Asisten Praktikum' },
-              { value: 'aslab', label: 'Asisten Lab' },
+              { value: 'aslab', label: 'Asisten Laboratorium' },
             ] as const
           ).map((option) => {
             const selected = role === option.value;
@@ -257,6 +261,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
                 ]}
               >
                 <Text
+                  numberOfLines={2}
                   style={[
                     styles.roleSegmentText,
                     { color: selected ? '#FCFCFA' : colors.textPrimary },
@@ -602,7 +607,7 @@ const styles = StyleSheet.create({
     color: 'rgba(252, 252, 250, 0.84)',
   },
   roleSegment: {
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1,
     padding: 4,
     flexDirection: 'row',
@@ -610,14 +615,18 @@ const styles = StyleSheet.create({
   },
   roleSegmentBtn: {
     flex: 1,
-    height: 40,
-    borderRadius: 16,
+    minHeight: 44,
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   roleSegmentText: {
     fontFamily: FontFamily.sansSemiBold,
-    fontSize: 13.5,
+    fontSize: 12,
+    lineHeight: 15,
+    textAlign: 'center',
   },
   formCard: {
     borderRadius: 22,

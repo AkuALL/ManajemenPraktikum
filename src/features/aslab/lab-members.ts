@@ -44,3 +44,37 @@ export function checkCurrentAssignment(member: LabMember, current: LabMember | n
     throw new Error('Penempatan anggota sudah berubah. Muat ulang daftar dan pilih lagi.');
   }
 }
+
+export function normalizeCourseName(courseName?: string | null): string {
+  return (courseName ?? '').trim().toLowerCase();
+}
+
+export function isSameCourse(
+  sourceCourse?: string | null,
+  targetCourse?: string | null,
+): boolean {
+  const left = normalizeCourseName(sourceCourse);
+  const right = normalizeCourseName(targetCourse);
+  return Boolean(left && right && left === right);
+}
+
+export function transferClassError(
+  sourceClass: { id: string; courseName: string; labId?: string } | undefined,
+  targetClass: { id: string; courseName: string; labId?: string } | undefined,
+  targetLab: { id: string; isActive: boolean } | undefined,
+  sourceLabId?: string,
+): string | null {
+  if (!sourceClass) return 'Pilih kelas mata kuliah asal.';
+  if (!targetClass) return 'Pilih lab tujuan untuk mata kuliah yang sama.';
+  if (sourceClass.id === targetClass.id) return 'Pilih kelas/lab tujuan yang berbeda.';
+  if (!isSameCourse(sourceClass.courseName, targetClass.courseName)) {
+    return 'Pemindahan anggota hanya diperbolehkan dalam mata kuliah praktikum yang sama.';
+  }
+  if (!targetLab) return 'Laboratorium tujuan tidak ditemukan.';
+  if (!targetLab.isActive) return 'Laboratorium tujuan harus aktif.';
+  const effectiveSourceLabId = sourceLabId ?? sourceClass.labId;
+  if (effectiveSourceLabId && effectiveSourceLabId === targetLab.id) {
+    return 'Pilih lab tujuan yang berbeda.';
+  }
+  return null;
+}

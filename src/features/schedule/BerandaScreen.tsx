@@ -7,9 +7,8 @@ import {
   FileText,
   MapPin,
   QrCode,
-  SlidersHorizontal,
 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, getFirstName } from '@/components/ui/app-header';
@@ -17,7 +16,10 @@ import { QrSessionBottomSheet } from '@/features/attendance/QrSessionBottomSheet
 import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
+import { subscribeStudentFines } from '@/features/fines';
 import { APP_ROUTES } from '@/features/navigation';
+import { formatRupiah } from '@/features/payments/payment-history-service';
+import type { FineRecord } from '@/types';
 import {
   formatSessionDate,
   formatSessionTime,
@@ -205,6 +207,10 @@ export function BerandaScreen() {
 
   const firstClassName = isAslab ? 'Asisten Lab' : classes[0]?.className ?? (isAssistant ? 'Asisten Praktikum' : 'Praktikum');
 
+  if (!user || user.role === 'aslab') {
+    return null;
+  }
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView
@@ -331,6 +337,30 @@ export function BerandaScreen() {
                 </Text>
               </Pressable>
             </View>
+          ) : null}
+
+          {isStudent && activeFines.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(APP_ROUTES.PAYMENT_HISTORY as never)}
+              style={({ pressed }) => [
+                styles.compactCard,
+                { backgroundColor: colors.rosySoft, borderColor: colors.rosyBorder },
+                pressed && styles.cardPressed,
+              ]}
+            >
+              <View style={styles.compactText}>
+                <Text style={[styles.compactTitle, { color: colors.rosyDark }]} numberOfLines={1}>
+                  {activeFines.length} Tagihan Denda Aktif
+                </Text>
+                <Text style={[styles.compactMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                  Total {formatRupiah(activeFinesTotal)} · Ketuk untuk bayar via Midtrans
+                </Text>
+              </View>
+              <View style={[styles.compactBadge, { backgroundColor: colors.rosy }]}>
+                <Text style={[styles.compactBadgeText, { color: '#FCFCFA' }]}>Bayar</Text>
+              </View>
+            </Pressable>
           ) : null}
 
           {isAssistant ? (
@@ -497,7 +527,7 @@ export function BerandaScreen() {
                                 <Text style={styles.qrBtnText}>Tampilkan QR Sesi</Text>
                               </Pressable>
                             </View>
-                          ) : (
+                          ) : isStudent ? (
                             <View style={styles.studentHeroActions}>
                               <View style={styles.studentActionsRow}>
                                 <Pressable
@@ -539,7 +569,7 @@ export function BerandaScreen() {
                                 </Pressable>
                               </View>
                             </View>
-                          )}
+                          ) : null}
                         </View>
                       ))}
                     </View>
@@ -712,6 +742,7 @@ export function BerandaScreen() {
         classId={qrSession?.classId}
         sessionTitle={qrSession?.courseName ?? qrSession?.title ?? 'Sesi Praktikum'}
         subtitle={`${qrSession?.className ?? ''} · ${qrSession?.location ?? ''}`}
+        radiusMeters={qrSession?.radiusMeters}
         sessionStatus={qrSession?.status}
         onOpenSession={
           qrSession ? () => openSession(qrSession.id) : undefined

@@ -48,7 +48,7 @@ export function normalizePaymentTransactionDoc(
 }
 
 export function useLabDashboard() {
-  const { labs, loading: loadingLabs, error: labsError } = useLabs();
+  const { labs, loading: loadingLabs, error: labsError, retry: retryLabs } = useLabs();
   const {
     classes,
     sessions,
@@ -62,8 +62,10 @@ export function useLabDashboard() {
   const [period, setPeriod] = useState<DashboardPeriod>('week');
   const [fines, setFines] = useState<FineRecord[]>([]);
   const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
+  const [labMembers, setLabMembers] = useState<{ role?: unknown; identifier?: unknown }[]>([]);
   const [loadingFinance, setLoadingFinance] = useState(true);
-  const [financeError, setFinanceError] = useState<string | null>(null);
+  const [finesError, setFinesError] = useState<string | null>(null);
+  const [txError, setTxError] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
@@ -78,12 +80,12 @@ export function useLabDashboard() {
     const unsubFines = subscribeAllFines(
       (records) => {
         setFines(records);
-        setFinanceError(null);
+        setFinesError(null);
         finesLoaded = true;
         markReady();
       },
       (message) => {
-        setFinanceError(message);
+        setFinesError(message);
         finesLoaded = true;
         markReady();
       },
@@ -97,29 +99,45 @@ export function useLabDashboard() {
           .filter((item): item is PaymentTransaction => item !== null)
           .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
         setTransactions(parsed);
-        setFinanceError(null);
+        setTxError(null);
         txLoaded = true;
         markReady();
       },
       () => {
-        setFinanceError('Riwayat transaksi pembayaran tidak dapat dimuat.');
+        setTxError('Riwayat transaksi pembayaran tidak dapat dimuat.');
         txLoaded = true;
         markReady();
       },
     );
 
+    const unsubMembers = onSnapshot(
+      collection(db, 'labMembers'),
+      (snapshot) => {
+        setLabMembers(
+          snapshot.docs.map((snap) => {
+            const data = snap.data();
+            return { role: data.role, identifier: data.identifier };
+          }),
+        );
+      },
+      () => undefined,
+    );
+
     return () => {
       unsubFines();
       unsubTransactions();
+      unsubMembers();
     };
   }, [refreshTick]);
 
   const retry = useCallback(() => {
     setLoadingFinance(true);
-    setFinanceError(null);
+    setFinesError(null);
+    setTxError(null);
+    retryLabs();
     retryData();
     setRefreshTick((prev) => prev + 1);
-  }, [retryData]);
+  }, [retryData, retryLabs]);
 
   const metrics: DashboardMetrics = useMemo(
     () =>
@@ -127,14 +145,16 @@ export function useLabDashboard() {
         labs,
         sessions,
         classes,
+        labMembers,
         fines,
         transactions,
         period,
       }),
-    [classes, fines, labs, period, sessions, transactions],
+    [classes, fines, labMembers, labs, period, sessions, transactions],
   );
 
   const loading = loadingLabs || loadingClasses || loadingSessions || loadingFinance;
+  const financeError = finesError ?? txError;
   const error = labsError ?? classesError ?? sessionsError ?? financeError ?? null;
 
   return {

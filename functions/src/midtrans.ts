@@ -6,6 +6,7 @@ import { onRequest } from 'firebase-functions/v2/https';
 import { db, region } from './firebase-admin.js';
 import {
   buildMidtransOrderId,
+  formatMidtransItemId,
   getMidtransEndpoints,
   mapMidtransStatus,
   truncateMidtransItemName,
@@ -98,8 +99,10 @@ async function applyTransactionStatusUpdate(
     if (fineRef && fineData) {
       const currentFineStatus = typeof fineData.status === 'string' ? fineData.status : '';
       const alreadyFinalized = currentFineStatus === 'paid' || currentFineStatus === 'waived' || fineData.isWaived === true;
+      const activeFineTxId = typeof fineData.transactionId === 'string' ? fineData.transactionId.trim() : '';
+      const belongsToCurrentOrder = !activeFineTxId || activeFineTxId === input.orderId;
 
-      if (!alreadyFinalized) {
+      if (!alreadyFinalized && belongsToCurrentOrder) {
         if (input.fineStatus === 'paid') {
           tx.update(fineRef, {
             status: 'paid',
@@ -194,13 +197,20 @@ export const createMidtransSnapTransaction = onRequest(
         return;
       }
 
-      // Gunakan kembali transaksi pending yang sudah memiliki Snap Token bila masih berlaku.
+      // Gunakan kembali transaksi pending yang masih berlaku (< 23 jam) dan memiliki Snap Token.
       const existingOrderId = typeof fine.transactionId === 'string' ? fine.transactionId.trim() : '';
       if (fine.status === 'pending' && existingOrderId) {
         const existingTxSnap = await db.collection('paymentTransactions').doc(existingOrderId).get();
         const existingTx = existingTxSnap.data();
+        const createdAtMs =
+          existingTx?.createdAt && typeof existingTx.createdAt.toMillis === 'function'
+            ? existingTx.createdAt.toMillis()
+            : null;
+        const withinSnapLifetime =
+          createdAtMs !== null && Date.now() - createdAtMs < 23 * 60 * 60 * 1000;
         if (
           existingTxSnap.exists &&
+          withinSnapLifetime &&
           existingTx?.transactionStatus === 'pending' &&
           typeof existingTx.snapToken === 'string' &&
           existingTx.snapToken.length > 0 &&
@@ -240,7 +250,7 @@ export const createMidtransSnapTransaction = onRequest(
         },
         item_details: [
           {
-            id: fineId,
+            id: formatMidtransItemId(fineId),
             price: grossAmount,
             quantity: 1,
             name: truncateMidtransItemName(`Denda: ${sessionTitle}`),

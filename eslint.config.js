@@ -5,7 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    ignores: ['dist/*', 'public/*', 'functions/*', '.expo/*'],
   },
   {
     files: ['src/features/maps/lab-native-map*.tsx', 'src/features/maps/lab-coordinate-picker*.tsx'],

@@ -18,6 +18,7 @@ import { CardListSkeleton, RowListSkeleton } from '@/components/ui/skeleton';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useSessionAttendance } from '@/features/attendance';
 import { useAuth } from '@/features/auth';
+import { evaluateAttendanceLateness } from '@/features/fines';
 import { useAssistantLeaveRequests } from '@/features/leave';
 import {
   type ClassMember,
@@ -163,7 +164,7 @@ export default function RecapScreen() {
   const sessionLeaves = useMemo(
     () =>
       activeSession
-        ? leaveRequests.filter((req) => req.sessionId === activeSession.id)
+        ? leaveRequests.filter((req) => req.sessionId === activeSession.id && req.status === 'approved')
         : [],
     [activeSession, leaveRequests],
   );
@@ -267,18 +268,29 @@ export default function RecapScreen() {
 
   const handleExportCsv = async () => {
     if (!activeSession) return;
-    const header = 'Nama,NIM,Status,Waktu Scan';
-    const presentRows = records.map(
-      (r) =>
-        `"${r.studentName.replace(/"/g, '""')}","${r.studentIdentifier}","Hadir","${r.attendedAt}"`,
-    );
+    const header = 'Nama,NIM,Status,Keterlambatan,Waktu Scan';
+    const presentRows = records.map((r) => {
+      const lateness =
+        r.attendedAtMs !== null
+          ? evaluateAttendanceLateness({
+              attendedAt: r.attendedAtMs,
+              startsAt: activeSession.startsAt,
+              openedAt: activeSession.openedAt,
+              gracePeriodMinutes: activeSession.gracePeriodMinutes,
+            })
+          : null;
+      const lateLabel = lateness?.isLate
+        ? `Terlambat ${lateness.minutesLate} mnt`
+        : 'Tepat Waktu';
+      return `"${r.studentName.replace(/"/g, '""')}","${r.studentIdentifier}","Hadir","${lateLabel}","${r.attendedAt}"`;
+    });
     const leaveRows = leaveMembers.map(
       (l) =>
-        `"${l.displayName.replace(/"/g, '""')}","${l.identifier}","Izin (${leaveStatusLabel(l.leaveStatus)})","-"`,
+        `"${l.displayName.replace(/"/g, '""')}","${l.identifier}","Izin (${leaveStatusLabel(l.leaveStatus)})","-","-"`,
     );
     const notAttendedRows = notAttendedMembers.map(
       (m) =>
-        `"${m.displayName.replace(/"/g, '""')}","${m.identifier}","Belum Presensi","-"`,
+        `"${m.displayName.replace(/"/g, '""')}","${m.identifier}","Belum Presensi","-","-"`,
     );
     const csv = [header, ...presentRows, ...leaveRows, ...notAttendedRows].join('\n');
 
@@ -439,27 +451,53 @@ export default function RecapScreen() {
                           Belum ada praktikan yang tercatat hadir.
                         </Text>
                       ) : (
-                        filteredPresent.map((record) => (
-                          <View
-                            key={record.id}
-                            style={[styles.recapRow, { backgroundColor: colors.background }]}
-                          >
-                            <View style={styles.recapLeft}>
-                              <Text
-                                style={[styles.studentName, { color: colors.textPrimary }]}
-                                numberOfLines={1}
+                        filteredPresent.map((record) => {
+                          const lateness =
+                            activeSession && record.attendedAtMs !== null
+                              ? evaluateAttendanceLateness({
+                                  attendedAt: record.attendedAtMs,
+                                  startsAt: activeSession.startsAt,
+                                  openedAt: activeSession.openedAt,
+                                  gracePeriodMinutes: activeSession.gracePeriodMinutes,
+                                })
+                              : null;
+                          const isLate = Boolean(lateness?.isLate);
+                          return (
+                            <View
+                              key={record.id}
+                              style={[styles.recapRow, { backgroundColor: colors.background }]}
+                            >
+                              <View style={styles.recapLeft}>
+                                <Text
+                                  style={[styles.studentName, { color: colors.textPrimary }]}
+                                  numberOfLines={1}
+                                >
+                                  {record.studentName}
+                                </Text>
+                                <Text style={[styles.studentNim, { color: colors.textSubtle }]}>
+                                  {record.studentIdentifier} · {record.hasPendingWrites ? 'Sinkron' : record.attendedAt}
+                                </Text>
+                              </View>
+                              <View
+                                style={[
+                                  styles.leaveBadge,
+                                  {
+                                    backgroundColor: isLate ? colors.rosySoft : colors.pacificSoft,
+                                  },
+                                ]}
                               >
-                                {record.studentName}
-                              </Text>
-                              <Text style={[styles.studentNim, { color: colors.textSubtle }]}>
-                                {record.studentIdentifier}
-                              </Text>
+                                <Text
+                                  style={[
+                                    styles.leaveBadgeText,
+                                    { color: isLate ? colors.rosyDark : colors.pacificDark },
+                                  ]}
+                                >
+                                  {isLate ? `Terlambat ${lateness?.minutesLate} mnt` : 'Tepat Waktu'}
+                                </Text>
+                              </View>
                             </View>
-                            <Text style={[styles.timeText, { color: colors.pacificDark }]}>
-                              {record.hasPendingWrites ? 'Sinkron' : record.attendedAt}
-                            </Text>
-                          </View>
-                        ))
+                          );
+                        })
                       )}
                     </AccordionGroup>
                   ) : null}

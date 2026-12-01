@@ -13,7 +13,7 @@ import {
   doc,
   getDoc,
   getDocs,
-  getFirestore,
+  initializeFirestore,
   query,
   serverTimestamp,
   setDoc,
@@ -279,23 +279,11 @@ const SEED_ASLAB = [
 
 const SEED_ACCOUNTS = [...SEED_ASLAB, ...SEED_ASPRAK, ...SEED_STUDENTS];
 
+const GLOBAL_ATTENDANCE_RADIUS_METERS = 50;
+const GLOBAL_GRACE_PERIOD_MINUTES = 15;
+const GLOBAL_FINE_PER_MINUTE = 1000;
+
 const SEED_LABS = [
-  {
-    id: 'lab-informatika-a',
-    name: 'Lab Informatika A',
-    building: 'Gedung E FSM UNDIP',
-    floor: 2,
-    capacity: 32,
-    roomCode: 'E201',
-    courseId: 'IF205',
-    courseName: 'Sistem Operasi',
-    latitude: -7.0482375,
-    longitude: 110.440765625,
-    radiusMeters: 50,
-    defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 10000,
-    isActive: true,
-  },
   {
     id: 'lab-informatika-b',
     name: 'Lab Informatika B',
@@ -303,13 +291,11 @@ const SEED_LABS = [
     floor: 2,
     capacity: 32,
     roomCode: 'E202',
-    courseId: 'IF101',
-    courseName: 'Dasar Pemrograman',
     latitude: -7.0482375,
     longitude: 110.440765625,
-    radiusMeters: 50,
-    defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 10000,
+    radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
+    defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
+    defaultFineAmount: GLOBAL_FINE_PER_MINUTE,
     isActive: true,
   },
   {
@@ -319,13 +305,11 @@ const SEED_LABS = [
     floor: 2,
     capacity: 32,
     roomCode: 'E203',
-    courseId: 'IF102',
-    courseName: 'Dasar Pemrograman',
     latitude: -7.0482375,
     longitude: 110.440765625,
-    radiusMeters: 50,
-    defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 10000,
+    radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
+    defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
+    defaultFineAmount: GLOBAL_FINE_PER_MINUTE,
     isActive: true,
   },
   {
@@ -335,13 +319,11 @@ const SEED_LABS = [
     floor: 2,
     capacity: 32,
     roomCode: 'E204',
-    courseId: 'IF201',
-    courseName: 'Struktur Data',
     latitude: -7.0482375,
     longitude: 110.440765625,
-    radiusMeters: 50,
-    defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 10000,
+    radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
+    defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
+    defaultFineAmount: GLOBAL_FINE_PER_MINUTE,
     isActive: true,
   },
   {
@@ -351,60 +333,60 @@ const SEED_LABS = [
     floor: null,
     capacity: 32,
     roomCode: 'DEK-AP',
-    courseId: 'IF203',
-    courseName: 'Basis Data',
     latitude: -7.0490375,
     longitude: 110.441484375,
-    radiusMeters: 50,
-    defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 10000,
+    radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
+    defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
+    defaultFineAmount: GLOBAL_FINE_PER_MINUTE,
     isActive: true,
   },
 ];
 
-// Distribusi 5 lab praktikum (tanpa gabungan angkatan praktikan & pasangan asprak seangkatan):
-// - Setiap lab memiliki tepat 2 asprak dengan angkatan SAMA & 18 praktikan dari 1 angkatan yang sama
+// Distribusi 5 kelas di 4 lab praktikum (Lab AP, Lab B, Lab C, Lab D)
+// tanpa gabungan angkatan praktikan & pasangan asprak seangkatan:
+// - Setiap kelas memiliki tepat 2 asprak dengan angkatan SAMA & 18 praktikan dari 1 angkatan yang sama
 // - Pasangan Asprak Angkatan 22: (Al & Qila), (Al & Galang), (Qila & Galang)
 // - Pasangan Asprak Angkatan 23: (Abhi & Raka), (Abhi & Nadia)
+// - Penamaan kelas praktikum mengikuti kelas kuliah (A -> A1/A2/..., B -> B1/B2/..., C -> C1/C2/..., D -> D1/..., E -> E1/...)
 // - Daspro A1 (Al, Qila) dan Daspro A2 (Abhi, Raka) tidak memiliki asprak yang sama
 const SEED_PRACTICUM_COURSES = [
   {
     courseName: 'Dasar Pemrograman',
     className: 'A1',
-    labId: 'lab-informatika-b',
-    lab: 'Lab Informatika B',
+    legacyClassNames: ['A'],
+    defaultLabId: 'lab-informatika-b',
     asprakKeys: ['al', 'qila'], // keduanya angkatan 22
     studentRange: [0, 18], // 18 praktikan murni angkatan 24
   },
   {
     courseName: 'Dasar Pemrograman',
     className: 'A2',
-    labId: 'lab-informatika-c',
-    lab: 'Lab Informatika C',
+    legacyClassNames: ['B'],
+    defaultLabId: 'lab-informatika-c',
     asprakKeys: ['abhi', 'raka'], // keduanya angkatan 23
     studentRange: [18, 36], // 18 praktikan murni angkatan 24
   },
   {
     courseName: 'Struktur Data',
     className: 'B1',
-    labId: 'lab-informatika-d',
-    lab: 'Lab Informatika D',
+    legacyClassNames: ['C'],
+    defaultLabId: 'lab-informatika-d',
     asprakKeys: ['al', 'galang'], // keduanya angkatan 22
     studentRange: [36, 54], // 18 praktikan murni angkatan 24
   },
   {
     courseName: 'Basis Data',
-    className: 'B2',
-    labId: 'dekanat-fsm',
-    lab: 'Lab AP (Dekanat FSM UNDIP)',
+    className: 'C1',
+    legacyClassNames: ['B2', 'D'],
+    defaultLabId: 'dekanat-fsm',
     asprakKeys: ['qila', 'galang'], // keduanya angkatan 22
     studentRange: [54, 72], // 18 praktikan murni angkatan 25
   },
   {
     courseName: 'Sistem Operasi',
-    className: 'A1',
-    labId: 'lab-informatika-a',
-    lab: 'Lab Informatika A',
+    className: 'D1',
+    legacyClassNames: ['A1', 'E'],
+    defaultLabId: 'lab-informatika-b',
     asprakKeys: ['abhi', 'nadia'], // keduanya angkatan 23
     studentRange: [72, 90], // 18 praktikan murni angkatan 25
   },
@@ -508,18 +490,26 @@ function assertSeedDatasetIntegrity() {
   }
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function ensureAccount(auth, db, account) {
   let credential;
   let status = 'created';
 
   try {
-    credential = await createUserWithEmailAndPassword(auth, account.email, account.password);
-  } catch (error) {
-    if (error?.code !== 'auth/email-already-in-use') {
-      throw error;
-    }
     credential = await signInWithEmailAndPassword(auth, account.email, account.password);
     status = 'existing';
+  } catch (error) {
+    if (
+      error?.code === 'auth/user-not-found' ||
+      error?.code === 'auth/invalid-credential' ||
+      error?.code === 'auth/wrong-password'
+    ) {
+      credential = await createUserWithEmailAndPassword(auth, account.email, account.password);
+      status = 'created';
+    } else {
+      throw error;
+    }
   }
 
   const uid = credential.user.uid;
@@ -549,6 +539,24 @@ async function ensureAccount(auth, db, account) {
 
   await signOut(auth);
   return { ...account, uid, status };
+}
+
+async function ensureAccountWithRetry(auth, db, account, retries = 5) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const res = await ensureAccount(auth, db, account);
+      await sleep(40);
+      return res;
+    } catch (error) {
+      if (error?.code === 'auth/too-many-requests' && attempt < retries) {
+        const waitSec = attempt * 3;
+        console.warn(`[Rate limit Auth] Menunggu ${waitSec} detik sebelum mencoba ulang ${account.email}...`);
+        await sleep(waitSec * 1000);
+        continue;
+      }
+      throw error;
+    }
+  }
 }
 
 function nextWeekdayAt(baseDate, daysAhead, hour) {
@@ -602,6 +610,7 @@ function buildSessionBlueprints(course, index, approxServerNowMs) {
 
 function buildDryRunSummary() {
   const asprakByKey = new Map(SEED_ASPRAK.map((a) => [a.key, a]));
+  const labById = new Map(SEED_LABS.map((lab) => [lab.id, lab]));
   const classesSummary = SEED_PRACTICUM_COURSES.map((cls, idx) => {
     const [startIdx, endIdx] = cls.studentRange;
     const students = SEED_STUDENTS.slice(startIdx, endIdx);
@@ -614,10 +623,11 @@ function buildDryRunSummary() {
       (sum, item) => sum + item.seedAttendanceIndices.length,
       0,
     );
+    const defaultLab = cls.defaultLabId ? labById.get(cls.defaultLabId) : undefined;
     return {
       mataKuliah: cls.courseName,
       kelas: cls.className,
-      lab: cls.lab,
+      defaultLab: defaultLab?.name ?? cls.defaultLabId ?? '-',
       angkatanAsprak: asprakByKey.get(cls.asprakKeys[0])?.angkatan,
       angkatanPraktikan: students[0]?.angkatan,
       jumlahPraktikan: students.length,
@@ -692,7 +702,7 @@ async function main() {
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
-  const db = getFirestore(app);
+  const db = initializeFirestore(app, { experimentalForceLongPolling: true });
 
   try {
     console.log(
@@ -700,7 +710,7 @@ async function main() {
     );
     const seededAccounts = [];
     for (const account of SEED_ACCOUNTS) {
-      const seeded = await ensureAccount(auth, db, account);
+      const seeded = await ensureAccountWithRetry(auth, db, account);
       seededAccounts.push(seeded);
     }
 
@@ -730,8 +740,6 @@ async function main() {
         floor: lab.floor,
         capacity: lab.capacity,
         roomCode: lab.roomCode,
-        courseId: lab.courseId,
-        courseName: lab.courseName,
         latitude: lab.latitude,
         longitude: lab.longitude,
         radiusMeters: lab.radiusMeters,
@@ -769,7 +777,7 @@ async function main() {
     await signOut(auth);
 
     const seededClasses = [];
-    console.log(`3. Membuat / memverifikasi ${SEED_PRACTICUM_COURSES.length} kelas praktikum beserta praktikan, 4 sesi/kelas, & presensi awal...`);
+    console.log(`3. Membuat / memverifikasi ${SEED_PRACTICUM_COURSES.length} kelas praktikum beserta praktikan, labMembers, 4 sesi/kelas, & presensi awal...`);
 
     for (let index = 0; index < SEED_PRACTICUM_COURSES.length; index += 1) {
       const course = SEED_PRACTICUM_COURSES[index];
@@ -781,7 +789,7 @@ async function main() {
       const classStudents = students.slice(startIdx, endIdx);
       const classStudentNims = classStudents.map((s) => s.identifier);
 
-      await signInWithEmailAndPassword(auth, leadAssistant.email, leadAssistant.password);
+      await signInWithEmailAndPassword(auth, primaryAslab.email, primaryAslab.password);
 
       const existingClassesSnap = await getDocs(
         query(collection(db, 'classes'), where('assistantIds', 'array-contains', leadAssistant.uid)),
@@ -792,29 +800,44 @@ async function main() {
           (d) =>
             d.archived !== true &&
             d.practicumName === course.courseName &&
-            d.className === course.className,
+            (d.className === course.className ||
+              course.legacyClassNames?.includes(d.className)),
         );
 
       let classId = existing?.id;
       let classState = 'existing';
 
       if (!classId) {
+        const defaultLab = course.defaultLabId ? labById.get(course.defaultLabId) : undefined;
         const docRef = await addDoc(collection(db, 'classes'), {
           practicumName: course.courseName,
           className: course.className,
-          lab: course.lab,
+          defaultLabId: course.defaultLabId ?? null,
+          defaultLabName: defaultLab?.name ?? null,
           assistantIds: classAssistantIds,
           memberUids: classStudentNims,
-          createdBy: leadAssistant.uid,
+          createdBy: primaryAslab.uid,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
         classId = docRef.id;
         classState = 'created';
+      } else if (
+        existing?.defaultLabId === 'lab-informatika-a' ||
+        existing?.className !== course.className
+      ) {
+        const defaultLab = course.defaultLabId ? labById.get(course.defaultLabId) : undefined;
+        await updateDoc(doc(db, 'classes', classId), {
+          className: course.className,
+          defaultLabId: course.defaultLabId ?? null,
+          defaultLabName: defaultLab?.name ?? null,
+          updatedAt: serverTimestamp(),
+        });
       }
 
       const memberBatch = writeBatch(db);
       let hasBatchOps = false;
+      const missingNims = [];
 
       for (const student of classStudents) {
         const nimDocRef = doc(db, 'classes', classId, 'members', student.identifier);
@@ -829,10 +852,7 @@ async function main() {
             identifier: student.identifier,
             joinedAt: serverTimestamp(),
           });
-          memberBatch.update(doc(db, 'classes', classId), {
-            memberUids: arrayUnion(student.identifier),
-            updatedAt: serverTimestamp(),
-          });
+          missingNims.push(student.identifier);
           if (uidSnap.exists() && student.uid !== student.identifier) {
             memberBatch.delete(uidDocRef);
           }
@@ -841,21 +861,26 @@ async function main() {
           if (nimSnap.data().displayName !== student.displayName) {
             await updateDoc(nimDocRef, { displayName: student.displayName });
           }
-          if (!existing?.memberUids?.includes(student.identifier)) {
-            await updateDoc(doc(db, 'classes', classId), {
-              memberUids: arrayUnion(student.identifier),
-              updatedAt: serverTimestamp(),
-            });
-          }
           if (uidSnap.exists() && student.uid !== student.identifier) {
             await deleteDoc(uidDocRef);
           }
         }
       }
 
+      if (missingNims.length > 0) {
+        memberBatch.update(doc(db, 'classes', classId), {
+          memberUids: arrayUnion(...missingNims),
+          updatedAt: serverTimestamp(),
+        });
+        hasBatchOps = true;
+      }
+
       if (hasBatchOps) {
         await memberBatch.commit();
       }
+
+      await signOut(auth);
+      await signInWithEmailAndPassword(auth, leadAssistant.email, leadAssistant.password);
 
       const existingSessions = await getDocs(
         query(collection(db, 'sessions'), where('classId', '==', classId)),
@@ -865,7 +890,6 @@ async function main() {
           .filter((d) => d.data().status !== 'cancelled')
           .map((d) => [d.data().title, d]),
       );
-      const labData = labById.get(course.labId) ?? SEED_LABS[0];
       const blueprints = buildSessionBlueprints(course, index, approxServerNow());
 
       let createdSessionCount = 0;
@@ -873,48 +897,66 @@ async function main() {
       let seededAttendanceCount = 0;
 
       for (const blueprint of blueprints) {
+        const sessionLabId = blueprint.labId ?? course.defaultLabId;
+        const labData = (sessionLabId ? labById.get(sessionLabId) : undefined) ?? SEED_LABS[0];
+        let sessionRef;
         const existingDoc = existingByTitle.get(blueprint.title);
         if (existingDoc) {
           existingSessionCount += 1;
-          continue;
+          sessionRef = existingDoc.ref;
+        } else {
+          sessionRef = await addDoc(collection(db, 'sessions'), {
+            classId,
+            title: blueprint.title,
+            location: labData.name,
+            labId: labData.id,
+            locationName: labData.name,
+            latitude: labData.latitude,
+            longitude: labData.longitude,
+            radiusMeters: labData.radiusMeters,
+            gracePeriodMinutes: labData.defaultGracePeriodMinutes,
+            fineAmount: labData.defaultFineAmount,
+            startsAt: Timestamp.fromDate(blueprint.startsAt),
+            endsAt: Timestamp.fromDate(blueprint.endsAt),
+            status: 'scheduled',
+            createdBy: leadAssistant.uid,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          createdSessionCount += 1;
         }
 
-        const sessionRef = await addDoc(collection(db, 'sessions'), {
-          classId,
-          title: blueprint.title,
-          location: labData.name,
-          labId: labData.id,
-          locationName: labData.name,
-          latitude: labData.latitude,
-          longitude: labData.longitude,
-          radiusMeters: labData.radiusMeters,
-          gracePeriodMinutes: labData.defaultGracePeriodMinutes,
-          fineAmount: labData.defaultFineAmount,
-          startsAt: Timestamp.fromDate(blueprint.startsAt),
-          endsAt: Timestamp.fromDate(blueprint.endsAt),
-          status: 'scheduled',
-          createdBy: leadAssistant.uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        createdSessionCount += 1;
+        const currentSessionSnap = await getDoc(sessionRef);
+        const currentStatus = currentSessionSnap.data().status;
 
-        if (blueprint.targetStatus === 'open' || blueprint.targetStatus === 'closed') {
+        if (
+          (blueprint.targetStatus === 'open' || blueprint.targetStatus === 'closed') &&
+          currentStatus === 'scheduled'
+        ) {
           await updateDoc(sessionRef, {
             status: 'open',
             openedBy: leadAssistant.uid,
             openedAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
+        }
 
+        if (blueprint.seedAttendanceIndices.length > 0) {
           for (const studentIdx of blueprint.seedAttendanceIndices) {
             const student = classStudents[studentIdx];
             if (!student) continue;
 
             const attendanceId = `${sessionRef.id}_${student.uid}`;
             const attendanceRef = doc(db, 'attendance', attendanceId);
-            const existingAttendance = await getDoc(attendanceRef);
-            if (!existingAttendance.exists()) {
+            let attendanceExists = false;
+            try {
+              const existingAttendance = await getDoc(attendanceRef);
+              attendanceExists = existingAttendance.exists();
+            } catch {
+              attendanceExists = false;
+            }
+
+            if (!attendanceExists) {
               await setDoc(attendanceRef, {
                 sessionId: sessionRef.id,
                 classId,
@@ -934,15 +976,16 @@ async function main() {
               seededAttendanceCount += 1;
             }
           }
+        }
 
-          if (blueprint.targetStatus === 'closed') {
-            await updateDoc(sessionRef, {
-              status: 'closed',
-              closedBy: leadAssistant.uid,
-              closedAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
-          }
+        const updatedSnap = await getDoc(sessionRef);
+        if (blueprint.targetStatus === 'closed' && updatedSnap.data().status === 'open') {
+          await updateDoc(sessionRef, {
+            status: 'closed',
+            closedBy: leadAssistant.uid,
+            closedAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
         }
       }
 
@@ -952,7 +995,7 @@ async function main() {
         classId,
         courseName: course.courseName,
         className: course.className,
-        lab: course.lab,
+        defaultLab: (course.defaultLabId ? labById.get(course.defaultLabId)?.name : undefined) ?? '-',
         asprak: classAssistants.map((a) => `${a.displayName} (${a.identifier})`).join(' & '),
         jumlahPraktikan: classStudents.length,
         state: classState,

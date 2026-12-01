@@ -1,5 +1,6 @@
 import { arrayUnion, collection, doc, getDocsFromServer, runTransaction, serverTimestamp, Timestamp } from 'firebase/firestore';
 
+import { syncLabMembersToClass } from '@/features/aslab/lab-class-sync';
 import { newLabDocument } from '@/features/labs/firestore-labs';
 import { buildSessionLabSnapshot, getActiveSessionsForConflictCheck } from '@/features/practicum/firestore-adapter';
 import { assertNoScheduleConflict } from '@/features/practicum/sequence';
@@ -75,7 +76,11 @@ function duplicateClassMessage(className: string): string {
   return 'Kelas ' + className + ' sudah ada pada mata kuliah ini. Masukkan nama kelas baru.';
 }
 
-export async function saveBulkRecords(records: BulkRecord[], userId: string) {
+export async function saveBulkRecords(
+  records: BulkRecord[],
+  userId: string,
+  preferredClassId?: string,
+) {
   if (!records.length || records.length > BULK_SAVE_LIMIT
     || new Set(records.map((record) => record.id)).size !== records.length) {
     throw new Error('Jumlah atau kode data yang dipilih tidak valid.');
@@ -177,4 +182,21 @@ export async function saveBulkRecords(records: BulkRecord[], userId: string) {
       }
     });
   });
+
+  const memberRecords = records.filter(
+    (record): record is Extract<BulkRecord, { kind: 'student' | 'asprak' }> =>
+      record.kind === 'student' || record.kind === 'asprak',
+  );
+  if (memberRecords.length > 0) {
+    await syncLabMembersToClass(
+      memberRecords.map((record) => ({
+        role: record.kind,
+        identifier: record.identifier,
+        displayName: record.displayName,
+        labId: record.labId,
+      })),
+      userId,
+      preferredClassId,
+    );
+  }
 }

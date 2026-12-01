@@ -14,6 +14,7 @@ import {
   type QuerySnapshot,
 } from 'firebase/firestore';
 
+import { waiveFineForApprovedLeave } from '@/features/fines/fines-service';
 import { db } from '@/lib/firebase';
 import {
   buildAttendanceDocId,
@@ -184,6 +185,7 @@ export const firestoreLeaveAdapter: LeavePort = {
 
   async reviewLeaveRequest(leaveRequestId, reviewerId, decision, reviewNote) {
     try {
+      let approvedTarget: { sessionId: string; studentId: string } | null = null;
       await runTransaction(db, async (transaction) => {
         const leaveRef = doc(db, 'leaveRequests', leaveRequestId);
         const leave = (await transaction.get(leaveRef)).data();
@@ -191,6 +193,7 @@ export const firestoreLeaveAdapter: LeavePort = {
           throw new LeavePortError('invalid-input', 'Pengajuan izin sudah diputuskan atau tidak tersedia.');
         }
         if (decision === 'approved') {
+          approvedTarget = { sessionId: leave.sessionId, studentId: leave.studentId };
           const attendanceRef = doc(db, 'attendance', buildAttendanceDocId(leave.sessionId, leave.studentId));
           const existing = await transaction.get(attendanceRef);
           const excused = {
@@ -222,6 +225,11 @@ export const firestoreLeaveAdapter: LeavePort = {
           updatedAt: serverTimestamp(),
         });
       });
+
+      if (approvedTarget) {
+        const { sessionId, studentId } = approvedTarget as { sessionId: string; studentId: string };
+        void waiveFineForApprovedLeave({ sessionId, studentId }).catch(() => undefined);
+      }
     } catch (error) {
       throw mapLeaveError(error);
     }

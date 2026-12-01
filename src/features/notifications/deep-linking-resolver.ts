@@ -20,6 +20,33 @@ const ALLOWED_STATIC_ROUTES = new Set([
   '/payments/checkout',
 ]);
 
+const ROLE_ALLOWED_STATIC_ROUTES: Record<UserRole, ReadonlySet<string>> = {
+  student: new Set([
+    '/',
+    '/presensi',
+    '/kehadiran',
+    '/schedule',
+    '/izin',
+    '/maps',
+    '/payments/history',
+    '/payments/checkout',
+  ]),
+  assistant: new Set([
+    '/',
+    '/schedule',
+    '/maps',
+    '/review-izin',
+    '/classes',
+    '/rekap',
+  ]),
+  aslab: new Set([
+    '/',
+    '/maps',
+    '/dashboard',
+    '/payments/history',
+  ]),
+};
+
 function readString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim().length > 0
     ? value.trim()
@@ -34,6 +61,7 @@ function isNotificationType(value: unknown): value is NotificationType | Sprint4
     value === 'LEAVE_APPROVED' ||
     value === 'LEAVE_REJECTED' ||
     value === 'FINE_ISSUED' ||
+    value === 'PAYMENT_PENDING' ||
     value === 'PAYMENT_SUCCESS' ||
     value === 'PAYMENT_FAILED'
   );
@@ -95,9 +123,13 @@ export function resolveNotificationTargetRoute(
 
   if (
     type === 'FINE_ISSUED' ||
+    type === 'PAYMENT_PENDING' ||
     type === 'PAYMENT_SUCCESS' ||
     type === 'PAYMENT_FAILED'
   ) {
+    if (role === 'assistant') {
+      return null;
+    }
     return { pathname: '/payments/history' };
   }
 
@@ -108,6 +140,9 @@ export function resolveNotificationTargetRoute(
   }
 
   if (rawRoute && ALLOWED_STATIC_ROUTES.has(rawRoute)) {
+    if (role && !ROLE_ALLOWED_STATIC_ROUTES[role]?.has(rawRoute)) {
+      return null;
+    }
     if (rawRoute === '/presensi' && sessionId) {
       return { pathname: '/presensi', params: { sessionId } };
     }

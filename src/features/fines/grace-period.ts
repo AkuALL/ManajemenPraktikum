@@ -4,8 +4,31 @@
  */
 import type { FineRecord, FineStatus } from '@/types';
 
-export const DEFAULT_GRACE_PERIOD_MINUTES = 1;
+export const DEFAULT_GRACE_PERIOD_MINUTES = 15;
 export const DEFAULT_FINE_AMOUNT = 1000;
+
+/**
+ * Menghitung total nominal denda keterlambatan berdasarkan kelipatan per menit.
+ * Contoh: tarif Rp1.000/menit × 3 menit terlambat = Rp3.000.
+ */
+export function calculateLateFineAmount(
+  minutesLate: number,
+  ratePerMinute?: number | null,
+): number {
+  const safeMinutes =
+    typeof minutesLate === 'number' && Number.isFinite(minutesLate) && minutesLate > 0
+      ? Math.max(1, Math.round(minutesLate))
+      : 0;
+  if (safeMinutes <= 0) return 0;
+
+  if (ratePerMinute === 0) return 0;
+  const safeRate =
+    typeof ratePerMinute === 'number' && Number.isFinite(ratePerMinute) && ratePerMinute > 0
+      ? Math.round(ratePerMinute)
+      : DEFAULT_FINE_AMOUNT;
+
+  return safeMinutes * safeRate;
+}
 
 export type LatenessEvaluationInput = {
   attendedAt: unknown;
@@ -82,7 +105,7 @@ export function parseTimestampToMs(value: unknown): number | null {
 
 /**
  * Mengevaluasi apakah presensi tepat waktu atau terlambat terhadap batas grace period.
- * Basis waktu menggunakan `openedAt` sesi bila tersedia, atau fallback ke `startsAt`.
+ * Basis waktu menggunakan jadwal mulai (`startsAt`) sesi bila tersedia, atau fallback ke `openedAt`.
  */
 export function evaluateAttendanceLateness(
   input: LatenessEvaluationInput,
@@ -90,7 +113,7 @@ export function evaluateAttendanceLateness(
   const attendedAtMs = parseTimestampToMs(input.attendedAt);
   const openedAtMs = parseTimestampToMs(input.openedAt);
   const startsAtMs = parseTimestampToMs(input.startsAt);
-  const baseTimeMs = openedAtMs ?? startsAtMs;
+  const baseTimeMs = startsAtMs ?? openedAtMs;
 
   if (attendedAtMs === null || baseTimeMs === null) {
     return {
@@ -138,10 +161,8 @@ export function evaluateAttendanceLateness(
  */
 export function buildFineRecordPayload(input: BuildFinePayloadInput): FineRecord {
   const id = buildFineDocId(input.sessionId, input.studentId);
-  const amount =
-    typeof input.amount === 'number' && Number.isFinite(input.amount) && input.amount > 0
-      ? Math.round(input.amount)
-      : DEFAULT_FINE_AMOUNT;
+  const minutesLate = Math.max(1, Math.round(input.minutesLate));
+  const amount = calculateLateFineAmount(minutesLate, input.amount);
 
   return {
     id,
@@ -152,7 +173,7 @@ export function buildFineRecordPayload(input: BuildFinePayloadInput): FineRecord
     studentIdentifier: input.studentIdentifier.trim() || '-',
     attendanceId: input.attendanceId,
     amount,
-    minutesLate: Math.max(1, Math.round(input.minutesLate)),
+    minutesLate,
     status: 'unpaid',
     issuedAt: input.issuedAt ?? new Date().toISOString(),
     paidAt: null,

@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   buildFineDocId,
   buildFineRecordPayload,
+  calculateLateFineAmount,
   DEFAULT_FINE_AMOUNT,
   DEFAULT_GRACE_PERIOD_MINUTES,
   evaluateAttendanceLateness,
@@ -79,14 +80,24 @@ test('evaluateAttendanceLateness handles exact grace period boundary and 1ms lat
   assert.equal(sixMinLate.minutesLate, 6);
 });
 
-test('evaluateAttendanceLateness falls back to startsAt and default grace period', () => {
+test('evaluateAttendanceLateness prioritizes startsAt over openedAt and uses default grace period', () => {
   const startsAt = '2026-11-28T10:00:00.000Z';
+  const openedAtLate = '2026-11-28T10:10:00.000Z';
   const startsMs = Date.parse(startsAt);
   const defaultDeadline = startsMs + DEFAULT_GRACE_PERIOD_MINUTES * 60_000;
+
+  assert.equal(DEFAULT_GRACE_PERIOD_MINUTES, 15);
+  assert.equal(DEFAULT_FINE_AMOUNT, 1000);
+  assert.equal(calculateLateFineAmount(0, 1000), 0);
+  assert.equal(calculateLateFineAmount(1, 1000), 1000);
+  assert.equal(calculateLateFineAmount(4, 1000), 4000);
+  assert.equal(calculateLateFineAmount(3, 1500), 4500);
+  assert.equal(calculateLateFineAmount(5, 0), 0);
 
   const lateResult = evaluateAttendanceLateness({
     attendedAt: defaultDeadline + 2 * 60_000,
     startsAt,
+    openedAt: openedAtLate,
   });
   assert.equal(lateResult.attendanceStatus, 'late');
   assert.equal(lateResult.isLate, true);
@@ -106,7 +117,7 @@ test('buildFineRecordPayload and shouldWaiveFine enforce idempotent billing and 
   });
 
   assert.equal(payload.id, 'fine_sesi-10_stu-1');
-  assert.equal(payload.amount, DEFAULT_FINE_AMOUNT);
+  assert.equal(payload.amount, 4 * DEFAULT_FINE_AMOUNT);
   assert.equal(payload.status, 'unpaid');
   assert.equal(payload.isWaived, false);
   assert.equal(payload.minutesLate, 4);

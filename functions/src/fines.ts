@@ -4,7 +4,7 @@ import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/fire
 
 import { db, region } from './firebase-admin.js';
 
-const DEFAULT_GRACE_PERIOD_MINUTES = 1;
+const DEFAULT_GRACE_PERIOD_MINUTES = 15;
 const DEFAULT_FINE_AMOUNT = 1000;
 
 function toMillis(value: unknown): number | null {
@@ -60,7 +60,7 @@ export const issueFineOnLateAttendance = onDocumentCreated(
       }
     }
 
-    const baseMs = toMillis(session.openedAt) ?? toMillis(session.startsAt);
+    const baseMs = toMillis(session.startsAt) ?? toMillis(session.openedAt);
     if (baseMs === null) return;
 
     const rawGrace =
@@ -82,8 +82,10 @@ export const issueFineOnLateAttendance = onDocumentCreated(
         ? session.fineAmount
         : labFineAmount ?? DEFAULT_FINE_AMOUNT;
     if (rawAmount === 0) return;
-    const amount = Number.isFinite(rawAmount) && rawAmount > 0 ? Math.round(rawAmount) : DEFAULT_FINE_AMOUNT;
+    const ratePerMinute =
+      Number.isFinite(rawAmount) && rawAmount > 0 ? Math.round(rawAmount) : DEFAULT_FINE_AMOUNT;
     const minutesLate = Math.max(1, Math.ceil((attendedMs - deadlineMs) / 60_000));
+    const amount = minutesLate * ratePerMinute;
     const fineId = `fine_${sessionId}_${studentId}`;
     const fineRef = db.collection('fines').doc(fineId);
 
