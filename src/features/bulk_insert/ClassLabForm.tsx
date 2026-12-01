@@ -18,13 +18,6 @@ type Props = {
   onCreate: (courseName: string, className: string, labId: string, schedule: WeeklySchedule) => Promise<boolean>;
 };
 
-type Field = 'course' | 'lab';
-
-const labels = {
-  course: 'Mata Kuliah',
-  lab: 'Nama Laboratorium',
-};
-
 export function ClassLabForm({ labs, labsLoaded, busy, onCreate }: Props) {
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { classes, loadingClasses, classesError, retryClasses } = usePracticum({ classes: true, sessions: false });
@@ -33,77 +26,61 @@ export function ClassLabForm({ labs, labsLoaded, busy, onCreate }: Props) {
   const [labId, setLabId] = useState<string>();
   const [sessionPeriod, setSessionPeriod] = useState('');
   const [sessionCount, setSessionCount] = useState(String(DEFAULT_SESSION_COUNT));
-  const [picker, setPicker] = useState<Field | null>(null);
+  const [labPickerOpen, setLabPickerOpen] = useState(false);
 
   const activeLabs = labs.filter((lab) => lab.isActive);
-  const courseNames = [...new Set(classes.map((cls) => cls.courseName.trim()).filter(Boolean))]
-    .sort((left, right) => left.localeCompare(right, 'id'));
+  const trimmedCourseName = courseName.trim();
   const className = newClassName.trim();
-  const duplicate = Boolean(courseName && className && hasClassName(classes, courseName, className));
+  const duplicate = Boolean(
+    trimmedCourseName && className && hasClassName(classes, trimmedCourseName, className),
+  );
   const selectedLab = activeLabs.find((lab) => lab.id === labId);
   const weekly = sessionPeriod.trim() ? validateWeeklySchedule(sessionPeriod, sessionCount) : null;
 
-  const options: Record<Field, PickerOption[]> = {
-    course: courseNames.map((name) => ({ value: name, label: name })),
-    lab: activeLabs.map((lab) => ({
-      value: lab.id,
-      label: lab.name,
-      subtitle: lab.roomCode || lab.building || undefined,
-    })),
-  };
-  const selected = {
-    course: courseNames.includes(courseName) ? courseName : '',
-    lab: selectedLab?.id ?? '',
-  };
-  const canSave = labsLoaded && !loadingClasses && !classesError && Boolean(selected.course && selectedLab)
-    && className.length >= 2 && !duplicate && weekly !== null && 'schedule' in weekly;
-  const saveDisabled = busy || !canSave;
-  const inputColors = { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary };
+  const labOptions: PickerOption[] = activeLabs.map((lab) => ({
+    value: lab.id,
+    label: lab.name,
+    subtitle: lab.roomCode || lab.building || undefined,
+  }));
 
-  function select(value: string) {
-    if (picker === 'course') {
-      setCourseName(value);
-    } else if (picker === 'lab') {
-      setLabId(value);
-    }
-  }
+  const canSave =
+    labsLoaded
+    && !loadingClasses
+    && !classesError
+    && trimmedCourseName.length >= 2
+    && trimmedCourseName.length <= 120
+    && Boolean(selectedLab)
+    && className.length >= 1
+    && !duplicate
+    && weekly !== null
+    && 'schedule' in weekly;
+  const saveDisabled = busy || !canSave;
+  const labDisabled = !labsLoaded || !activeLabs.length || busy;
+  const inputColors = { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary };
 
   async function submit() {
     if (!canSave || !selectedLab || busy || !weekly || 'error' in weekly) return;
-    if (await onCreate(courseName, className, selectedLab.id, weekly.schedule)) {
+    if (await onCreate(trimmedCourseName, className, selectedLab.id, weekly.schedule)) {
       setNewClassName('');
       setSessionPeriod('');
     }
   }
 
-  function dropdown(field: Field, value: string | undefined, placeholder: string, blocked: boolean) {
-    const disabled = blocked || busy;
-    return (
-      <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.textPrimary }]}>{labels[field]}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={labels[field]}
-          accessibilityValue={{ text: value || placeholder }}
-          accessibilityState={{ disabled, expanded: picker === field }}
-          disabled={disabled}
-          onPress={() => setPicker(field)}
-          style={({ pressed }) => [
-            styles.input, styles.dropdown, inputColors, (disabled || pressed) && styles.pressed,
-          ]}
-        >
-          <Text style={[styles.value, styles.dropdownValue, { color: value ? colors.textPrimary : colors.textSubtle }]}>
-            {value || placeholder}
-          </Text>
-          <ChevronDown size={18} color={colors.pacificDark} />
-        </Pressable>
-      </View>
-    );
-  }
-
   return (
     <>
-      {dropdown('course', selected.course, 'Pilih mata kuliah', loadingClasses || !!classesError || !courseNames.length)}
+      <View style={styles.field}>
+        <Text style={[styles.label, { color: colors.textPrimary }]}>Mata Kuliah</Text>
+        <TextInput
+          accessibilityLabel="Mata kuliah"
+          placeholder="Contoh: Dasar Pemrograman"
+          placeholderTextColor={colors.textSubtle}
+          editable={!busy}
+          maxLength={120}
+          value={courseName}
+          onChangeText={setCourseName}
+          style={[styles.input, styles.value, inputColors]}
+        />
+      </View>
       <View style={styles.field}>
         <Text style={[styles.label, { color: colors.textPrimary }]}>Kelas Baru</Text>
         <TextInput
@@ -127,7 +104,25 @@ export function ClassLabForm({ labs, labsLoaded, busy, onCreate }: Props) {
           </Text>
         ) : null}
       </View>
-      {dropdown('lab', selectedLab?.name, 'Pilih nama laboratorium', !labsLoaded || !activeLabs.length)}
+      <View style={styles.field}>
+        <Text style={[styles.label, { color: colors.textPrimary }]}>Nama Laboratorium</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Nama Laboratorium"
+          accessibilityValue={{ text: selectedLab?.name || 'Pilih nama laboratorium' }}
+          accessibilityState={{ disabled: labDisabled, expanded: labPickerOpen }}
+          disabled={labDisabled}
+          onPress={() => setLabPickerOpen(true)}
+          style={({ pressed }) => [
+            styles.input, styles.dropdown, inputColors, (labDisabled || pressed) && styles.pressed,
+          ]}
+        >
+          <Text style={[styles.value, styles.dropdownValue, { color: selectedLab?.name ? colors.textPrimary : colors.textSubtle }]}>
+            {selectedLab?.name || 'Pilih nama laboratorium'}
+          </Text>
+          <ChevronDown size={18} color={colors.pacificDark} />
+        </Pressable>
+      </View>
       <View style={styles.field}>
         <Text style={[styles.label, { color: colors.textPrimary }]}>Periode Sesi Pertama (WIB)</Text>
         <TextInput accessibilityLabel="Periode sesi pertama dalam WIB"
@@ -151,8 +146,6 @@ export function ClassLabForm({ labs, labsLoaded, busy, onCreate }: Props) {
         </Pressable>
       ) : loadingClasses ? (
         <Text style={[styles.value, { color: colors.textSecondary }]}>Memuat daftar kelas…</Text>
-      ) : !courseNames.length ? (
-        <Text style={[styles.value, { color: colors.textSecondary }]}>Belum ada kelas praktikum.</Text>
       ) : labsLoaded && !activeLabs.length ? (
         <Text style={[styles.value, { color: colors.textSecondary }]}>Tambahkan lab aktif di Master Lab.</Text>
       ) : null}
@@ -171,14 +164,14 @@ export function ClassLabForm({ labs, labsLoaded, busy, onCreate }: Props) {
           {busy ? 'Menyimpan…' : 'Buat Kelas dan Jadwal'}
         </Text>
       </Pressable>
-      {picker ? (
+      {labPickerOpen ? (
         <PickerBottomSheet
           visible
-          onClose={() => setPicker(null)}
-          title={labels[picker]}
-          options={options[picker]}
-          selectedValue={selected[picker]}
-          onSelect={select}
+          onClose={() => setLabPickerOpen(false)}
+          title="Nama Laboratorium"
+          options={labOptions}
+          selectedValue={selectedLab?.id ?? ''}
+          onSelect={setLabId}
         />
       ) : null}
     </>

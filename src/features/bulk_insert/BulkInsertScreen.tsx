@@ -1,9 +1,5 @@
 import { useRouter } from 'expo-router';
-import {
-  Check, ChevronDown, ChevronUp, CloudUpload, FileText,
-  FolderOpen, GraduationCap, IdCard, Layers,
-  Pencil, Plus, Send, User, Users, type LucideIcon,
-} from 'lucide-react-native';
+import { Check, ChevronDown, ChevronUp, type LucideIcon } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -30,13 +26,6 @@ import { compareClassLabels, groupClasses } from './student-class-filters';
 import { DEFAULT_SESSION_COUNT, type WeeklySchedule } from './weekly-schedule';
 
 const TYPES: BulkInsertType[] = ['lab', 'student', 'asprak'];
-const TYPE_ICONS = { lab: Layers, student: Users, asprak: GraduationCap };
-const FIELD_ICONS: Record<string, LucideIcon> = {
-  displayName: User,
-  nim: IdCard,
-  assistantCode: IdCard,
-  classLabel: Layers,
-};
 const FIELD_PLACEHOLDERS: Record<string, string> = {
   name: 'Masukkan nama laboratorium',
   roomCode: 'Contoh LAB-A',
@@ -88,7 +77,6 @@ function BulkEditor({ userId }: { userId: string }) {
   const isAssistantSingle = isAsprak && isSingle;
   const isAssistantBulk = isAsprak && !isSingle;
   const needsClasses = !isLab || (!isSingle && rows.some((row) => Object.hasOwn(row.data, 'courseName')));
-  const showDecorations = !isLab && !isStudent;
   const { classes, loadingClasses, classesError, retryClasses } =
     usePracticum({ classes: needsClasses, sessions: false });
   const classIds = isSingle ? singleClassIds : bulkClassIds;
@@ -115,7 +103,6 @@ function BulkEditor({ userId }: { userId: string }) {
   const selectedCount = rows.filter((row) => row.reviewStatus === 'accepted').length;
   const bulkReady = selectedCount > 0 && rows.every((row) => row.reviewStatus !== 'pending');
   const isReviewing = !isSingle && rows.length > 0;
-  const TypeIcon = TYPE_ICONS[type];
   const fields = isStudent
     ? [['displayName', 'Nama'], ['nim', 'NIM']]
     : isAssistantSingle ? [['assistantCode', 'Kode Asprak'], ['displayName', 'Nama Asprak']]
@@ -314,11 +301,9 @@ function BulkEditor({ userId }: { userId: string }) {
   }
 
   function input(key: string, label: string, value: string, onChangeText: (value: string) => void) {
-    const Icon = FIELD_ICONS[key] ?? FileText;
     const identifier = key === 'nim' || key === 'assistantCode' || key === 'roomCode' || key === 'roomId';
     return (
       <View key={key} style={styles.fieldRow}>
-        {showDecorations ? <Icon size={21} color={accent} style={styles.fieldIcon} /> : null}
         <View style={styles.field}>
           <Text style={[styles.label, { color: colors.textPrimary }]}>{label}</Text>
           <TextInput
@@ -357,16 +342,6 @@ function BulkEditor({ userId }: { userId: string }) {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <SubScreenHeader
-        backLabel="Dashboard"
-        onBack={() =>
-          router.canGoBack()
-            ? router.back()
-            : router.replace(APP_ROUTES.DASHBOARD as never)
-        }
-        title="Impor Data Massal"
-        subtitle="Unggah CSV/JSON atau tambah data lab, praktikan, dan asisten praktikum."
-      />
       <FlatList
         data={isSingle ? [] : rows}
         keyExtractor={(row) => row.rowId}
@@ -392,12 +367,10 @@ function BulkEditor({ userId }: { userId: string }) {
                   onPress={() => setTypeOpen((current) => !current)}
                   style={({ pressed }) => [styles.dropdownRow, pressed && styles.pressed]}
                 >
-                  {showDecorations ? <TypeIcon size={22} color={accent} /> : null}
                   <Text style={[styles.dropdownLabel, { color: colors.textPrimary }]}>{BULK_LABELS[type]}</Text>
                   {typeOpen ? <ChevronUp size={19} color={accent} /> : <ChevronDown size={19} color={accent} />}
                 </Pressable>
                 {typeOpen ? TYPES.map((key) => {
-                  const OptionIcon = TYPE_ICONS[key];
                   const disabled = busy || (key !== 'lab' && !canSelectMembers);
                   const iconColor = disabled ? colors.disabledText : accent;
                   return (
@@ -413,7 +386,6 @@ function BulkEditor({ userId }: { userId: string }) {
                         pressed && styles.pressed,
                       ]}
                     >
-                      {showDecorations ? <OptionIcon size={20} color={iconColor} /> : null}
                       <Text style={[styles.dropdownLabel, { color: disabled ? colors.disabledText : colors.textPrimary }]}>
                         {BULK_LABELS[key]}
                       </Text>
@@ -440,20 +412,19 @@ function BulkEditor({ userId }: { userId: string }) {
                 ) : null}
               </View>
               <View accessibilityRole="tablist" style={[styles.segments, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}>
-                <Segment label="Single" icon={showDecorations ? Pencil : undefined} selected={isSingle} disabled={busy}
+                <Segment label="Single" selected={isSingle} disabled={busy}
                   colors={colors} onPress={() => changeMode('single')} />
-                <Segment label="Bulk" icon={showDecorations ? CloudUpload : undefined} selected={!isSingle} disabled={busy}
+                <Segment label="Bulk" selected={!isSingle} disabled={busy}
                   colors={colors} onPress={() => changeMode('bulk')} />
               </View>
             </View>
 
             <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={[styles.panelHeading, { backgroundColor: colors.balticSoft, borderColor: colors.border }]}>
-                {showDecorations ? <TypeIcon size={23} color={accent} /> : null}
                 <Text accessibilityRole="header" style={[styles.panelTitle, { color: colors.textPrimary }]}>
                   {isLab ? (isSingle ? 'Data Laboratorium' : 'Tambah Data Laboratorium')
                     : isStudent ? (isSingle ? 'Data Praktikan' : 'Tambah Data Praktikan')
-                    : 'Data Asisten Praktikum'}
+                    : (isSingle ? 'Data Asisten Praktikum' : 'Tambah Data Asisten Praktikum')}
                 </Text>
               </View>
               <View style={styles.panelBody}>
@@ -492,7 +463,7 @@ function BulkEditor({ userId }: { userId: string }) {
                         onSelect={(id) => { setAssistantClassId(id); setNotice({}); }} />
                     ) : null}
                     {messages(false)}
-                    <ActionButton label={busy ? 'Memproses…' : 'Tambah Data'} icon={showDecorations ? Plus : undefined}
+                    <ActionButton label={busy ? 'Memproses…' : 'Tambah Data'}
                       colors={colors} primary
                       disabled={busy || !canSave} onPress={() => void save()} />
                   </>
@@ -520,7 +491,6 @@ function BulkEditor({ userId }: { userId: string }) {
                         styles.dropZone,
                         { backgroundColor: colors.balticSoft, borderColor: colors.borderStrong },
                       ]}>
-                        {showDecorations ? <CloudUpload size={38} color={accent} strokeWidth={2} /> : null}
                         <View style={styles.dropCopy}>
                           <Text numberOfLines={2} style={[styles.uploadTitle, styles.center, { color: colors.textPrimary }]}>
                             {fileName || 'Unggah file CSV'}
@@ -530,13 +500,13 @@ function BulkEditor({ userId }: { userId: string }) {
                               : Platform.OS === 'web' ? 'Tarik dan lepas file di sini, atau pilih file' : 'Pilih satu file dari perangkat'}
                           </Text>
                         </View>
-                        <ActionButton label={fileName ? 'Ganti File' : 'Pilih File'} icon={showDecorations ? FolderOpen : undefined}
+                        <ActionButton label={fileName ? 'Ganti File' : 'Pilih File'}
                           disabled={busy || memberInputLocked} colors={colors} onPress={() => void upload(pickBulkFile)} />
                       </View>
                     </FileDropArea>
                     {messages(false)}
                     {!isReviewing ? (
-                      <ActionButton label="Submit" icon={showDecorations ? Send : undefined} colors={colors} primary disabled
+                      <ActionButton label="Submit" colors={colors} primary disabled
                         onPress={() => void save()} />
                     ) : null}
                   </>
@@ -612,7 +582,7 @@ function BulkEditor({ userId }: { userId: string }) {
             {isStudent && classIds.length === 0 ? (
               <Text style={[styles.body, { color: colors.textSecondary }]}>Pilih kelas praktikum sebelum Submit.</Text>
             ) : null}
-            <ActionButton label={busy ? 'Memproses…' : 'Submit'} icon={showDecorations ? Send : undefined} colors={colors} primary
+            <ActionButton label={busy ? 'Memproses…' : 'Submit'} colors={colors} primary
               disabled={busy || !bulkReady || !canSave} onPress={() => void save()} />
           </View>
         ) : undefined}
@@ -643,7 +613,6 @@ function AssistantPickerField({
 
   return (
     <View style={styles.fieldRow}>
-      <Layers size={21} color={accent} style={styles.fieldIcon} />
       <View style={styles.field}>
         <Text style={[styles.label, { color: colors.textPrimary }]}>{label}</Text>
         <Pressable

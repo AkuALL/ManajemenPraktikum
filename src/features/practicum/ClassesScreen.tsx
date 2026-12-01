@@ -16,11 +16,14 @@ import {
   ClassFormModal,
   ClassMembersModal,
   type CreateClassInput,
+  type CreateSessionInput,
   formatSessionTime,
   type PracticumClass,
   type PracticumSession,
+  SessionFormModal,
   usePracticum,
 } from '@/features/practicum';
+import { ClassSessionsModal } from '@/features/practicum/components/ClassSessionsModal';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { showAlert } from '@/lib/cross-platform-alert';
 
@@ -55,6 +58,8 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
     getClassMembers,
     addMember,
     removeMember,
+    createSession,
+    updateSession,
     openSession,
   } = usePracticum();
 
@@ -68,6 +73,9 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
 
   const [membersModalVisible, setMembersModalVisible] = useState(false);
   const [managingClass, setManagingClass] = useState<PracticumClass | null>(null);
+  const [managingSessionsClass, setManagingSessionsClass] = useState<PracticumClass | null>(null);
+  const [sessionFormVisible, setSessionFormVisible] = useState(false);
+  const [editingSession, setEditingSession] = useState<PracticumSession | null>(null);
   const [qrTarget, setQrTarget] = useState<{
     sessionId: string;
     classId: string;
@@ -79,6 +87,19 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
 
   const [deletingClassId, setDeletingClassId] = useState<string | null>(null);
   const deletingClassRef = useRef<string | null>(null);
+
+  const sessionsByClassId = useMemo(() => {
+    const map = new Map<string, PracticumSession[]>();
+    sessions.forEach((sess) => {
+      const list = map.get(sess.classId);
+      if (list) {
+        list.push(sess);
+      } else {
+        map.set(sess.classId, [sess]);
+      }
+    });
+    return map;
+  }, [sessions]);
 
   const sessionByClassId = useMemo(() => {
     const map = new Map<string, PracticumSession>();
@@ -121,6 +142,32 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
     setManagingClass(cls);
     setMembersModalVisible(true);
   }, []);
+
+  const handleOpenSessions = useCallback((cls: PracticumClass) => {
+    setManagingSessionsClass(cls);
+  }, []);
+
+  const handleAddSessionForClass = useCallback((cls: PracticumClass) => {
+    setManagingSessionsClass(cls);
+    setEditingSession(null);
+    setSessionFormVisible(true);
+  }, []);
+
+  const handleRescheduleSession = useCallback((sess: PracticumSession) => {
+    setEditingSession(sess);
+    setSessionFormVisible(true);
+  }, []);
+
+  const handleSessionFormSubmit = async (input: CreateSessionInput) => {
+    if (!canManageClasses) {
+      throw new Error('Hanya Asisten Laboratorium yang berwenang mengelola sesi praktikum.');
+    }
+    if (editingSession) {
+      await updateSession(editingSession.id, input);
+      return;
+    }
+    await createSession(input);
+  };
 
   const handleShowQr = useCallback(
     (cls: PracticumClass) => {
@@ -282,7 +329,9 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
                 }
                 hasLiveSession={hasLiveSession}
                 scheduleSummary={scheduleSummary}
+                sessionCount={sessionsByClassId.get(cls.id)?.length ?? 0}
                 onShowQr={handleShowQr}
+                onManageSessions={canManageClasses ? handleOpenSessions : undefined}
                 onManageMembers={handleOpenMembers}
                 onEdit={handleOpenEdit}
                 onDelete={handleDeleteClass}
@@ -347,6 +396,46 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
           updateClass(classId, { assistantIds })
         }
       />
+
+      {canManageClasses ? (
+        <>
+          <ClassSessionsModal
+            visible={Boolean(managingSessionsClass) && !sessionFormVisible}
+            practicumClass={
+              managingSessionsClass
+                ? (classes.find((c) => c.id === managingSessionsClass.id) ?? managingSessionsClass)
+                : null
+            }
+            sessions={
+              managingSessionsClass
+                ? (sessionsByClassId.get(managingSessionsClass.id) ?? [])
+                : []
+            }
+            onClose={() => setManagingSessionsClass(null)}
+            onAddSession={handleAddSessionForClass}
+            onRescheduleSession={handleRescheduleSession}
+            onOpenSessionDetail={(sess) => {
+              setManagingSessionsClass(null);
+              router.push({
+                pathname: '/schedule/[sessionId]',
+                params: { sessionId: sess.id },
+              });
+            }}
+          />
+
+          <SessionFormModal
+            visible={sessionFormVisible}
+            classes={managingSessionsClass ? [managingSessionsClass] : classes}
+            defaultClassId={managingSessionsClass?.id}
+            initialSession={editingSession}
+            onClose={() => {
+              setSessionFormVisible(false);
+              setEditingSession(null);
+            }}
+            onSubmit={handleSessionFormSubmit}
+          />
+        </>
+      ) : null}
     </>
   );
 

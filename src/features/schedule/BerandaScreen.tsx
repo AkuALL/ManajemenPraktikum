@@ -120,7 +120,7 @@ export function BerandaScreen() {
   } = usePracticum();
 
   const isAssistant = user?.role === 'assistant';
-  const isAslab = user?.role === 'aslab';
+  const isStudent = user?.role === 'student';
   const todayStr = useMemo(() => toIsoDateLocal(new Date()), []);
 
   const defaultAnchorDate = useMemo(() => {
@@ -136,6 +136,42 @@ export function BerandaScreen() {
   const [scheduledExpanded, setScheduledExpanded] = useState(true);
   const [closedExpanded, setClosedExpanded] = useState(false);
   const [qrSession, setQrSession] = useState<PracticumSession | null>(null);
+  const [studentFinesState, setStudentFinesState] = useState<{
+    uid: string;
+    items: FineRecord[];
+  }>({ uid: '', items: [] });
+
+  useEffect(() => {
+    if (!isStudent || !user?.uid) {
+      return undefined;
+    }
+    const uid = user.uid;
+    return subscribeStudentFines(uid, (items) => {
+      setStudentFinesState({ uid, items });
+    });
+  }, [isStudent, user?.uid]);
+
+  const studentFines = useMemo(
+    () =>
+      isStudent && user?.uid && studentFinesState.uid === user.uid
+        ? studentFinesState.items
+        : [],
+    [isStudent, studentFinesState, user],
+  );
+
+  const activeFines = useMemo(
+    () =>
+      studentFines.filter(
+        (fine) =>
+          !fine.isWaived &&
+          (fine.status === 'unpaid' || fine.status === 'pending' || fine.status === 'failed'),
+      ),
+    [studentFines],
+  );
+  const activeFinesTotal = useMemo(
+    () => activeFines.reduce((sum, fine) => sum + fine.amount, 0),
+    [activeFines],
+  );
 
   const weekAnchorDate = useMemo(
     () => shiftIsoDate(defaultAnchorDate, weekOffset * 7),
@@ -205,7 +241,19 @@ export function BerandaScreen() {
     });
   }, []);
 
-  const firstClassName = isAslab ? 'Asisten Lab' : classes[0]?.className ?? (isAssistant ? 'Asisten Praktikum' : 'Praktikum');
+  const currentUserId = user?.uid;
+  const assignedClasses = useMemo(
+    () =>
+      isAssistant && currentUserId
+        ? classes.filter((item) => item.assistantIds.includes(currentUserId))
+        : classes,
+    [classes, isAssistant, currentUserId],
+  );
+
+  const firstClassName =
+    assignedClasses[0]?.className ??
+    classes[0]?.className ??
+    (isAssistant ? 'Asisten Praktikum' : 'Praktikum');
 
   if (!user || user.role === 'aslab') {
     return null;
@@ -221,7 +269,7 @@ export function BerandaScreen() {
           eyebrow={`${formattedHeaderDate} · ${firstClassName}`}
           title={`Hai, ${getFirstName(user?.displayName)}`}
           monoBadge={
-            isAssistant || isAslab
+            isAssistant
               ? user?.identifier ?? 'AST-LAB'
               : `NIM ${user?.identifier ?? '-'}`
           }
@@ -361,30 +409,6 @@ export function BerandaScreen() {
                 <Text style={[styles.compactBadgeText, { color: '#FCFCFA' }]}>Bayar</Text>
               </View>
             </Pressable>
-          ) : null}
-
-          {isAssistant ? (
-            <View style={styles.assistantBar}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Buka Master Lab"
-                onPress={() => router.push(APP_ROUTES.MASTER_LAB as never)}
-                style={({ pressed }) => [
-                  styles.assistantActionBtn,
-                  {
-                    backgroundColor: colors.pacificSoft,
-                    borderColor: colors.pacificLight,
-                    borderWidth: 1,
-                  },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <SlidersHorizontal size={15} color={colors.pacificDark} strokeWidth={2} />
-                <Text style={[styles.assistantActionSecondaryText, { color: colors.pacificDark }]}>
-                  Master Lab
-                </Text>
-              </Pressable>
-            </View>
           ) : null}
 
           {loadingSessions && sessions.length === 0 ? (
@@ -748,7 +772,6 @@ export function BerandaScreen() {
           qrSession ? () => openSession(qrSession.id) : undefined
         }
       />
-
     </View>
   );
 }
@@ -887,6 +910,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+  },
+  assistantActionPrimaryText: {
+    fontFamily: FontFamily.sansBold,
+    fontSize: 12.5,
+    color: '#FCFCFA',
   },
   assistantActionSecondaryText: {
     fontFamily: FontFamily.sansBold,

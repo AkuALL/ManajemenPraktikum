@@ -43,7 +43,24 @@ const LAB_CLASS_FIELDS = {
   courseName: 'Matakuliah', className: 'Kelas Praktikum', roomId: 'ID ruang',
   sessionPeriod: 'Periode Sesi', sessionCount: 'Jumlah Sesi',
 };
-const STUDENT_EXAMPLE = { nim: '24060124130101', displayName: 'Contoh Praktikan' };
+const TEMPLATE_EXAMPLES = {
+  lab: {
+    courseName: 'Dasar Pemrograman',
+    className: 'A3',
+    roomId: 'E202',
+    sessionPeriod: '2026-12-07 08:00-10:00',
+    sessionCount: String(DEFAULT_SESSION_COUNT),
+  },
+  student: {
+    nim: '24060124130101',
+    displayName: 'Contoh Praktikan',
+  },
+  asprak: {
+    classLabel: 'Dasar Pemrograman · A1',
+    assistantCode: '24060122120099',
+    displayName: 'Contoh Asisten Praktikum',
+  },
+} as const;
 
 export function getBulkRowFields(type: BulkInsertType, data: BulkData): Record<string, string> {
   return type === 'lab' && Object.hasOwn(data, 'courseName') ? LAB_CLASS_FIELDS : BULK_FIELDS[type];
@@ -54,14 +71,12 @@ export function assistantClassLabel(cls: ClassSummary): string {
 }
 
 export function getTemplate(type: BulkInsertType) {
-  const headers = type === 'student' ? Object.keys(STUDENT_EXAMPLE)
+  const headers = type === 'student' ? Object.keys(TEMPLATE_EXAMPLES.student)
     : Object.values(type === 'lab' ? LAB_CLASS_FIELDS : BULK_FIELDS.asprak);
-  const lines = [headers.join(',')];
-  if (type === 'student') {
-    const cells = Object.values(STUDENT_EXAMPLE).map((value) => '"' + value.replace(/"/g, '""') + '"');
-    lines.push(cells.join(','));
-  }
-  if (type === 'lab') lines.push(`,,,,${DEFAULT_SESSION_COUNT}`);
+  const exampleCells = Object.values(TEMPLATE_EXAMPLES[type]).map(
+    (value) => '"' + value.replace(/"/g, '""') + '"',
+  );
+  const lines = [headers.join(','), exampleCells.join(',')];
   return {
     name: `template-${type === 'student' ? 'praktikan' : type}.csv`,
     content: '\uFEFF' + lines.join('\r\n') + '\r\n',
@@ -185,7 +200,11 @@ export function validateBulkRow(
 
   if (type === 'lab') {
     if (Object.hasOwn(row.data, 'courseName')) {
-      const validation = validateClassInput({ courseName: row.data.courseName, className: row.data.className });
+      const validation = validateClassInput({
+        courseName: row.data.courseName,
+        className: row.data.className,
+        lab: row.data.roomId.trim() || 'lab',
+      });
       if ('error' in validation) return validation;
       const { courseName, className } = validation.value;
       const registeredCourse = classes.find((cls) =>
@@ -212,6 +231,7 @@ export function validateBulkRow(
     }
     const result = validateLabDraft({
       ...makeLabDraft(),
+      capacity: '32',
       name: row.data.name, roomCode: row.data.roomCode,
       latitude: row.data.latitude, longitude: row.data.longitude,
     });

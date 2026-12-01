@@ -1,7 +1,6 @@
 import { DEFAULT_FINE_AMOUNT, DEFAULT_GRACE_PERIOD_MINUTES } from '@/features/fines/grace-period';
 import type { LabInput, StoredLab } from '@/features/labs/firestore-labs';
-import { DEFAULT_FINE_AMOUNT, DEFAULT_GRACE_PERIOD_MINUTES } from '@/features/fines/grace-period';
-import { DEFAULT_LAB_RADIUS_METERS, FSM_UNDIP_LABS } from '@/features/labs/fsm-undip-labs';
+import { DEFAULT_LAB_RADIUS_METERS } from '@/features/labs/fsm-undip-labs';
 
 export type LabDraft = Record<Exclude<keyof LabInput, 'courseId' | 'courseName'>, string> & {
   courseId?: string;
@@ -106,11 +105,15 @@ export function makeLabDraft(lab?: StoredLab, globalPolicy?: GlobalAttendancePol
     floor: lab?.floor?.toString() ?? '',
     capacity: lab ? String(lab.capacity) : '',
     roomCode: lab?.roomCode ?? lab?.id.toUpperCase() ?? '',
-    latitude: String(location.latitude),
-    longitude: String(location.longitude),
-    radiusMeters: String(lab?.radiusMeters ?? DEFAULT_LAB_RADIUS_METERS),
-    defaultGracePeriodMinutes: String(lab?.defaultGracePeriodMinutes ?? DEFAULT_GRACE_PERIOD_MINUTES),
-    defaultFineAmount: String(lab?.defaultFineAmount ?? DEFAULT_FINE_AMOUNT),
+    latitude: lab ? String(lab.latitude) : '',
+    longitude: lab ? String(lab.longitude) : '',
+    radiusMeters: String(globalPolicy?.radiusMeters ?? lab?.radiusMeters ?? DEFAULT_LAB_RADIUS_METERS),
+    defaultGracePeriodMinutes: String(
+      globalPolicy?.defaultGracePeriodMinutes ?? lab?.defaultGracePeriodMinutes ?? DEFAULT_GRACE_PERIOD_MINUTES,
+    ),
+    defaultFineAmount: String(
+      globalPolicy?.defaultFineAmount ?? lab?.defaultFineAmount ?? DEFAULT_FINE_AMOUNT,
+    ),
   };
 }
 
@@ -123,6 +126,8 @@ export function validateLabDraft(draft: LabDraft): { data: LabInput } | { error:
   const name = draft.name.trim();
   const building = draft.building.trim();
   const roomCode = draft.roomCode.trim();
+  const courseId = draft.courseId?.trim() || undefined;
+  const courseName = draft.courseName?.trim() || undefined;
   const floor = draft.floor.trim() ? parseLabNumber(draft.floor) : null;
   const capacity = parseLabNumber(draft.capacity);
   const latitude = parseLabNumber(draft.latitude);
@@ -136,6 +141,9 @@ export function validateLabDraft(draft: LabDraft): { data: LabInput } | { error:
     return { error: 'Nama gedung harus 2–160 karakter jika diisi.' };
   }
   if (!roomCode || roomCode.length > 160) return { error: 'Isi kode ruang (maksimal 160 karakter).' };
+  if ((courseId && courseId.length > 160) || (courseName && courseName.length > 160)) {
+    return { error: 'Kode dan nama mata kuliah maksimal 160 karakter.' };
+  }
   if (floor !== null && (!Number.isSafeInteger(floor) || floor < 0)) {
     return { error: 'Lantai harus berupa bilangan bulat mulai dari 0.' };
   }

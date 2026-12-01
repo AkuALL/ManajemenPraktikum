@@ -219,26 +219,27 @@ export async function transferLabMember(
 ) {
   const memberRef = doc(db, 'labMembers', member.id);
   const targetRef = doc(db, 'labs', targetId);
-  const sourceRef = doc(db, 'labs', member.labId);
+  const sourceLabId = member.labId ?? '';
+  const sourceRef = sourceLabId ? doc(db, 'labs', sourceLabId) : null;
 
-  let fromLab: SyncLabInfo = { id: member.labId, name: member.labId };
+  let fromLab: SyncLabInfo = { id: sourceLabId, name: sourceLabId };
   let toLab: SyncLabInfo = { id: targetId, name: targetId };
 
   await runTransaction(db, async (transaction) => {
     const [memberSnapshot, targetSnapshot, sourceSnapshot] = await Promise.all([
       transaction.get(memberRef),
       transaction.get(targetRef),
-      transaction.get(sourceRef),
+      sourceRef ? transaction.get(sourceRef) : Promise.resolve(null),
     ]);
     const targetData = targetSnapshot.data();
-    const sourceData = sourceSnapshot.data();
+    const sourceData = sourceSnapshot?.data();
     const error = transferError(member, targetSnapshot.exists()
       ? { id: targetId, isActive: targetData?.isActive === true } : undefined);
     if (error) throw new Error(error);
 
     fromLab = {
-      id: member.labId,
-      name: typeof sourceData?.name === 'string' ? sourceData.name : member.labId,
+      id: sourceLabId,
+      name: typeof sourceData?.name === 'string' ? sourceData.name : sourceLabId,
       courseName: typeof sourceData?.courseName === 'string' ? sourceData.courseName : undefined,
     };
     toLab = {

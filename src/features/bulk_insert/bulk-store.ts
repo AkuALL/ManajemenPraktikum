@@ -187,13 +187,13 @@ export async function saveBulkRecords(
     (record): record is Extract<BulkRecord, { kind: 'student' | 'asprak' }> =>
       record.kind === 'student' || record.kind === 'asprak',
   );
-  if (memberRecords.length > 0) {
+  if (memberRecords.length > 0 && preferredClassId) {
     await syncLabMembersToClass(
       memberRecords.map((record) => ({
         role: record.kind,
         identifier: record.identifier,
         displayName: record.displayName,
-        labId: record.labId,
+        labId: '',
       })),
       userId,
       preferredClassId,
