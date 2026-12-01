@@ -41,7 +41,7 @@ const MANAGEMENT_ACTIONS = [
   {
     key: 'master-lab',
     title: 'Master Laboratorium',
-    subtitle: 'Tambah, ubah, atau atur radius ruang lab',
+    subtitle: 'Kelola ruang lab, cakupan lokasi presensi, & batas keterlambatan',
     route: APP_ROUTES.MASTER_LAB,
   },
   {

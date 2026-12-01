@@ -61,6 +61,7 @@ const ASLAB_ALLOWED_ROUTES = new Set<string>([
   '/profil',
   '/classes',
   '/aslab/master-lab',
+  '/aslab/lab-editor',
   '/aslab/bulk-insert',
   '/aslab/lab-member-transfer',
   '/payments/history',

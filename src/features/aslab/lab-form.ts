@@ -1,9 +1,81 @@
+import { DEFAULT_GRACE_PERIOD_MINUTES } from '@/features/fines/grace-period';
 import type { LabInput, StoredLab } from '@/features/labs/firestore-labs';
 import { DEFAULT_LAB_RADIUS_METERS, FSM_UNDIP_LABS } from '@/features/labs/fsm-undip-labs';
 
 export type LabDraft = Record<keyof LabInput, string>;
 
-export function makeLabDraft(lab?: StoredLab): LabDraft {
+export type GlobalAttendancePolicy = {
+  radiusMeters: number;
+  defaultGracePeriodMinutes: number;
+};
+
+export type GlobalAttendancePolicyDraft = {
+  radiusMeters: string;
+  defaultGracePeriodMinutes: string;
+};
+
+function readValidRadius(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 10 && value <= 500
+    ? value
+    : DEFAULT_LAB_RADIUS_METERS;
+}
+
+function readValidGracePeriod(value: unknown): number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : DEFAULT_GRACE_PERIOD_MINUTES;
+}
+
+export function resolveGlobalAttendancePolicy(
+  labs: readonly Pick<StoredLab, 'radiusMeters' | 'defaultGracePeriodMinutes' | 'isActive'>[],
+): GlobalAttendancePolicy & { hasInconsistentValues: boolean } {
+  const baselineLab = labs.find((lab) => lab.isActive) ?? labs[0];
+  const radiusMeters = readValidRadius(baselineLab?.radiusMeters);
+  const defaultGracePeriodMinutes = readValidGracePeriod(baselineLab?.defaultGracePeriodMinutes);
+  const hasInconsistentValues = labs.some(
+    (lab) =>
+      readValidRadius(lab.radiusMeters) !== radiusMeters
+      || readValidGracePeriod(lab.defaultGracePeriodMinutes) !== defaultGracePeriodMinutes,
+  );
+
+  return {
+    radiusMeters,
+    defaultGracePeriodMinutes,
+    hasInconsistentValues,
+  };
+}
+
+export function makeGlobalPolicyDraft(
+  policy: GlobalAttendancePolicy,
+): GlobalAttendancePolicyDraft {
+  return {
+    radiusMeters: String(policy.radiusMeters),
+    defaultGracePeriodMinutes: String(policy.defaultGracePeriodMinutes),
+  };
+}
+
+export function validateGlobalPolicyDraft(
+  draft: GlobalAttendancePolicyDraft,
+): { data: GlobalAttendancePolicy } | { error: string } {
+  const radiusMeters = parseLabNumber(draft.radiusMeters);
+  const defaultGracePeriodMinutes = parseLabNumber(draft.defaultGracePeriodMinutes);
+
+  if (!Number.isFinite(radiusMeters) || radiusMeters < 10 || radiusMeters > 500) {
+    return { error: 'Cakupan lokasi presensi harus antara 10 dan 500 meter.' };
+  }
+  if (!Number.isSafeInteger(defaultGracePeriodMinutes) || defaultGracePeriodMinutes < 0) {
+    return { error: 'Batasan keterlambatan waktu harus berupa bilangan bulat mulai dari 0 menit.' };
+  }
+
+  return {
+    data: {
+      radiusMeters,
+      defaultGracePeriodMinutes,
+    },
+  };
+}
+
+export function makeLabDraft(lab?: StoredLab, globalPolicy?: GlobalAttendancePolicy): LabDraft {
   const location = lab ?? FSM_UNDIP_LABS[0];
   return {
     name: lab?.name ?? '',
@@ -15,8 +87,10 @@ export function makeLabDraft(lab?: StoredLab): LabDraft {
     courseName: lab?.courseName ?? '',
     latitude: String(location.latitude),
     longitude: String(location.longitude),
-    radiusMeters: String(lab?.radiusMeters ?? DEFAULT_LAB_RADIUS_METERS),
-    defaultGracePeriodMinutes: String(lab?.defaultGracePeriodMinutes ?? 15),
+    radiusMeters: String(globalPolicy?.radiusMeters ?? lab?.radiusMeters ?? DEFAULT_LAB_RADIUS_METERS),
+    defaultGracePeriodMinutes: String(
+      globalPolicy?.defaultGracePeriodMinutes ?? lab?.defaultGracePeriodMinutes ?? DEFAULT_GRACE_PERIOD_MINUTES,
+    ),
     defaultFineAmount: String(lab?.defaultFineAmount ?? 5000),
   };
 }
