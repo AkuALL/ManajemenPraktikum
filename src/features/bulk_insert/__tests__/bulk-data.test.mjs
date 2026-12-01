@@ -56,7 +56,7 @@ test('lab keys are stable by course and room, and invalid rows cannot be saved',
   const [row] = parseBulkFile('lab', 'json', getTemplate('lab', 'json').content);
   const { record } = validateBulkRow('lab', row, target);
   assert.equal(record.id, 'import-ppk~lab-a');
-  assert.equal(record.data.defaultFineAmount, 5000);
+  assert.equal(record.data.defaultFineAmount, 1000);
   const bad = newBulkRow('lab', 1, { ...row.data, radiusMeters: '501' });
   assert.match(validateBulkRow('lab', bad, target).error, /Radius/);
   assert.throws(() => parseBulkFile('student', 'csv', 'nim,displayName\n001,"Unclosed'), /belum ditutup/);

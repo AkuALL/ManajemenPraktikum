@@ -13,7 +13,6 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 
-import { DEFAULT_FINE_AMOUNT } from '@/features/fines/grace-period';
 import { db } from '@/lib/firebase';
 import { DEFAULT_LAB_RADIUS_METERS } from './fsm-undip-labs';
 
@@ -108,8 +107,8 @@ export type LabInput = {
   floor: number | null;
   capacity: number;
   roomCode: string;
-  courseId: string;
-  courseName: string;
+  courseId?: string;
+  courseName?: string;
   latitude: number;
   longitude: number;
   radiusMeters: number;
@@ -117,10 +116,20 @@ export type LabInput = {
   defaultFineAmount: number;
 };
 
+function sanitizeLabInput(input: LabInput) {
+  const { courseId, courseName, ...rest } = input;
+  return {
+    ...rest,
+    ...(courseId ? { courseId } : {}),
+    ...(courseName ? { courseName } : {}),
+  };
+}
+
 export async function saveLab(input: LabInput, userId: string, existing?: StoredLab): Promise<string> {
+  const payload = sanitizeLabInput(input);
   if (existing) {
     await updateDoc(doc(db, 'labs', existing.id), {
-      ...input,
+      ...payload,
       id: existing.id,
       managedBy: existing.managedBy ?? userId,
       updatedAt: serverTimestamp(),
@@ -135,7 +144,7 @@ export async function saveLab(input: LabInput, userId: string, existing?: Stored
 
 export function newLabDocument(id: string, input: LabInput, userId: string) {
   return {
-    ...input,
+    ...sanitizeLabInput(input),
     id,
     isActive: true,
     managedBy: userId,
@@ -158,7 +167,7 @@ function isPermissionDeniedError(error: unknown): boolean {
 }
 
 export async function applyGlobalAttendancePolicy(
-  policy: { radiusMeters: number; defaultGracePeriodMinutes: number },
+  policy: { radiusMeters: number; defaultGracePeriodMinutes: number; defaultFineAmount: number },
   labs: readonly StoredLab[],
   userId: string,
 ): Promise<{ updatedLabsCount: number; updatedSessionsCount: number; sessionsSyncSkipped: boolean }> {
@@ -179,12 +188,7 @@ export async function applyGlobalAttendancePolicy(
         longitude: lab.longitude,
         radiusMeters: policy.radiusMeters,
         defaultGracePeriodMinutes: policy.defaultGracePeriodMinutes,
-        defaultFineAmount:
-          typeof lab.defaultFineAmount === 'number'
-          && Number.isSafeInteger(lab.defaultFineAmount)
-          && lab.defaultFineAmount >= 0
-            ? lab.defaultFineAmount
-            : DEFAULT_FINE_AMOUNT,
+        defaultFineAmount: policy.defaultFineAmount,
         managedBy: lab.managedBy ?? userId,
         updatedAt: serverTimestamp(),
       });
@@ -207,6 +211,7 @@ export async function applyGlobalAttendancePolicy(
         batch.update(sessionDoc.ref, {
           radiusMeters: policy.radiusMeters,
           gracePeriodMinutes: policy.defaultGracePeriodMinutes,
+          fineAmount: policy.defaultFineAmount,
           updatedAt: serverTimestamp(),
         });
       }

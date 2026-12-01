@@ -211,3 +211,89 @@ export async function transferMemberBetweenLabClasses(input: {
 
   await batch.commit();
 }
+
+/**
+ * Memindahkan anggota (praktikan atau asprak) langsung dari satu kelas ke kelas tujuan
+ * pada mata kuliah praktikum yang sama.
+ */
+export async function transferMemberBetweenSpecificClasses(input: {
+  role: 'student' | 'asprak';
+  identifier: string;
+  displayName: string;
+  assistantUid?: string;
+  sourceClassId: string;
+  targetClassId: string;
+  toLab: SyncLabInfo;
+}): Promise<void> {
+  const identifier = input.identifier.trim();
+  const [sourceSnap, targetSnap] = await Promise.all([
+    getDoc(doc(db, 'classes', input.sourceClassId)),
+    getDoc(doc(db, 'classes', input.targetClassId)),
+  ]);
+
+  if (!sourceSnap.exists() || !targetSnap.exists()) {
+    throw new Error('Kelas asal atau kelas tujuan tidak ditemukan.');
+  }
+
+  const sourceCourse = String(sourceSnap.data().practicumName ?? '').trim().toLowerCase();
+  const targetCourse = String(targetSnap.data().practicumName ?? '').trim().toLowerCase();
+  if (!sourceCourse || sourceCourse !== targetCourse) {
+    throw new Error('Pemindahan anggota hanya diperbolehkan dalam mata kuliah praktikum yang sama.');
+  }
+
+  const batch = writeBatch(db);
+  if (input.role === 'student') {
+    if (!identifier) {
+      throw new Error('NIM praktikan tidak valid.');
+    }
+    const existingTargetMember = await getDoc(
+      doc(db, 'classes', input.targetClassId, 'members', identifier),
+    );
+    if (existingTargetMember.exists()) {
+      throw new Error(`${input.displayName} sudah terdaftar di kelas tujuan.`);
+    }
+
+    batch.delete(doc(db, 'classes', input.sourceClassId, 'members', identifier));
+    batch.update(doc(db, 'classes', input.sourceClassId), {
+      memberUids: arrayRemove(identifier),
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'classes', input.targetClassId, 'members', identifier), {
+      userId: identifier,
+      role: 'student',
+      displayName: input.displayName.trim(),
+      identifier,
+      joinedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'classes', input.targetClassId), {
+      lab: input.toLab.name,
+      labId: input.toLab.id,
+      memberUids: arrayUnion(identifier),
+      updatedAt: serverTimestamp(),
+    });
+  } else {
+    const uid = input.assistantUid?.trim() || (await resolveAssistantUidByIdentifier(identifier));
+    if (!uid) {
+      throw new Error('Akun asisten praktikum tidak ditemukan.');
+    }
+    const targetAssistants = Array.isArray(targetSnap.data().assistantIds)
+      ? (targetSnap.data().assistantIds as string[])
+      : [];
+    if (targetAssistants.includes(uid)) {
+      throw new Error(`${input.displayName} sudah terdaftar di kelas tujuan.`);
+    }
+
+    batch.update(doc(db, 'classes', input.sourceClassId), {
+      assistantIds: arrayRemove(uid),
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'classes', input.targetClassId), {
+      lab: input.toLab.name,
+      labId: input.toLab.id,
+      assistantIds: arrayUnion(uid),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  await batch.commit();
+}

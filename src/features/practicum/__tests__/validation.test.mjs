@@ -31,6 +31,9 @@ test('FR-14: class input is trimmed and requires meaningful values', () => {
   assert.deepEqual(validateClassInput({ courseName: 'A', className: 'IF-3A' }), {
     error: 'Nama praktikum minimal 2 karakter',
   });
+  assert.deepEqual(validateClassInput({ courseName: 'Pemrograman Mobile', className: 'IF-3A' }), {
+    error: 'Ruang laboratorium harus ditentukan',
+  });
 });
 
 test('FR-14: session input rejects malformed dates, times, and reversed ranges', () => {

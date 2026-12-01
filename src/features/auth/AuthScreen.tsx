@@ -261,6 +261,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
                 ]}
               >
                 <Text
+                  numberOfLines={2}
                   style={[
                     styles.roleSegmentText,
                     { color: selected ? '#FCFCFA' : colors.textPrimary },
@@ -606,7 +607,7 @@ const styles = StyleSheet.create({
     color: 'rgba(252, 252, 250, 0.84)',
   },
   roleSegment: {
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1,
     padding: 4,
     flexDirection: 'row',
@@ -614,14 +615,18 @@ const styles = StyleSheet.create({
   },
   roleSegmentBtn: {
     flex: 1,
-    height: 40,
-    borderRadius: 16,
+    minHeight: 44,
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   roleSegmentText: {
     fontFamily: FontFamily.sansSemiBold,
-    fontSize: 13.5,
+    fontSize: 12,
+    lineHeight: 15,
+    textAlign: 'center',
   },
   formCard: {
     borderRadius: 22,

@@ -114,7 +114,7 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: containerBg }]} edges={['top']}>
-      <StatusBar style={isScanScreen ? 'light' : 'auto'} />
+      <StatusBar style={isScanScreen ? 'light' : 'dark'} />
       <View style={styles.content}>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Protected guard={!isAuthenticated} redirectTo="/">

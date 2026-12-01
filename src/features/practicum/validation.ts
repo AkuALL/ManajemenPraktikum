@@ -185,7 +185,8 @@ export function validateClassInput(input: CreateClassInput): ValidationResult<Cr
   if (courseName.length > 120) return { error: 'Nama praktikum maksimal 120 karakter' };
   if (className.length < 2) return { error: 'Nama kelas minimal 2 karakter' };
   if (className.length > 80) return { error: 'Nama kelas maksimal 80 karakter' };
-  if (lab && lab.length > 120) return { error: 'Nama laboratorium maksimal 120 karakter' };
+  if (!lab) return { error: 'Ruang laboratorium harus ditentukan' };
+  if (lab.length > 120) return { error: 'Nama laboratorium maksimal 120 karakter' };
   if (labId && (labId.length > 160 || labId.includes('/'))) {
     return { error: 'ID laboratorium tidak valid' };
   }

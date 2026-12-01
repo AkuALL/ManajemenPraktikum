@@ -84,11 +84,6 @@ export const SessionCard = React.memo(function SessionCard({
         <Text style={[styles.metaLocation, { color: colors.textSecondary }]} numberOfLines={1}>
           {session.location}
         </Text>
-        {session.gracePeriodMinutes !== undefined && session.fineAmount !== undefined ? (
-          <Text style={[styles.metaLocation, { color: colors.textSecondary }]}>
-            Toleransi {session.gracePeriodMinutes} menit · Denda Rp{session.fineAmount.toLocaleString('id-ID')}
-          </Text>
-        ) : null}
       </View>
 
       {isAssistant ? (

@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import { ChevronRight } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,12 +18,24 @@ import { APP_ROUTES } from '@/features/navigation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { showAlert } from '@/lib/cross-platform-alert';
 
+import ClassesScreen from '@/features/practicum/ClassesScreen';
+import { LabEditorPanel } from './LabEditorScreen';
+import LabMemberTransferScreen from './LabMemberTransferScreen';
 import {
   makeGlobalPolicyDraft,
   resolveGlobalAttendancePolicy,
   validateGlobalPolicyDraft,
   type GlobalAttendancePolicyDraft,
 } from './lab-form';
+
+type MasterLabTab = 'global' | 'editor' | 'classes' | 'transfer';
+
+const MENU_TABS: readonly { value: MasterLabTab; label: string }[] = [
+  { value: 'global', label: 'Konfigurasi Global' },
+  { value: 'editor', label: 'Kelola Lab' },
+  { value: 'classes', label: 'Kelola Kelas' },
+  { value: 'transfer', label: 'Pindah Mahasiswa' },
+];
 
 export default function MasterLabScreen() {
   const { user } = useAuth();
@@ -36,6 +47,7 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { labs, loading, error, retry } = useLabs();
+  const [activeTab, setActiveTab] = useState<MasterLabTab>('global');
   const globalPolicy = useMemo(() => resolveGlobalAttendancePolicy(labs), [labs]);
   const [globalDraftOverride, setGlobalDraftOverride] =
     useState<GlobalAttendancePolicyDraft | null>(null);
@@ -68,7 +80,7 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
           : '';
       showAlert(
         'Pengaturan global disimpan',
-        `Cakupan lokasi ${result.data.radiusMeters} m dan batas keterlambatan ${result.data.defaultGracePeriodMinutes} menit diterapkan ke ${summary.updatedLabsCount} lab.${sessionNote}`,
+        `Cakupan lokasi ${result.data.radiusMeters} m, toleransi ${result.data.defaultGracePeriodMinutes} menit, dan denda Rp${result.data.defaultFineAmount.toLocaleString('id-ID')}/menit diterapkan ke ${summary.updatedLabsCount} lab.${sessionNote}`,
       );
     } catch {
       setGlobalError('Pengaturan presensi global gagal disimpan. Periksa koneksi dan coba lagi.');
@@ -76,6 +88,10 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
       writing.current = false;
       setGlobalBusy(false);
     }
+  }
+
+  function handleSelectTab(tab: MasterLabTab) {
+    setActiveTab(tab);
   }
 
   const actionsDisabled = globalBusy || loading || Boolean(error);
@@ -99,153 +115,166 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
         }
       />
       <View style={styles.body}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          Alat data & anggota
-        </Text>
-        <View style={[styles.toolPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(APP_ROUTES.CLASSES as never)}
-            style={({ pressed }) => [styles.toolRow, pressed && styles.pressed]}
-          >
-            <View style={styles.toolTextWrap}>
-              <Text style={[styles.toolTitle, { color: colors.textPrimary }]}>
-                Kelola kelas praktikum
-              </Text>
-              <Text style={[styles.toolSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>
-                Tambah, ubah, dan atur anggota kelas praktikum
-              </Text>
-            </View>
-            <ChevronRight size={16} color={colors.textSubtle} strokeWidth={1.75} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(APP_ROUTES.LAB_MEMBER_TRANSFER as never)}
-            style={({ pressed }) => [
-              styles.toolRow,
-              { borderTopWidth: 1, borderTopColor: colors.border },
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={styles.toolTextWrap}>
-              <Text style={[styles.toolTitle, { color: colors.textPrimary }]}>
-                Pindahkan anggota lab
-              </Text>
-              <Text style={[styles.toolSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>
-                Transfer praktikan, asisten praktikum, atau asisten laboratorium
-              </Text>
-            </View>
-            <ChevronRight size={16} color={colors.textSubtle} strokeWidth={1.75} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(APP_ROUTES.LAB_EDITOR as never)}
-            style={({ pressed }) => [
-              styles.toolRow,
-              { borderTopWidth: 1, borderTopColor: colors.border },
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={styles.toolTextWrap}>
-              <Text style={[styles.toolTitle, { color: colors.textPrimary }]}>
-                Editor laboratorium
-              </Text>
-              <Text style={[styles.toolSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>
-                Tambah, ubah detail, titik lokasi, atau status laboratorium
-              </Text>
-            </View>
-            <ChevronRight size={16} color={colors.textSubtle} strokeWidth={1.75} />
-          </Pressable>
+        <View
+          style={[
+            styles.viewBar,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          {MENU_TABS.map((option) => {
+            const active = activeTab === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => handleSelectTab(option.value)}
+                style={({ pressed }) => [
+                  styles.viewSegment,
+                  active && { backgroundColor: colors.baltic },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.viewSegmentText,
+                    {
+                      color: active ? '#FCFCFA' : colors.textSecondary,
+                      fontFamily: active ? FontFamily.sansBold : FontFamily.sansMedium,
+                    },
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          Pengaturan Presensi Global
-        </Text>
-        {loading ? (
-          <ActivityIndicator accessibilityLabel="Memuat data laboratorium" color={colors.baltic} />
-        ) : error ? (
-          <View style={styles.field}>
-            <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{error}</Text>
-            <Pressable accessibilityRole="button" onPress={retry} style={styles.button}>
-              <Text style={[styles.label, { color: colors.pacificDark }]}>Coba lagi</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-            <Text style={[styles.helperText, { color: colors.textSecondary }]}>
-              Cakupan lokasi presensi dan batasan keterlambatan waktu ini berlaku untuk semua laboratorium dan sesi praktikum.
+        {activeTab === 'global' ? (
+          <>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              Pengaturan Presensi Global
             </Text>
-            {globalPolicy.hasInconsistentValues ? (
-              <Text style={[styles.noticeText, { color: colors.pacificDark }]}>
-                Beberapa lab saat ini memiliki nilai berbeda. Simpan di sini untuk menyeragamkan semua lab.
-              </Text>
-            ) : null}
-            <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>
-                Cakupan lokasi presensi (10–500 meter)
-              </Text>
-              <TextInput
-                accessibilityLabel="Cakupan lokasi presensi (10–500 meter)"
-                value={globalDraft.radiusMeters}
-                onChangeText={(value) => {
-                  setGlobalDraftOverride((current) => ({
-                    ...(current ?? makeGlobalPolicyDraft(globalPolicy)),
-                    radiusMeters: value,
-                  }));
-                }}
-                keyboardType="decimal-pad"
-                editable={!actionsDisabled && labs.length > 0}
-                style={[styles.input, {
-                  color: colors.textPrimary,
-                  borderColor: colors.border,
-                  backgroundColor: colors.background,
-                }]}
-              />
-            </View>
-            <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>
-                Batasan keterlambatan waktu (menit)
-              </Text>
-              <TextInput
-                accessibilityLabel="Batasan keterlambatan waktu (menit)"
-                value={globalDraft.defaultGracePeriodMinutes}
-                onChangeText={(value) => {
-                  setGlobalDraftOverride((current) => ({
-                    ...(current ?? makeGlobalPolicyDraft(globalPolicy)),
-                    defaultGracePeriodMinutes: value,
-                  }));
-                }}
-                keyboardType="number-pad"
-                editable={!actionsDisabled && labs.length > 0}
-                style={[styles.input, {
-                  color: colors.textPrimary,
-                  borderColor: colors.border,
-                  backgroundColor: colors.background,
-                }]}
-              />
-            </View>
-            {globalError ? (
-              <Text accessibilityRole="alert" style={{ color: colors.rosyDark }}>
-                {globalError}
-              </Text>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              disabled={actionsDisabled || labs.length === 0}
-              onPress={() => void saveGlobalPolicy()}
-              style={[
-                styles.button,
-                {
-                  backgroundColor: colors.baltic,
-                  opacity: actionsDisabled || labs.length === 0 ? 0.6 : 1,
-                },
-              ]}
-            >
-              <Text style={[styles.label, { color: '#fff' }]}>
-                {globalBusy ? 'Menerapkan…' : 'Terapkan ke semua lab'}
-              </Text>
-            </Pressable>
-          </View>
+            {loading ? (
+              <ActivityIndicator accessibilityLabel="Memuat data laboratorium" color={colors.baltic} />
+            ) : error ? (
+              <View style={styles.field}>
+                <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{error}</Text>
+                <Pressable accessibilityRole="button" onPress={retry} style={styles.button}>
+                  <Text style={[styles.label, { color: colors.pacificDark }]}>Coba lagi</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+                {globalPolicy.hasInconsistentValues ? (
+                  <Text style={[styles.noticeText, { color: colors.pacificDark }]}>
+                    Beberapa lab saat ini memiliki nilai berbeda. Simpan di sini untuk menyeragamkan semua lab.
+                  </Text>
+                ) : null}
+                <View style={styles.field}>
+                  <Text style={[styles.label, { color: colors.textSecondary }]}>
+                    Cakupan lokasi presensi (meter)
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Cakupan lokasi presensi (meter)"
+                    value={globalDraft.radiusMeters}
+                    onChangeText={(value) => {
+                      setGlobalDraftOverride((current) => ({
+                        ...(current ?? makeGlobalPolicyDraft(globalPolicy)),
+                        radiusMeters: value,
+                      }));
+                    }}
+                    keyboardType="decimal-pad"
+                    editable={!actionsDisabled && labs.length > 0}
+                    style={[styles.input, {
+                      color: colors.textPrimary,
+                      borderColor: colors.border,
+                      backgroundColor: colors.background,
+                    }]}
+                  />
+                </View>
+                <View style={styles.field}>
+                  <Text style={[styles.label, { color: colors.textSecondary }]}>
+                    Toleransi keterlambatan (menit)
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Toleransi keterlambatan (menit)"
+                    value={globalDraft.defaultGracePeriodMinutes}
+                    onChangeText={(value) => {
+                      setGlobalDraftOverride((current) => ({
+                        ...(current ?? makeGlobalPolicyDraft(globalPolicy)),
+                        defaultGracePeriodMinutes: value,
+                      }));
+                    }}
+                    keyboardType="number-pad"
+                    editable={!actionsDisabled && labs.length > 0}
+                    style={[styles.input, {
+                      color: colors.textPrimary,
+                      borderColor: colors.border,
+                      backgroundColor: colors.background,
+                    }]}
+                  />
+                </View>
+                <View style={styles.field}>
+                  <Text style={[styles.label, { color: colors.textSecondary }]}>
+                    Denda keterlambatan per menit (Rp)
+                  </Text>
+                  <TextInput
+                    accessibilityLabel="Denda keterlambatan per menit (Rp)"
+                    value={globalDraft.defaultFineAmount}
+                    onChangeText={(value) => {
+                      setGlobalDraftOverride((current) => ({
+                        ...(current ?? makeGlobalPolicyDraft(globalPolicy)),
+                        defaultFineAmount: value,
+                      }));
+                    }}
+                    keyboardType="number-pad"
+                    editable={!actionsDisabled && labs.length > 0}
+                    style={[styles.input, {
+                      color: colors.textPrimary,
+                      borderColor: colors.border,
+                      backgroundColor: colors.background,
+                    }]}
+                  />
+                </View>
+                {globalError ? (
+                  <Text accessibilityRole="alert" style={{ color: colors.rosyDark }}>
+                    {globalError}
+                  </Text>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={actionsDisabled || labs.length === 0}
+                  onPress={() => void saveGlobalPolicy()}
+                  style={[
+                    styles.button,
+                    {
+                      backgroundColor: colors.baltic,
+                      opacity: actionsDisabled || labs.length === 0 ? 0.6 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.label, { color: '#fff' }]}>
+                    {globalBusy ? 'Menerapkan…' : 'Terapkan ke semua lab'}
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+          </>
+        ) : activeTab === 'editor' ? (
+          <LabEditorPanel
+            userId={userId}
+            labs={labs}
+            loading={loading}
+            error={error}
+            retry={retry}
+          />
+        ) : activeTab === 'classes' ? (
+          <ClassesScreen embedded />
+        ) : (
+          <LabMemberTransferScreen embedded />
         )}
       </View>
     </ScrollView>
@@ -255,18 +284,30 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
 const styles = StyleSheet.create({
   content: { paddingBottom: 112 },
   body: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 16, gap: 14 },
+  viewBar: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4,
+  },
+  viewSegment: {
+    flex: 1,
+    height: 36,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  viewSegmentText: {
+    fontSize: 12,
+  },
   card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 14 },
   button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: 12, maxWidth: '100%' },
   field: { gap: 5 },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontFamily: FontFamily.sansRegular },
   label: { fontFamily: FontFamily.sansMedium, fontSize: 14 },
   sectionTitle: { fontFamily: FontFamily.sansBold, fontSize: 14 },
-  toolPanel: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
-  toolRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
-  toolTextWrap: { flex: 1, gap: 2 },
-  toolTitle: { fontFamily: FontFamily.sansSemiBold, fontSize: 14 },
-  toolSubtitle: { fontFamily: FontFamily.sansRegular, fontSize: 12 },
-  helperText: { fontFamily: FontFamily.sansRegular, fontSize: 13, lineHeight: 18 },
   noticeText: { fontFamily: FontFamily.sansMedium, fontSize: 12, lineHeight: 17 },
   pressed: { opacity: 0.72 },
 });
