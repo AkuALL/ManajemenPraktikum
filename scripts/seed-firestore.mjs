@@ -279,6 +279,9 @@ const SEED_ASLAB = [
 
 const SEED_ACCOUNTS = [...SEED_ASLAB, ...SEED_ASPRAK, ...SEED_STUDENTS];
 
+const GLOBAL_ATTENDANCE_RADIUS_METERS = 50;
+const GLOBAL_GRACE_PERIOD_MINUTES = 15;
+
 const SEED_LABS = [
   {
     id: 'lab-informatika-a',
@@ -289,8 +292,8 @@ const SEED_LABS = [
     roomCode: 'E201',
     latitude: -7.0482375,
     longitude: 110.440765625,
-    radiusMeters: 50,
-    defaultGracePeriodMinutes: 15,
+    radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
+    defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
     defaultFineAmount: 5000,
     isActive: true,
   },
@@ -303,8 +306,8 @@ const SEED_LABS = [
     roomCode: 'E202',
     latitude: -7.0482375,
     longitude: 110.440765625,
-    radiusMeters: 50,
-    defaultGracePeriodMinutes: 15,
+    radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
+    defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
     defaultFineAmount: 5000,
     isActive: true,
   },
@@ -317,8 +320,8 @@ const SEED_LABS = [
     roomCode: 'E203',
     latitude: -7.0482375,
     longitude: 110.440765625,
-    radiusMeters: 50,
-    defaultGracePeriodMinutes: 15,
+    radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
+    defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
     defaultFineAmount: 5000,
     isActive: true,
   },
@@ -331,8 +334,8 @@ const SEED_LABS = [
     roomCode: 'E204',
     latitude: -7.0482375,
     longitude: 110.440765625,
-    radiusMeters: 50,
-    defaultGracePeriodMinutes: 15,
+    radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
+    defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
     defaultFineAmount: 5000,
     isActive: true,
   },
@@ -345,8 +348,8 @@ const SEED_LABS = [
     roomCode: 'DEK-AP',
     latitude: -7.0490375,
     longitude: 110.441484375,
-    radiusMeters: 50,
-    defaultGracePeriodMinutes: 15,
+    radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
+    defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
     defaultFineAmount: 5000,
     isActive: true,
   },

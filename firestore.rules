@@ -160,6 +160,8 @@ service cloud.firestore {
           'className',
           'lab',
           'labId',
+          'defaultLabId',
+          'defaultLabName',
           'assistantIds',
           'memberUids',
           'createdBy',
@@ -192,7 +194,7 @@ service cloud.firestore {
     function validClassUpdate() {
       return !resource.data.get('archived', false)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'practicumName', 'className', 'lab', 'labId', 'assistantIds',
+          'practicumName', 'className', 'lab', 'labId', 'defaultLabId', 'defaultLabName', 'assistantIds',
           'memberUids', 'archived', 'archivedBy', 'archivedAt', 'updatedAt'
         ])
         && request.resource.data.createdBy == resource.data.createdBy
@@ -1086,7 +1088,7 @@ service cloud.firestore {
       function labConfigFields() {
         return [
           'id', 'name', 'building', 'floor', 'capacity', 'roomCode',
-          'courseId', 'courseName', 'latitude', 'longitude', 'radiusMeters',
+          'latitude', 'longitude', 'radiusMeters',
           'defaultGracePeriodMinutes', 'defaultFineAmount', 'managedBy', 'updatedAt'
         ];
       }
@@ -1099,8 +1101,8 @@ service cloud.firestore {
           && (data.floor == null || data.floor is int && data.floor >= 0)
           && data.capacity is int && data.capacity > 0
           && validText(data.roomCode, 1, 160)
-          && validText(data.courseId, 1, 160)
-          && validText(data.courseName, 1, 160)
+          && (!('courseId' in data) || validText(data.courseId, 1, 160))
+          && (!('courseName' in data) || validText(data.courseName, 1, 160))
           && data.latitude is number && data.latitude >= -90 && data.latitude <= 90
           && data.longitude is number && data.longitude >= -180 && data.longitude <= 180
           && data.radiusMeters is number && data.radiusMeters >= 10 && data.radiusMeters <= 500
@@ -1113,7 +1115,7 @@ service cloud.firestore {
       allow get, list: if signedIn();
       allow create: if hasRole('aslab')
         && request.resource.data.keys().hasOnly(
-          labConfigFields().concat(['isActive', 'createdBy', 'createdAt'])
+          labConfigFields().concat(['isActive', 'createdBy', 'createdAt', 'courseId', 'courseName'])
         )
         && validLabConfig(request.resource.data)
         && request.resource.data.managedBy == request.auth.uid
@@ -1121,7 +1123,9 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.isActive == true;
       allow update: if hasRole('aslab')
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(labConfigFields())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+          labConfigFields().concat(['courseId', 'courseName'])
+        )
         && validLabConfig(request.resource.data)
         && request.resource.data.managedBy == resource.data.get('managedBy', request.auth.uid);
       // Status can be changed on legacy labs before their Sprint 4 fields are filled.
