@@ -24,11 +24,11 @@ export async function registerDevicePushToken(userId: string): Promise<PushRegis
 
   try {
     if (Platform.OS === 'android') {
+      // Expo treats an explicit sound as a filename. Omit it for Android's default.
       await Notifications.setNotificationChannelAsync('practicum-alerts', {
         name: 'Notifikasi praktikum',
         description: 'Notifikasi jadwal, izin, dan denda praktikum',
         importance: AndroidImportance.MAX,
-        sound: 'default',
         enableVibrate: true,
         vibrationPattern: [0, 250, 250, 250],
         lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,

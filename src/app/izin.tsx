@@ -21,7 +21,7 @@ import {
     useLeave,
     type LeaveAttachmentMeta,
 } from '@/features/leave';
-import { validateLeaveReason } from '@/features/leave/port';
+import { isLeaveEligibleStatus, validateLeaveReason } from '@/features/leave/port';
 import { APP_ROUTES } from '@/features/navigation';
 import { formatSessionTime, usePracticum } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -33,7 +33,7 @@ export default function LeaveRequestScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
   const { user } = useAuth();
   const { sessions } = usePracticum();
-  const { requests, submitLeave } = useLeave();
+  const { requests, error, newRequestBlockedMessage, retry, submitLeave } = useLeave();
 
   const [reason, setReason] = useState('');
   const [attachment, setAttachment] = useState<LeaveAttachmentMeta | null>(null);
@@ -48,7 +48,7 @@ export default function LeaveRequestScreen() {
     return (
       sessions.find(
         (s) =>
-          (s.status === 'scheduled' || s.status === 'open') && !existingIds.has(s.id),
+          isLeaveEligibleStatus(s.status) && !existingIds.has(s.id),
       ) ?? null
     );
   }, [requests, sessionId, sessions]);
@@ -56,6 +56,10 @@ export default function LeaveRequestScreen() {
   const existingRequest = targetSession
     ? requests.find((r) => r.sessionId === targetSession.id)
     : undefined;
+  const blockedMessage = newRequestBlockedMessage
+    ?? (targetSession && !isLeaveEligibleStatus(targetSession.status)
+      ? 'Izin hanya dapat diajukan sebelum sesi selesai.'
+      : null);
 
   const handlePickAttachment = async () => {
     if (submitting) return;
@@ -67,7 +71,7 @@ export default function LeaveRequestScreen() {
   };
 
   const executeSubmit = async () => {
-    if (!targetSession || submitting) return;
+    if (!targetSession || existingRequest || blockedMessage || submitting) return;
 
     setSubmitting(true);
     setErrorMessage(null);
@@ -90,7 +94,7 @@ export default function LeaveRequestScreen() {
   };
 
   const handleSubmit = () => {
-    if (!targetSession || submitting) return;
+    if (!targetSession || existingRequest || blockedMessage || submitting) return;
     const validationError = validateLeaveReason(reason);
     if (validationError) {
       setErrorMessage(validationError);
@@ -124,7 +128,20 @@ export default function LeaveRequestScreen() {
         />
 
         <View style={styles.bodyContainer}>
-          {!targetSession ? (
+          {!existingRequest && blockedMessage ? (
+            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[styles.bodyText, { color: colors.textSecondary }]}>{blockedMessage}</Text>
+              {error ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={retry}
+                  style={[styles.submitBtn, { backgroundColor: colors.baltic }]}
+                >
+                  <Text style={styles.submitBtnText}>Coba Lagi</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : !targetSession ? (
             <View
               style={[
                 styles.card,

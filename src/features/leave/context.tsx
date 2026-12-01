@@ -13,7 +13,7 @@ import { buildLeaveRequestDocId, type AIAnalysisResult, type LeaveAttachment, ty
 
 import { saveLeaveAttachment, type LeaveAttachmentMeta } from './attachment-store';
 import { uploadLeaveAttachment } from './attachment-upload';
-import { requestLeaveAnalysis } from './classify-leave-reason';
+import { requestLeaveAnalysis, requestLeaveSentiment } from './classify-leave-reason';
 import { firestoreLeaveAdapter } from './firestore-adapter';
 import {
   isLeaveEligibleStatus,
@@ -21,7 +21,7 @@ import {
   validateLeaveReason,
   type LeavePort,
 } from './port';
-import { tryAnalyzeLeaveWithEdom } from './sentiment';
+import { needsLeaveSentimentAnalysis, tryAnalyzeLeaveWithEdom } from './sentiment';
 
 type LeaveSnapshot = {
   studentId: string;
@@ -47,6 +47,7 @@ type LeaveContextValue = {
   loading: boolean;
   error: string | null;
   fromCache: boolean;
+  newRequestBlockedMessage: string | null;
   submitLeave: (
     session: SessionSummary,
     reason: string,
@@ -88,9 +89,19 @@ export function LeaveProvider({
   }, []);
 
   const studentId = status === 'authenticated' && user?.role === 'student' ? user.uid : null;
+  const hasConsumers = consumerCount > 0;
+  const active = snapshot?.studentId === studentId ? snapshot : null;
+  const loading = Boolean(studentId) && !active?.resolved;
+  const newRequestBlockedMessage = loading
+    ? 'Memeriksa status izin…'
+    : active?.error
+      ? 'Status izin gagal dimuat. Coba lagi.'
+      : active?.fromCache
+        ? 'Sambungkan ke internet untuk memeriksa status izin.'
+        : null;
 
   useEffect(() => {
-    if (!studentId || consumerCount === 0) return;
+    if (!studentId || !hasConsumers) return;
 
     return port.subscribeStudentLeaveRequests(
       studentId,
@@ -104,16 +115,16 @@ export function LeaveProvider({
         });
       },
       (error) => {
-        setSnapshot({
+        setSnapshot((current) => ({
           studentId,
-          requests: [],
+          requests: current?.studentId === studentId ? current.requests : [],
           fromCache: false,
           error: error.message,
           resolved: true,
-        });
+        }));
       },
     );
-  }, [consumerCount, port, retryTick, studentId]);
+  }, [hasConsumers, port, retryTick, studentId]);
 
   const submitLeave = useCallback(
     async (
@@ -131,11 +142,11 @@ export function LeaveProvider({
       if (validationError) return { ok: false, message: validationError };
 
       if (
-        snapshot?.studentId === user.uid
-        && snapshot.requests.some((item) => item.sessionId === session.id)
+        active?.requests.some((item) => item.sessionId === session.id)
       ) {
         return { ok: false, message: 'Izin untuk sesi ini sudah pernah diajukan.' };
       }
+      if (newRequestBlockedMessage) return { ok: false, message: newRequestBlockedMessage };
 
       let uploadedAttachment: LeaveAttachment | undefined;
       if (attachment) {
@@ -166,6 +177,11 @@ export function LeaveProvider({
           sentimentAnalysis,
           attachment: uploadedAttachment,
         });
+        setSnapshot((current) => {
+          if (current?.studentId !== user.uid ||
+              current.requests.some((item) => item.sessionId === request.sessionId)) return current;
+          return { ...current, requests: [request, ...current.requests] };
+        });
         if (uploadedAttachment && attachment) {
           saveLeaveAttachment(
             { sessionId: session.id, userId: user.uid, leaveId: request.id },
@@ -175,6 +191,9 @@ export function LeaveProvider({
               uri: uploadedAttachment.url,
             },
           );
+        }
+        if (needsLeaveSentimentAnalysis(sentimentAnalysis)) {
+          void requestLeaveSentiment(request.id).catch(() => undefined);
         }
         void requestLeaveAnalysis(request.id).catch(() => undefined);
         return { ok: true, request };
@@ -188,7 +207,7 @@ export function LeaveProvider({
         };
       }
     },
-    [port, snapshot, user],
+    [active, newRequestBlockedMessage, port, user],
   );
 
   const analyzeLeave = useCallback(
@@ -218,15 +237,18 @@ export function LeaveProvider({
     [port, user],
   );
 
-  const retry = useCallback(() => setRetryTick((tick) => tick + 1), []);
-  const active = snapshot?.studentId === studentId ? snapshot : null;
+  const retry = useCallback(() => {
+    setSnapshot((current) => current ? { ...current, error: null, resolved: false } : current);
+    setRetryTick((tick) => tick + 1);
+  }, []);
 
   const value = useMemo<LeaveContextInternal>(
     () => ({
       requests: active?.requests ?? [],
-      loading: Boolean(studentId) && (!active || !active.resolved),
+      loading,
       error: active?.error ?? null,
       fromCache: active?.fromCache ?? false,
+      newRequestBlockedMessage,
       submitLeave,
       analyzeLeave,
       reviewLeave,
@@ -236,10 +258,11 @@ export function LeaveProvider({
     [
       active,
       analyzeLeave,
+      loading,
+      newRequestBlockedMessage,
       registerConsumer,
       retry,
       reviewLeave,
-      studentId,
       submitLeave,
     ],
   );

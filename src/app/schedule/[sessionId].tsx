@@ -290,6 +290,7 @@ export default function SessionDetailScreen() {
 
                   <View style={styles.actionRow}>
                     <LeaveRequestAction
+                      key={practicumSession.id}
                       session={{
                         id: practicumSession.id,
                         classId: practicumSession.classId,
