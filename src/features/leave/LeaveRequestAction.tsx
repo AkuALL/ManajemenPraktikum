@@ -21,7 +21,7 @@ export function LeaveRequestAction({
 }) {
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
-  const { requests } = useLeave();
+  const { requests, error, newRequestBlockedMessage, retry } = useLeave();
   const [sheetVisible, setSheetVisible] = useState(false);
 
   const existing = requests.find((request) => request.sessionId === session.id);
@@ -33,7 +33,7 @@ export function LeaveRequestAction({
         ? 'Izin Disetujui'
         : existing.status === 'rejected'
           ? 'Izin Ditolak'
-          : 'Izin Pending';
+          : 'Izin Menunggu Keputusan';
 
     return (
       <Pressable
@@ -69,18 +69,17 @@ export function LeaveRequestAction({
     );
   }
 
-  if (!eligible) {
-    return (
-      <View
-        style={[
-          styles.disabledBtn,
-          { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
-        ]}
-      >
-        <Text style={[styles.disabledBtnText, { color: colors.textSubtle }]}>
-          Sesi Selesai
-        </Text>
-      </View>
+  if (newRequestBlockedMessage || !eligible) {
+    const message = !eligible ? 'Sesi Selesai' : newRequestBlockedMessage;
+    const style = [styles.disabledBtn, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }];
+    const label = <Text style={[styles.disabledBtnText, { color: colors.textSubtle }]}>{message}</Text>;
+
+    return eligible && error ? (
+      <Pressable accessibilityRole="button" onPress={retry} style={style}>
+        {label}
+      </Pressable>
+    ) : (
+      <View style={style}>{label}</View>
     );
   }
 
@@ -113,7 +112,7 @@ export function LeaveRequestAction({
 const styles = StyleSheet.create({
   leaveBtn: {
     flex: 1,
-    height: 46,
+    minHeight: 46,
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',
@@ -143,16 +142,18 @@ const styles = StyleSheet.create({
   },
   disabledBtn: {
     flex: 1,
-    height: 46,
+    minHeight: 46,
     borderRadius: 16,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
+    paddingVertical: 8,
   },
   disabledBtnText: {
     fontFamily: FontFamily.sansSemiBold,
     fontSize: 13,
+    textAlign: 'center',
   },
   pressed: {
     opacity: 0.78,
