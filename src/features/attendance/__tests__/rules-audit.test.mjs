@@ -1147,3 +1147,18 @@ test('firestore.rules supports lastTokenUpdatedAt, open/scheduled session read f
   assert.match(notificationsMatch, /allow create:\s*if signedIn\(\) && validNotificationCreate\(\);/);
   assert.match(notificationsMatch, /allow update, delete:\s*if false;/);
 });
+
+test('firestore.rules allows safe null-resource get on fines without leaking other student fines', () => {
+  const finesMatch = extractBlock('match /fines/{fineId}', 1000);
+  assert.match(finesMatch, /allow get:\s*if signedIn\(\)/);
+  assert.match(finesMatch, /isFineStaff\(\)/);
+  assert.match(finesMatch, /resource != null && request\.auth\.uid == resource\.data\.studentId/);
+  assert.match(
+    finesMatch,
+    /resource == null[\s\S]*fineId\[0:5\] == 'fine_'[\s\S]*'_' \+ request\.auth\.uid/,
+  );
+  assert.match(
+    finesMatch,
+    /allow list:\s*if signedIn\(\)\s*&& \(request\.auth\.uid == resource\.data\.studentId \|\| isFineStaff\(\)\);/,
+  );
+});

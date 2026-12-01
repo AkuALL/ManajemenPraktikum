@@ -29,6 +29,7 @@ if (fs.existsSync(rootEnvPath)) {
   const envVars = parseEnvFile(fs.readFileSync(rootEnvPath, 'utf8'));
   const keysToSync = [
     'GEMINI_API_KEY',
+    'GEMINI_MODEL',
     'MIDTRANS_IS_PRODUCTION',
     'MIDTRANS_SERVER_KEY',
     'MIDTRANS_SIGNATURE_SECRET_KEY',

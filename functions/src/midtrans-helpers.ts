@@ -26,6 +26,23 @@ export function truncateMidtransItemName(name: string, maxLen = 50): string {
 }
 
 /**
+ * Memformat ID item agar memenuhi batas maksimal 50 karakter pada Midtrans `item_details[].id`
+ * secara deterministik dan tahan tabrakan menggunakan prefix + hash SHA-256.
+ */
+export function formatMidtransItemId(itemId: string, maxLen = 50): string {
+  const cleaned = itemId.trim() || 'FINE-ITEM';
+  if (cleaned.length <= maxLen) return cleaned;
+
+  const hash = crypto.createHash('sha256').update(cleaned, 'utf8').digest('hex').slice(0, 10);
+  if (maxLen <= hash.length + 1) {
+    return hash.slice(0, Math.max(1, maxLen));
+  }
+
+  const prefixLen = maxLen - hash.length - 1;
+  return `${cleaned.slice(0, prefixLen)}-${hash}`;
+}
+
+/**
  * Menghitung hash SHA-512 sesuai spesifikasi webhook Midtrans:
  * `SHA512(order_id + status_code + gross_amount + server_key)`.
  */

@@ -1,6 +1,21 @@
 export const sentiments = ['urgent_medical', 'urgent_family', 'academic', 'neutral', 'weak_reason'] as const;
 export const recommendations = ['recommend_approval', 'needs_verification', 'manual_review'] as const;
 
+export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_VERTEX_EXPRESS_MODEL = 'gemini-3-flash-preview';
+
+export function resolveGeminiClientConfig(apiKey: string, envModel?: string) {
+  const trimmedKey = apiKey.trim();
+  const isVertexExpress = trimmedKey.startsWith('AQ.');
+  const model =
+    envModel?.trim() || (isVertexExpress ? DEFAULT_VERTEX_EXPRESS_MODEL : DEFAULT_GEMINI_MODEL);
+  return {
+    isVertexExpress,
+    model,
+    clientOptions: isVertexExpress ? { vertexai: true, apiKey: trimmedKey } : { apiKey: trimmedKey },
+  };
+}
+
 export const fallbackAnalysis = {
   status: 'fallback_manual_review',
   sentiment: null,

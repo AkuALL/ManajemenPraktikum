@@ -1231,7 +1231,18 @@ service cloud.firestore {
     }
 
     match /fines/{fineId} {
-      allow get, list: if signedIn()
+      allow get: if signedIn()
+        && (
+          isFineStaff()
+          || (resource != null && request.auth.uid == resource.data.studentId)
+          || (
+            resource == null
+            && fineId.size() > request.auth.uid.size() + 6
+            && fineId[0:5] == 'fine_'
+            && fineId[fineId.size() - request.auth.uid.size() - 1 : fineId.size()] == '_' + request.auth.uid
+          )
+        );
+      allow list: if signedIn()
         && (request.auth.uid == resource.data.studentId || isFineStaff());
       allow create: if validFineCreate(fineId)
         && (

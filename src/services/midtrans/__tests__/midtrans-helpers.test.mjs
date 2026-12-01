@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   buildMidtransOrderId,
   computeMidtransSignature,
+  formatMidtransItemId,
   getMidtransEndpoints,
   mapMidtransStatus,
   truncateMidtransItemName,
@@ -19,6 +20,23 @@ test('buildMidtransOrderId generates <= 50 char unique order ids and truncateMid
   const truncated = truncateMidtransItemName(longTitle);
   assert.ok(truncated.length <= 50);
   assert.ok(truncated.endsWith('...'));
+});
+
+test('formatMidtransItemId preserves <= 50 char IDs and deterministically compacts longer IDs', () => {
+  const shortId = 'fine_short_123';
+  assert.equal(formatMidtransItemId(shortId), shortId);
+
+  const realFineId = 'fine_sz0aOuapiYO7p3gGmjg3_iwjgc90EgtfQxCjEGASp9YiT1a42';
+  assert.equal(realFineId.length, 54);
+  const formatted = formatMidtransItemId(realFineId);
+  assert.ok(formatted.length <= 50);
+  assert.equal(formatted, formatMidtransItemId(realFineId));
+
+  const samePrefixA = 'fine_sz0aOuapiYO7p3gGmjg3_iwjgc90EgtfQxCjEGASp9AAAAA';
+  const samePrefixB = 'fine_sz0aOuapiYO7p3gGmjg3_iwjgc90EgtfQxCjEGASp9BBBBB';
+  assert.notEqual(formatMidtransItemId(samePrefixA), formatMidtransItemId(samePrefixB));
+  assert.ok(formatMidtransItemId(samePrefixA).length <= 50);
+  assert.ok(formatMidtransItemId(samePrefixB).length <= 50);
 });
 
 test('verifyMidtransSignature validates SHA-512 webhook signature and rejects tampered payloads', () => {
