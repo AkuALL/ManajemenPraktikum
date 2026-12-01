@@ -2,14 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Bell, X } from 'lucide-react-native';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
-import { subscribeAllFines } from '@/features/fines';
+import { useAuth } from '@/features/auth';
+import { subscribeAllFines, subscribeStudentFines } from '@/features/fines';
 import { useAssistantLeaveRequests, useLeave } from '@/features/leave';
+import { normalizeTransactionDoc } from '@/features/payments/payment-history-service';
 import { usePracticum } from '@/features/practicum';
 import type { PracticumSession } from '@/features/practicum/types';
-import type { FineRecord, LeaveRequest, UserRole } from '@/types';
+import { db } from '@/lib/firebase';
+import type { FineRecord, LeaveRequest, PaymentTransaction, UserRole } from '@/types';
 
 import {
   dismissForegroundEvent,
@@ -17,12 +21,15 @@ import {
   getAslabFineEvents,
   getLeaveEvents,
   getSessionEvents,
+  getStudentFineEvents,
+  getStudentPaymentEvents,
   type ForegroundEvent,
 } from './foreground-events';
 
 export function ForegroundNotificationHost({ role }: { role: UserRole }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
   const { classes, sessions, loadingClasses, loadingSessions, classesError, sessionsError } = usePracticum({
     classes: role !== 'aslab',
     sessions: role === 'student',
@@ -34,6 +41,8 @@ export function ForegroundNotificationHost({ role }: { role: UserRole }) {
   const previousSessions = useRef<{ key: string; items: PracticumSession[] } | null>(null);
   const previousLeaves = useRef<{ key: string; items: LeaveRequest[] } | null>(null);
   const previousFines = useRef<FineRecord[] | null>(null);
+  const previousStudentFines = useRef<FineRecord[] | null>(null);
+  const previousStudentPayments = useRef<PaymentTransaction[] | null>(null);
   const [queue, setQueue] = useState<ForegroundEvent[]>([]);
 
   useEffect(() => {
@@ -76,6 +85,41 @@ export function ForegroundNotificationHost({ role }: { role: UserRole }) {
       }
     });
   }, [role]);
+
+  useEffect(() => {
+    if (role !== 'student' || !user?.uid) {
+      previousStudentFines.current = null;
+      previousStudentPayments.current = null;
+      return undefined;
+    }
+    const unsubFines = subscribeStudentFines(user.uid, (next) => {
+      const previous = previousStudentFines.current;
+      previousStudentFines.current = next;
+      if (previous !== null && AppState.currentState === 'active') {
+        const events = getStudentFineEvents(previous, next);
+        if (events.length) setQueue((current) => [...current, ...events]);
+      }
+    });
+    const unsubTx = onSnapshot(
+      query(collection(db, 'paymentTransactions'), where('studentId', '==', user.uid)),
+      (snapshot) => {
+        const next = snapshot.docs
+          .map((snap) => normalizeTransactionDoc(snap.id, snap.data()))
+          .filter((item): item is PaymentTransaction => item !== null);
+        const previous = previousStudentPayments.current;
+        previousStudentPayments.current = next;
+        if (previous !== null && AppState.currentState === 'active') {
+          const events = getStudentPaymentEvents(previous, next);
+          if (events.length) setQueue((current) => [...current, ...events]);
+        }
+      },
+      () => undefined,
+    );
+    return () => {
+      unsubFines();
+      unsubTx();
+    };
+  }, [role, user?.uid]);
 
   const event = queue[0];
 

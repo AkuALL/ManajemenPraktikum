@@ -293,7 +293,7 @@ const SEED_LABS = [
     longitude: 110.440765625,
     radiusMeters: 50,
     defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 10000,
+    defaultFineAmount: 5000,
     isActive: true,
   },
   {
@@ -309,7 +309,7 @@ const SEED_LABS = [
     longitude: 110.440765625,
     radiusMeters: 50,
     defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 10000,
+    defaultFineAmount: 5000,
     isActive: true,
   },
   {
@@ -325,7 +325,7 @@ const SEED_LABS = [
     longitude: 110.440765625,
     radiusMeters: 50,
     defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 10000,
+    defaultFineAmount: 5000,
     isActive: true,
   },
   {
@@ -341,7 +341,7 @@ const SEED_LABS = [
     longitude: 110.440765625,
     radiusMeters: 50,
     defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 10000,
+    defaultFineAmount: 5000,
     isActive: true,
   },
   {
@@ -357,7 +357,7 @@ const SEED_LABS = [
     longitude: 110.441484375,
     radiusMeters: 50,
     defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 10000,
+    defaultFineAmount: 5000,
     isActive: true,
   },
 ];
@@ -769,7 +769,7 @@ async function main() {
     await signOut(auth);
 
     const seededClasses = [];
-    console.log(`3. Membuat / memverifikasi ${SEED_PRACTICUM_COURSES.length} kelas praktikum beserta praktikan, 4 sesi/kelas, & presensi awal...`);
+    console.log(`3. Membuat / memverifikasi ${SEED_PRACTICUM_COURSES.length} kelas praktikum beserta praktikan, labMembers, 4 sesi/kelas, & presensi awal...`);
 
     for (let index = 0; index < SEED_PRACTICUM_COURSES.length; index += 1) {
       const course = SEED_PRACTICUM_COURSES[index];
@@ -781,7 +781,7 @@ async function main() {
       const classStudents = students.slice(startIdx, endIdx);
       const classStudentNims = classStudents.map((s) => s.identifier);
 
-      await signInWithEmailAndPassword(auth, leadAssistant.email, leadAssistant.password);
+      await signInWithEmailAndPassword(auth, primaryAslab.email, primaryAslab.password);
 
       const existingClassesSnap = await getDocs(
         query(collection(db, 'classes'), where('assistantIds', 'array-contains', leadAssistant.uid)),
@@ -803,15 +803,63 @@ async function main() {
           practicumName: course.courseName,
           className: course.className,
           lab: course.lab,
+          labId: course.labId,
           assistantIds: classAssistantIds,
           memberUids: classStudentNims,
-          createdBy: leadAssistant.uid,
+          createdBy: primaryAslab.uid,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
         classId = docRef.id;
         classState = 'created';
+      } else if (existing.labId !== course.labId) {
+        await updateDoc(doc(db, 'classes', classId), {
+          labId: course.labId,
+          lab: course.lab,
+          updatedAt: serverTimestamp(),
+        });
       }
+
+      const labMemberBatch = writeBatch(db);
+      let hasLabMemberOps = false;
+      for (const asprak of classAssistants) {
+        const lmId = `${course.labId}_asprak_${asprak.identifier.toLowerCase().replace(/\//g, '~')}`;
+        const lmRef = doc(db, 'labMembers', lmId);
+        if (!(await getDoc(lmRef)).exists()) {
+          labMemberBatch.set(lmRef, {
+            id: lmId,
+            role: 'asprak',
+            identifier: asprak.identifier,
+            displayName: asprak.displayName,
+            labId: course.labId,
+            createdBy: primaryAslab.uid,
+            createdAt: serverTimestamp(),
+          });
+          hasLabMemberOps = true;
+        }
+      }
+      for (const student of classStudents) {
+        const lmId = `${course.labId}_student_${student.identifier.toLowerCase().replace(/\//g, '~')}`;
+        const lmRef = doc(db, 'labMembers', lmId);
+        if (!(await getDoc(lmRef)).exists()) {
+          labMemberBatch.set(lmRef, {
+            id: lmId,
+            role: 'student',
+            identifier: student.identifier,
+            displayName: student.displayName,
+            labId: course.labId,
+            createdBy: primaryAslab.uid,
+            createdAt: serverTimestamp(),
+          });
+          hasLabMemberOps = true;
+        }
+      }
+      if (hasLabMemberOps) {
+        await labMemberBatch.commit();
+      }
+
+      await signOut(auth);
+      await signInWithEmailAndPassword(auth, leadAssistant.email, leadAssistant.password);
 
       const memberBatch = writeBatch(db);
       let hasBatchOps = false;

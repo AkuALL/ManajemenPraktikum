@@ -1,8 +1,21 @@
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import test from 'node:test';
 
-import { MockPracticumAdapter, SEED_PRACTICUM_COURSES } from '../mock-adapter.ts';
-import { formatSessionDate, formatSessionTime } from '../port.ts';
+const hooks = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith('./') || specifier.startsWith('../')) {
+      if (!specifier.endsWith('.ts') && !specifier.endsWith('.mjs') && !specifier.endsWith('.js')) {
+        return nextResolve(`${specifier}.ts`, context);
+      }
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { MockPracticumAdapter, SEED_PRACTICUM_COURSES } = await import('../mock-adapter.ts');
+const { formatSessionDate, formatSessionTime } = await import('../port.ts');
+hooks.deregister();
 
 test('GA-01 & GA-02: Asisten can create class, add members, and create session', async () => {
   const adapter = new MockPracticumAdapter();

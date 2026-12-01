@@ -1,10 +1,14 @@
+import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { SubScreenHeader } from '@/components/ui/app-header';
 import { PickerBottomSheet } from '@/components/ui/picker-bottom-sheet';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { useLabs } from '@/features/labs/firestore-labs';
+import { APP_ROUTES } from '@/features/navigation';
+import { usePracticum } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import type { BulkInsertType, BulkReviewStatus } from '@/types';
 
@@ -25,11 +29,15 @@ export default function BulkInsertScreen() {
 }
 
 function BulkEditor({ userId }: { userId: string }) {
+  const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { labs, loading, error: labError, retry } = useLabs();
+  const { classes } = usePracticum({ sessions: false });
   const [type, setType] = useState<BulkInsertType>('lab');
   const [target, setTarget] = useState(EMPTY_TARGET);
+  const [targetClassId, setTargetClassId] = useState('');
   const [pickerVisible, setPickerVisible] = useState(false);
+  const [classPickerVisible, setClassPickerVisible] = useState(false);
   const [rows, setRows] = useState<BulkRow[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -40,6 +48,15 @@ function BulkEditor({ userId }: { userId: string }) {
   const labOptions = useMemo(() => labs.filter((lab) => lab.isActive).map((lab) => ({
     value: lab.id, label: lab.name, subtitle: lab.courseName ?? lab.building,
   })), [labs]);
+  const labClasses = useMemo(() => {
+    if (!activeLab) return [];
+    return classes.filter(
+      (cls) =>
+        cls.labId === activeLab.id ||
+        (cls.lab && cls.lab.trim().toLowerCase() === activeLab.name.trim().toLowerCase()),
+    );
+  }, [activeLab, classes]);
+  const selectedClass = labClasses.find((cls) => cls.id === targetClassId) ?? labClasses[0];
   const selectedCount = rows.filter((row) => row.reviewStatus === 'accepted').length;
 
   function startOperation() {
@@ -60,6 +77,7 @@ function BulkEditor({ userId }: { userId: string }) {
     if (value === type) return;
     setType(value);
     setTarget(EMPTY_TARGET);
+    setTargetClassId('');
     setRows([]);
     setExpanded(null);
     setError('');
@@ -68,6 +86,9 @@ function BulkEditor({ userId }: { userId: string }) {
 
   function changeTarget(values: Partial<BulkTarget>) {
     setTarget((current) => ({ ...current, ...values }));
+    if (values.labId !== undefined) {
+      setTargetClassId('');
+    }
     setRows((current) => current.map((row) => row.reviewStatus === 'accepted'
       ? { ...row, reviewStatus: 'pending' } : row));
     setError('');
@@ -77,8 +98,10 @@ function BulkEditor({ userId }: { userId: string }) {
     if (!startOperation()) return;
     try {
       const template = getTemplate(type, format);
-      await downloadTemplate(template.name, template.content, template.mimeType);
-      setFeedback(`Template ${format.toUpperCase()} siap digunakan.`);
+      const saved = await downloadTemplate(template.name, template.content, template.mimeType);
+      if (saved) {
+        setFeedback(`Template ${format.toUpperCase()} siap digunakan.`);
+      }
     } catch {
       setError('Template belum tersimpan. Pilih folder yang bisa ditulis atau coba lagi.');
     } finally {
@@ -154,7 +177,7 @@ function BulkEditor({ userId }: { userId: string }) {
 
       for (let i = 0; i < accepted.length; i += BULK_SAVE_LIMIT) {
         const group = accepted.slice(i, i + BULK_SAVE_LIMIT);
-        await saveBulkRecords(group.map(({ record }) => record), userId);
+        await saveBulkRecords(group.map(({ record }) => record), userId, selectedClass?.id);
         const savedIds = new Set(group.map(({ row }) => row.rowId));
         setRows((current) => current.filter((row) => !savedIds.has(row.rowId)));
         saved += group.length;
@@ -189,6 +212,16 @@ function BulkEditor({ userId }: { userId: string }) {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <SubScreenHeader
+        backLabel="Dashboard"
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace(APP_ROUTES.DASHBOARD as never)
+        }
+        title="Impor Data Massal"
+        subtitle="Unggah CSV/JSON atau tambah data lab, praktikan, dan asisten praktikum."
+      />
       <FlatList
         data={rows}
         keyExtractor={(row) => row.rowId}
@@ -196,7 +229,6 @@ function BulkEditor({ userId }: { userId: string }) {
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <View style={styles.section}>
-            <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>Impor data</Text>
             <View style={styles.actions}>
               {TYPES.map((key) => (
                 <BulkButton key={key} label={BULK_LABELS[key]} disabled={busy} selected={type === key}
@@ -209,11 +241,20 @@ function BulkEditor({ userId }: { userId: string }) {
                 {input('Nama mata kuliah', target.courseName, (courseName) => changeTarget({ courseName }))}
               </>
             ) : (
-              <BulkButton
-                label={activeLab?.name ?? (loading ? 'Memuat laboratorium…' : 'Pilih laboratorium aktif')}
-                onPress={() => setPickerVisible(true)}
-                disabled={busy || loading || Boolean(labError) || !labOptions.length}
-              />
+              <>
+                <BulkButton
+                  label={activeLab?.name ?? (loading ? 'Memuat laboratorium…' : 'Pilih laboratorium aktif')}
+                  onPress={() => setPickerVisible(true)}
+                  disabled={busy || loading || Boolean(labError) || !labOptions.length}
+                />
+                {labClasses.length > 1 ? (
+                  <BulkButton
+                    label={`Kelas target: ${selectedClass ? `${selectedClass.courseName} · ${selectedClass.className}` : 'Otomatis'}`}
+                    onPress={() => setClassPickerVisible(true)}
+                    disabled={busy}
+                  />
+                ) : null}
+              </>
             )}
             {labError ? <BulkButton label="Coba muat lab lagi" disabled={busy} onPress={retry} /> : null}
             {!loading && !labError && type !== 'lab' && !labOptions.length
@@ -285,6 +326,19 @@ function BulkEditor({ userId }: { userId: string }) {
         options={labOptions}
         selectedValue={target.labId}
         onSelect={(labId) => changeTarget({ labId })}
+        searchable
+      />
+      <PickerBottomSheet
+        visible={classPickerVisible}
+        onClose={() => setClassPickerVisible(false)}
+        title="Pilih kelas target"
+        options={labClasses.map((cls) => ({
+          value: cls.id,
+          label: `${cls.courseName} · ${cls.className}`,
+          subtitle: `${cls.memberUids?.length ?? 0} praktikan`,
+        }))}
+        selectedValue={selectedClass?.id ?? ''}
+        onSelect={setTargetClassId}
         searchable
       />
     </View>

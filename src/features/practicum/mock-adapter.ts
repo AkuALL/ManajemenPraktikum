@@ -5,6 +5,7 @@ import {
 } from './sequence';
 import type {
   AddMemberInput,
+  AssistantCandidate,
   ClassMember,
   CreateClassInput,
   CreateSessionInput,
@@ -38,7 +39,11 @@ const SEED_STUDENT_ACCOUNTS: StudentCandidate[] = [
 ];
 
 export class MockPracticumAdapter implements PracticumPort {
-  constructor(private readonly nowProvider: () => Date = () => new Date()) {}
+  private readonly nowProvider: () => Date;
+
+  constructor(nowProvider: () => Date = () => new Date()) {
+    this.nowProvider = nowProvider;
+  }
 
   private classes: PracticumClass[] = SEED_PRACTICUM_COURSES.map((course, idx) => ({
     id: `class-${idx + 1}`,
@@ -299,6 +304,14 @@ export class MockPracticumAdapter implements PracticumPort {
     return [...this.registeredStudents].sort((a, b) =>
       a.displayName.localeCompare(b.displayName, 'id'),
     );
+  }
+
+  async getRegisteredAssistants(): Promise<AssistantCandidate[]> {
+    return [
+      { uid: 'AS-202401', displayName: 'Galang Bintang', identifier: '24060122140123' },
+      { uid: 'AS-202402', displayName: 'Al Rivaldi', identifier: '24060122120001' },
+      { uid: 'assistant-demo', displayName: 'Asisten Demo', identifier: 'AS-DEMO' },
+    ].sort((a, b) => a.displayName.localeCompare(b.displayName, 'id'));
   }
 
   async getClassMembers(classId: string): Promise<ClassMember[]> {

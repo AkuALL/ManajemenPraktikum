@@ -22,7 +22,7 @@ export function bulkFileFormat(name: string): BulkFormat {
 export const BULK_LABELS = {
   lab: 'Laboratorium',
   student: 'Praktikan',
-  asprak: 'Asprak',
+  asprak: 'Asisten Praktikum',
 } satisfies Record<BulkInsertType, string>;
 
 export const BULK_FIELDS = {
@@ -33,17 +33,17 @@ export const BULK_FIELDS = {
     defaultGracePeriodMinutes: 'Toleransi (menit)', defaultFineAmount: 'Denda (Rp)',
   },
   student: { nim: 'NIM', displayName: 'Nama praktikan' },
-  asprak: { assistantCode: 'Kode Asprak', displayName: 'Nama Asprak' },
+  asprak: { assistantCode: 'Kode Asisten Praktikum', displayName: 'Nama Asisten Praktikum' },
 } satisfies Record<BulkInsertType, Record<string, string>>;
 
 const TEMPLATE_ROWS = {
   lab: {
     name: 'Lab Komputer A', building: 'Gedung Informatika', roomCode: 'LAB-A', floor: '2',
     capacity: '32', latitude: '-7.048237', longitude: '110.440766', radiusMeters: '50',
-    defaultGracePeriodMinutes: '15', defaultFineAmount: '20000',
+    defaultGracePeriodMinutes: '15', defaultFineAmount: '5000',
   },
   student: { nim: '24060124130101', displayName: 'Contoh Praktikan' },
-  asprak: { assistantCode: 'ASPR-01', displayName: 'Contoh Asprak' },
+  asprak: { assistantCode: 'ASPR-01', displayName: 'Contoh Asisten Praktikum' },
 };
 
 export function getTemplate(type: BulkInsertType, format: BulkFormat) {
@@ -192,11 +192,17 @@ export function validateBulkRow(type: BulkInsertType, row: BulkRow, target: Bulk
   const identifier = row.data[type === 'student' ? 'nim' : 'assistantCode'].trim();
   const displayName = row.data.displayName.trim();
   if (!/^[A-Za-z0-9][A-Za-z0-9._/-]{2,39}$/.test(identifier)) {
-    return { error: 'NIM atau kode Asprak harus 3–40 karakter dan tidak boleh mengandung spasi.' };
+    return { error: 'NIM atau kode Asisten Praktikum harus 3–40 karakter dan tidak boleh mengandung spasi.' };
   }
   if (displayName.length < 2 || displayName.length > 100) {
     return { error: 'Nama harus 2–100 karakter.' };
   }
-  const id = `${type}_${identifier.toLowerCase().replace(/\//g, '~')}`;
+  const id = buildLabMemberDocId(target.labId, type, identifier);
   return { record: { kind: type, id, identifier, displayName, labId: target.labId } };
+}
+
+export function buildLabMemberDocId(labId: string, role: 'student' | 'asprak', identifier: string): string {
+  const safeLab = labId.trim();
+  const normIdentifier = identifier.trim().toLowerCase().replace(/\//g, '~');
+  return `${safeLab}_${role}_${normIdentifier}`;
 }

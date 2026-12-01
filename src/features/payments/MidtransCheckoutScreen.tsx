@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -27,6 +28,7 @@ import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { normalizeFineDoc } from '@/features/fines';
+import { APP_ROUTES } from '@/features/navigation';
 import { formatSessionDate, formatSessionTime } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { db } from '@/lib/firebase';
@@ -149,23 +151,48 @@ export function MidtransCheckoutScreen() {
   );
 
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (nextState) => {
-      if (
-        nextState === 'active' &&
-        awaitingReturnSyncRef.current &&
-        activeOrderId &&
-        fine?.status !== 'paid'
-      ) {
+    const triggerReturnSync = () => {
+      if (awaitingReturnSyncRef.current && activeOrderId && fine?.status !== 'paid') {
         awaitingReturnSyncRef.current = false;
         void handleSyncStatus(activeOrderId, true);
       }
+    };
+
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        triggerReturnSync();
+      }
     });
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof document !== 'undefined') {
+      const handleVisibility = () => {
+        if (document.visibilityState === 'visible') {
+          triggerReturnSync();
+        }
+      };
+      window.addEventListener('focus', triggerReturnSync);
+      document.addEventListener('visibilitychange', handleVisibility);
+      return () => {
+        sub.remove();
+        window.removeEventListener('focus', triggerReturnSync);
+        document.removeEventListener('visibilitychange', handleVisibility);
+      };
+    }
+
     return () => sub.remove();
   }, [activeOrderId, fine?.status, handleSyncStatus]);
 
   const openSnapBrowser = useCallback(
     async (redirectUrl: string, orderId: string) => {
       awaitingReturnSyncRef.current = true;
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        const popup = window.open(redirectUrl, '_blank', 'noopener,noreferrer');
+        if (popup) {
+          return;
+        }
+        await WebBrowser.openBrowserAsync(redirectUrl);
+        return;
+      }
       await WebBrowser.openBrowserAsync(redirectUrl, {
         presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
       });
@@ -210,12 +237,51 @@ export function MidtransCheckoutScreen() {
   const isOwner = Boolean(user?.uid && fine && fine.studentId === user.uid);
   const badge = fine ? getFineStatusInfo(fine.status, colors) : null;
 
+  if (user?.role !== 'student') {
+    return (
+      <View style={[styles.screen, { backgroundColor: colors.background }]}>
+        <SubScreenHeader
+          backLabel="Kembali"
+          onBack={() =>
+            router.canGoBack()
+              ? router.back()
+              : router.replace(
+                  (user?.role === 'aslab' ? APP_ROUTES.DASHBOARD : APP_ROUTES.HOME) as never,
+                )
+          }
+          title="Pembayaran Denda"
+          subtitle="Halaman tidak tersedia untuk peran ini."
+        />
+        <View style={styles.bodyContainer}>
+          <View
+            style={[
+              styles.stateCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <XCircle size={20} color={colors.rosy} />
+            <Text style={[styles.stateTitle, { color: colors.textPrimary }]}>
+              Akses ditolak
+            </Text>
+            <Text style={[styles.stateBody, { color: colors.textSecondary }]}>
+              Pembayaran denda hanya dapat dilakukan oleh Praktikan.
+            </Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <SubScreenHeader
           backLabel="Riwayat"
-          onBack={() => router.back()}
+          onBack={() =>
+            router.canGoBack()
+              ? router.back()
+              : router.replace(APP_ROUTES.PAYMENT_HISTORY as never)
+          }
           title="Pembayaran Denda"
           subtitle="Checkout aman melalui Midtrans Sandbox dengan verifikasi server."
           rightBadgeLabel={badge?.label}

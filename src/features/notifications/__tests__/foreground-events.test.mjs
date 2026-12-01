@@ -6,6 +6,8 @@ import {
   getAslabFineEvents,
   getLeaveEvents,
   getSessionEvents,
+  getStudentFineEvents,
+  getStudentPaymentEvents,
 } from '../foreground-events.ts';
 
 const session = { id: 's1', title: 'Pertemuan 1', location: 'Lab B', status: 'scheduled' };
@@ -65,4 +67,47 @@ test('aslab hanya menerima event denda masuk dan pelunasan denda', () => {
   assert.equal(paidEvents.length, 1);
   assert.equal(paidEvents[0].title, 'Pembayaran Denda Masuk');
   assert.equal(paidEvents[0].route, '/payments/history');
+});
+
+test('praktikan menerima event foreground untuk denda baru dan status pembayaran pending/success/failed', () => {
+  const unpaidFine = {
+    id: 'fine_s1_u1',
+    sessionId: 's1',
+    sessionTitle: 'Dasar Pemrograman A1',
+    studentId: 'u1',
+    studentName: 'Wawan Sumanto',
+    studentIdentifier: '24060124130056',
+    attendanceId: 's1_u1',
+    amount: 5000,
+    minutesLate: 5,
+    status: 'unpaid',
+    issuedAt: '2026-11-30T01:00:00.000Z',
+    isWaived: false,
+  };
+  const fineEvents = getStudentFineEvents([], [unpaidFine]);
+  assert.equal(fineEvents.length, 1);
+  assert.equal(fineEvents[0].title, 'Tagihan Denda Baru');
+  assert.equal(fineEvents[0].route, '/payments/history');
+
+  const pendingTx = {
+    orderId: 'ORD-1',
+    fineId: 'fine_s1_u1',
+    studentId: 'u1',
+    sessionTitle: 'Dasar Pemrograman A1',
+    grossAmount: 5000,
+    transactionStatus: 'pending',
+    snapToken: 'tok',
+    redirectUrl: 'https://app.sandbox.midtrans.com/snap/v2/vtweb/tok',
+    createdAt: '2026-11-30T01:05:00.000Z',
+    updatedAt: '2026-11-30T01:05:00.000Z',
+  };
+  assert.equal(getStudentPaymentEvents([], [pendingTx])[0].title, 'Pembayaran Menunggu Penyelesaian');
+  assert.equal(
+    getStudentPaymentEvents([pendingTx], [{ ...pendingTx, transactionStatus: 'success' }])[0].title,
+    'Pembayaran Denda Berhasil',
+  );
+  assert.equal(
+    getStudentPaymentEvents([pendingTx], [{ ...pendingTx, transactionStatus: 'failed' }])[0].title,
+    'Pembayaran Denda Gagal',
+  );
 });

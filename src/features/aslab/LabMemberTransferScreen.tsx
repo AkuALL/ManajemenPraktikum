@@ -1,17 +1,25 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { SubScreenHeader } from '@/components/ui/app-header';
 import { PickerBottomSheet } from '@/components/ui/picker-bottom-sheet';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { useLabs } from '@/features/labs/firestore-labs';
+import { APP_ROUTES } from '@/features/navigation';
+import { usePracticum } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { confirmAction } from '@/lib/cross-platform-alert';
 
-import { transferLabMember, useLabMembers } from './lab-member-store';
+import { fetchAslabDirectory, transferLabMember, useLabMembers } from './lab-member-store';
 import { transferError, type LabMember } from './lab-members';
 
-const ROLE_LABELS = { student: 'Praktikan', asprak: 'Asprak', aslab: 'Aslab' };
+const ROLE_LABELS = {
+  student: 'Praktikan',
+  asprak: 'Asisten Praktikum',
+  aslab: 'Asisten Laboratorium',
+};
 type ActionColors = (typeof Colors)['light' | 'dark'];
 
 export default function LabMemberTransferScreen() {
@@ -21,21 +29,49 @@ export default function LabMemberTransferScreen() {
 }
 
 function TransferEditor({ user }: { user: { uid: string; displayName: string; identifier: string } }) {
+  const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { labs, loading: labsLoading, error: labsError, retry: retryLabs } = useLabs();
+  const { classes } = usePracticum({ sessions: false });
+  const [aslabDirectory, setAslabDirectory] = useState<Map<string, { displayName: string; identifier: string }>>(
+    () => new Map(),
+  );
   const [sourceId, setSourceId] = useState('');
   const source = labs.find((lab) => lab.id === sourceId);
   const { members, loading, error: membersError, retry: retryMembers } = useLabMembers(source);
   const [memberId, setMemberId] = useState('');
   const selected = members.find((member) => member.id === memberId);
   const [targetId, setTargetId] = useState('');
+  const [targetClassId, setTargetClassId] = useState('');
   const target = labs.find((lab) => lab.id === targetId);
-  const [picker, setPicker] = useState<'source' | 'target' | null>(null);
+  const [picker, setPicker] = useState<'source' | 'target' | 'targetClass' | null>(null);
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
   const writing = useRef(false);
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    void fetchAslabDirectory()
+      .then((map) => {
+        if (active) setAslabDirectory(map);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const targetLabClasses = useMemo(() => {
+    if (!target || selected?.role === 'aslab') return [];
+    return classes.filter(
+      (cls) =>
+        cls.labId === target.id ||
+        (cls.lab && cls.lab.trim().toLowerCase() === target.name.trim().toLowerCase()),
+    );
+  }, [classes, selected?.role, target]);
+  const selectedTargetClass = targetLabClasses.find((cls) => cls.id === targetClassId) ?? targetLabClasses[0];
 
   const visibleMembers = useMemo(() => {
     const searchText = search.trim().toLowerCase();
@@ -43,13 +79,17 @@ function TransferEditor({ user }: { user: { uid: string; displayName: string; id
       if (member.role !== 'aslab') {
         return { member, name: member.displayName, identifier: member.identifier };
       }
-      return member.userId === user.uid
-        ? { member, name: user.displayName, identifier: user.identifier }
-        : { member, name: 'Aslab penanggung jawab', identifier: member.userId };
+      if (member.userId === user.uid) {
+        return { member, name: user.displayName, identifier: user.identifier };
+      }
+      const profile = aslabDirectory.get(member.userId);
+      return profile
+        ? { member, name: profile.displayName, identifier: profile.identifier }
+        : { member, name: 'Asisten Laboratorium penanggung jawab', identifier: member.userId };
     }).filter(({ member, name, identifier }) =>
       `${name} ${identifier} ${ROLE_LABELS[member.role]}`.toLowerCase().includes(searchText)
     ).sort((a, b) => a.name.localeCompare(b.name) || a.identifier.localeCompare(b.identifier));
-  }, [members, search, user.displayName, user.identifier, user.uid]);
+  }, [aslabDirectory, members, search, user.displayName, user.identifier, user.uid]);
 
   const labOptions = useMemo(() => labs.map((lab) => ({
     value: lab.id,
@@ -63,26 +103,31 @@ function TransferEditor({ user }: { user: { uid: string; displayName: string; id
   function selectLab(id: string) {
     setError('');
     setFeedback('');
-    if (picker === 'target') {
+    if (picker === 'targetClass') {
+      setTargetClassId(id);
+    } else if (picker === 'target') {
       setTargetId(id);
+      setTargetClassId('');
     } else if (picker === 'source') {
       setSourceId(id);
       setMemberId('');
       setTargetId('');
+      setTargetClassId('');
       setSearch('');
     }
   }
 
-  async function save(member: LabMember, destinationId: string, description: string) {
+  async function save(member: LabMember, destinationId: string, description: string, destinationClassId?: string) {
     if (writing.current) return;
     writing.current = true;
     setBusy(true);
     setError('');
     setFeedback('');
     try {
-      await transferLabMember(member, destinationId, user.uid);
+      await transferLabMember(member, destinationId, user.uid, destinationClassId);
       setMemberId('');
       setTargetId('');
+      setTargetClassId('');
       setFeedback(description);
     } catch (cause) {
       const message = cause instanceof Error && cause.name !== 'FirebaseError'
@@ -102,19 +147,33 @@ function TransferEditor({ user }: { user: { uid: string; displayName: string; id
       setError(problem ?? 'Pilih lab tujuan.');
       return;
     }
+    const aslabProfile = selected.role === 'aslab' ? aslabDirectory.get(selected.userId) : undefined;
     const name = selected.role === 'aslab'
-      ? selected.userId === user.uid ? user.displayName : 'Aslab penanggung jawab'
+      ? selected.userId === user.uid
+        ? user.displayName
+        : (aslabProfile?.displayName ?? 'Asisten Laboratorium penanggung jawab')
       : selected.displayName;
     confirmAction({
       title: 'Pindahkan anggota?',
       message: `${name} akan dipindahkan dari ${source.name} ke ${target.name}. Jadwal sesi tetap mengikuti kelas asal.`,
       confirmText: 'Pindahkan',
-      onConfirm: () => void save(selected, target.id, `${name} dipindahkan ke ${target.name}.`),
+      onConfirm: () =>
+        void save(selected, target.id, `${name} dipindahkan ke ${target.name}.`, selectedTargetClass?.id),
     });
   }
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <SubScreenHeader
+        backLabel="Master Lab"
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace(APP_ROUTES.MASTER_LAB as never)
+        }
+        title="Pindahkan Anggota Lab"
+        subtitle="Transfer praktikan, asisten praktikum, atau asisten laboratorium antar laboratorium."
+      />
       <FlatList
         data={labsError || membersError || loading ? [] : visibleMembers}
         keyExtractor={({ member }) => member.id}
@@ -122,9 +181,6 @@ function TransferEditor({ user }: { user: { uid: string; displayName: string; id
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <View style={styles.section}>
-            <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
-              Pindahkan anggota lab
-            </Text>
             <TransferButton
               label={source ? `Lab asal: ${source.name}` : 'Pilih lab asal'}
               colors={colors}
@@ -199,6 +255,14 @@ function TransferEditor({ user }: { user: { uid: string; displayName: string; id
             <>
               <TransferButton label={target ? `Lab tujuan: ${target.name}` : 'Pilih lab tujuan'}
                 colors={colors} disabled={busy || !targetOptions.length} onPress={() => setPicker('target')} />
+              {targetLabClasses.length > 1 ? (
+                <TransferButton
+                  label={`Kelas tujuan: ${selectedTargetClass ? `${selectedTargetClass.courseName} · ${selectedTargetClass.className}` : 'Otomatis'}`}
+                  colors={colors}
+                  disabled={busy}
+                  onPress={() => setPicker('targetClass')}
+                />
+              ) : null}
               {!targetOptions.length ? (
                 <Text style={{ color: colors.textSecondary }}>Belum ada lab aktif lain sebagai tujuan.</Text>
               ) : null}
@@ -212,9 +276,31 @@ function TransferEditor({ user }: { user: { uid: string; displayName: string; id
       ) : null}
       <PickerBottomSheet
         visible={picker !== null}
-        title={picker === 'target' ? 'Pilih lab tujuan' : 'Pilih lab asal'}
-        options={picker === 'target' ? targetOptions : labOptions}
-        selectedValue={picker === 'target' ? targetId : sourceId}
+        title={
+          picker === 'targetClass'
+            ? 'Pilih kelas tujuan'
+            : picker === 'target'
+              ? 'Pilih lab tujuan'
+              : 'Pilih lab asal'
+        }
+        options={
+          picker === 'targetClass'
+            ? targetLabClasses.map((cls) => ({
+                value: cls.id,
+                label: `${cls.courseName} · ${cls.className}`,
+                subtitle: `${cls.memberUids?.length ?? 0} praktikan`,
+              }))
+            : picker === 'target'
+              ? targetOptions
+              : labOptions
+        }
+        selectedValue={
+          picker === 'targetClass'
+            ? (selectedTargetClass?.id ?? '')
+            : picker === 'target'
+              ? targetId
+              : sourceId
+        }
         onSelect={selectLab}
         onClose={() => setPicker(null)}
         searchable

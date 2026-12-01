@@ -4,8 +4,8 @@
  */
 import type { FineRecord, FineStatus } from '@/types';
 
-export const DEFAULT_GRACE_PERIOD_MINUTES = 1;
-export const DEFAULT_FINE_AMOUNT = 1000;
+export const DEFAULT_GRACE_PERIOD_MINUTES = 15;
+export const DEFAULT_FINE_AMOUNT = 5000;
 
 export type LatenessEvaluationInput = {
   attendedAt: unknown;
@@ -82,7 +82,7 @@ export function parseTimestampToMs(value: unknown): number | null {
 
 /**
  * Mengevaluasi apakah presensi tepat waktu atau terlambat terhadap batas grace period.
- * Basis waktu menggunakan `openedAt` sesi bila tersedia, atau fallback ke `startsAt`.
+ * Basis waktu menggunakan jadwal mulai (`startsAt`) sesi bila tersedia, atau fallback ke `openedAt`.
  */
 export function evaluateAttendanceLateness(
   input: LatenessEvaluationInput,
@@ -90,7 +90,7 @@ export function evaluateAttendanceLateness(
   const attendedAtMs = parseTimestampToMs(input.attendedAt);
   const openedAtMs = parseTimestampToMs(input.openedAt);
   const startsAtMs = parseTimestampToMs(input.startsAt);
-  const baseTimeMs = openedAtMs ?? startsAtMs;
+  const baseTimeMs = startsAtMs ?? openedAtMs;
 
   if (attendedAtMs === null || baseTimeMs === null) {
     return {

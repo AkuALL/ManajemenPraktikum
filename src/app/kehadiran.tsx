@@ -1,16 +1,17 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { ChevronRight } from 'lucide-react-native';
 
 import { AccordionGroup } from '@/components/ui/accordion-group';
 import { AppHeader, getFirstName } from '@/components/ui/app-header';
 import { PickerBottomSheet, type PickerOption } from '@/components/ui/picker-bottom-sheet';
 import { SearchFilterBar } from '@/components/ui/search-filter-bar';
 import { CardListSkeleton } from '@/components/ui/skeleton';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, type ThemeColors } from '@/constants/theme';
 import { sortAttendanceEntries, useAttendance } from '@/features/attendance';
 import { useAuth } from '@/features/auth';
-import { evaluateAttendanceLateness } from '@/features/fines';
+import { evaluateAttendanceLateness, subscribeStudentFines } from '@/features/fines';
 import { useLabs } from '@/features/labs/firestore-labs';
 import {
   LeaveAttachmentPreview,
@@ -19,14 +20,23 @@ import {
   type LeaveAttachmentMeta,
 } from '@/features/leave';
 import { formatLeaveSentiment } from '@/features/leave/sentiment';
-import { formatSessionTime, usePracticum } from '@/features/practicum';
+import { APP_ROUTES } from '@/features/navigation';
+import { formatRupiah } from '@/features/payments/payment-history-service';
+import { formatSessionDate, formatSessionTime, usePracticum } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import type { LeaveSentimentAnalysis } from '@/types';
+import type {
+  AIAnalysisResult,
+  FineRecord,
+  FineStatus,
+  LeaveSentimentAnalysis,
+} from '@/types';
 
+type HistoryTab = 'absensi' | 'denda';
 type FilterMode = 'all' | 'hadir' | 'izin';
 
 type UnifiedHistoryItem = {
   id: string;
+  sessionId: string;
   courseName: string;
   title: string;
   subtitle: string;
@@ -35,6 +45,8 @@ type UnifiedHistoryItem = {
   statusTone: 'hadir' | 'late' | 'pending' | 'approved' | 'rejected';
   hasUnreadDot?: boolean;
   sortOrder: number;
+  fine?: FineRecord;
+  aiAnalysis?: AIAnalysisResult;
   sentimentAnalysis?: LeaveSentimentAnalysis;
   attachment?: LeaveAttachmentMeta | null;
   reviewNote?: string;
@@ -44,6 +56,24 @@ const FILTER_OPTIONS: PickerOption[] = [
   { value: 'hadir', label: 'Hadir', subtitle: 'Hanya presensi yang tercatat hadir' },
   { value: 'izin', label: 'Izin', subtitle: 'Hanya status pengajuan izin (Pending / Disetujui / Ditolak)' },
 ];
+
+function getFineStatusBadge(
+  status: FineStatus,
+  colors: ThemeColors,
+): { label: string; bg: string; fg: string } {
+  switch (status) {
+    case 'paid':
+      return { label: 'Lunas', bg: colors.pacificSoft, fg: colors.pacificDark };
+    case 'waived':
+      return { label: 'Dibebaskan', bg: colors.balticSoft, fg: colors.baltic };
+    case 'pending':
+      return { label: 'Menunggu', bg: colors.surfaceMuted, fg: colors.textSecondary };
+    case 'failed':
+      return { label: 'Gagal', bg: colors.rosySoft, fg: colors.rosyDark };
+    default:
+      return { label: 'Belum bayar', bg: colors.rosySoft, fg: colors.rosyDark };
+  }
+}
 
 function formatLeaveDate(value: number | null, fallbackTime?: string): string {
   if (value === null) {
@@ -68,10 +98,64 @@ export default function AttendanceHistoryScreen() {
   const { sessions, classes } = usePracticum();
   const { labs } = useLabs();
 
+  const [activeTab, setActiveTab] = useState<HistoryTab>('absensi');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
   const [filterSheetVisible, setFilterSheetVisible] = useState(false);
   const [collapsedCourses, setCollapsedCourses] = useState<Record<string, boolean>>({});
+  const [studentFinesState, setStudentFinesState] = useState<{
+    uid: string;
+    items: FineRecord[];
+  }>({ uid: '', items: [] });
+
+  useEffect(() => {
+    if (user?.role !== 'student' || !user.uid) {
+      return undefined;
+    }
+    const uid = user.uid;
+    return subscribeStudentFines(uid, (items) => {
+      setStudentFinesState({ uid, items });
+    });
+  }, [user?.role, user?.uid]);
+
+  const studentFines = useMemo(
+    () =>
+      user?.role === 'student' && user.uid && studentFinesState.uid === user.uid
+        ? studentFinesState.items
+        : [],
+    [studentFinesState, user],
+  );
+
+  const fineBySessionId = useMemo(() => {
+    const map = new Map<string, FineRecord>();
+    studentFines.forEach((fine) => map.set(fine.sessionId, fine));
+    return map;
+  }, [studentFines]);
+
+  const activeFines = useMemo(
+    () =>
+      studentFines.filter(
+        (fine) =>
+          !fine.isWaived &&
+          (fine.status === 'unpaid' || fine.status === 'pending' || fine.status === 'failed'),
+      ),
+    [studentFines],
+  );
+
+  const sortedFines = useMemo(
+    () =>
+      [...studentFines].sort((a, b) => {
+        const aMs = Date.parse(a.issuedAt);
+        const bMs = Date.parse(b.issuedAt);
+        return (Number.isFinite(bMs) ? bMs : 0) - (Number.isFinite(aMs) ? aMs : 0);
+      }),
+    [studentFines],
+  );
+
+  const activeFinesTotal = useMemo(
+    () => activeFines.reduce((sum, fine) => sum + fine.amount, 0),
+    [activeFines],
+  );
 
   const sessionById = useMemo(
     () => new Map(sessions.map((item) => [item.id, item])),
@@ -112,6 +196,7 @@ export default function AttendanceHistoryScreen() {
 
       items.push({
         id: `att-${entry.id}`,
+        sessionId: entry.sessionId,
         courseName,
         title,
         subtitle: entry.hasPendingWrites ? 'Menunggu sinkronisasi server' : entry.attendedAt,
@@ -124,6 +209,7 @@ export default function AttendanceHistoryScreen() {
               : 'Tepat Waktu',
         statusTone: isLate ? 'late' : 'hadir',
         sortOrder: entry.attendedAtMs ?? 0,
+        fine: fineBySessionId.get(entry.sessionId),
       });
     });
 
@@ -147,6 +233,7 @@ export default function AttendanceHistoryScreen() {
             : 'pending';
       items.push({
         id: `leave-${req.id}`,
+        sessionId: req.sessionId,
         courseName,
         title,
         subtitle: formatLeaveDate(
@@ -158,6 +245,7 @@ export default function AttendanceHistoryScreen() {
         statusTone,
         hasUnreadDot: req.status === 'pending',
         sortOrder: req.createdAtMs ?? 0,
+        aiAnalysis: req.aiAnalysis,
         sentimentAnalysis: req.sentimentAnalysis,
         attachment: resolveLeaveAttachment(req),
         reviewNote: req.reviewNote,
@@ -189,7 +277,7 @@ export default function AttendanceHistoryScreen() {
       courseName,
       entries,
     }));
-  }, [classById, filterMode, labById, leaveRequests, records, searchQuery, sessionById]);
+  }, [classById, filterMode, fineBySessionId, labById, leaveRequests, records, searchQuery, sessionById]);
 
   if (user?.role !== 'student') {
     return (
@@ -216,119 +304,148 @@ export default function AttendanceHistoryScreen() {
         showsVerticalScrollIndicator={false}
       >
         <AppHeader
-          eyebrow="Riwayat Presensi & Izin"
+          eyebrow={activeTab === 'denda' ? 'Riwayat Denda' : 'Riwayat Absensi & Izin'}
           title={`Hai, ${getFirstName(user.displayName)}`}
           monoBadge={`NIM ${user.identifier}`}
           statusBadge="Semester Genap"
         />
 
         <View style={styles.bodyContainer}>
-          <SearchFilterBar
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            searchPlaceholder="Cari matkul atau modul..."
-            filterLabel={filterLabel}
-            onPressFilter={() => setFilterSheetVisible(true)}
-            isFilterActive={filterMode !== 'all'}
-            onResetFilter={() => setFilterMode('all')}
-          />
-
-          {loading && groupedCourses.length === 0 ? (
-            <CardListSkeleton count={3} label="Memuat riwayat presensi dan izin" />
-          ) : attendanceError ? (
-            <View
-              accessibilityRole="alert"
-              style={[
-                styles.emptyCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-                Gagal memuat riwayat
-              </Text>
-              <Text style={[styles.emptyBody, { color: colors.textSecondary }]}>
-                {attendanceError}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={retryAttendance}
-                style={({ pressed }) => [
-                  styles.retryBtn,
-                  { backgroundColor: colors.balticSoft },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={[styles.retryText, { color: colors.baltic }]}>Coba lagi</Text>
-              </Pressable>
-            </View>
-          ) : groupedCourses.length === 0 ? (
-            <View
-              style={[
-                styles.emptyCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-                Belum ada riwayat sesi
-              </Text>
-              <Text style={[styles.emptyBody, { color: colors.textSecondary }]}>
-                {searchQuery.trim()
-                  ? 'Tidak ada mata kuliah atau modul yang cocok dengan pencarian Anda.'
-                  : 'Catatan hadir dan pengajuan izin Anda akan muncul di sini.'}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push('/schedule')}
-                style={({ pressed }) => [
-                  styles.retryBtn,
-                  { backgroundColor: colors.pacificSoft },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={[styles.retryText, { color: colors.pacificDark }]}>
-                  Lihat Beranda
-                </Text>
-              </Pressable>
-            </View>
-          ) : (
-            groupedCourses.map((group, index) => {
-              const isExpanded =
-                collapsedCourses[group.courseName] !== undefined
-                  ? !collapsedCourses[group.courseName]
-                  : index === 0;
-
-              const hadirCount = group.entries.filter((e) => e.kind === 'hadir').length;
-              const badgeText =
-                isExpanded
-                  ? `${group.entries.length} entri`
-                  : hadirCount === group.entries.length
-                    ? `${hadirCount} Hadir`
-                    : `${group.entries.length} entri`;
-
+          <View
+            style={[
+              styles.tabSwitcher,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            {(
+              [
+                { value: 'absensi', label: 'Absensi' },
+                {
+                  value: 'denda',
+                  label:
+                    activeFines.length > 0 ? `Denda (${activeFines.length})` : 'Denda',
+                },
+              ] as const
+            ).map((tab) => {
+              const active = activeTab === tab.value;
               return (
-                <AccordionGroup
-                  key={group.courseName}
-                  title={group.courseName}
-                  badgeText={badgeText}
-                  badgeTone="pacific"
-                  expanded={isExpanded}
-                  onToggle={() =>
-                    setCollapsedCourses((prev) => ({
-                      ...prev,
-                      [group.courseName]: isExpanded,
-                    }))
-                  }
+                <Pressable
+                  key={tab.value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setActiveTab(tab.value)}
+                  style={({ pressed }) => [
+                    styles.tabSegment,
+                    active && { backgroundColor: colors.pacific },
+                    pressed && styles.pressed,
+                  ]}
                 >
-                  {group.entries.map((entry) => {
-                    const isRosy =
-                      entry.statusTone === 'pending' ||
-                      entry.statusTone === 'rejected' ||
-                      entry.statusTone === 'late';
+                  <Text
+                    style={[
+                      styles.tabSegmentText,
+                      {
+                        color: active ? '#FCFCFA' : colors.textSecondary,
+                        fontFamily: active ? FontFamily.sansBold : FontFamily.sansMedium,
+                      },
+                    ]}
+                  >
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {activeTab === 'denda' ? (
+            <>
+              <View
+                style={[
+                  styles.fineSummaryPanel,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+              >
+                <View style={styles.fineSummaryRow}>
+                  <View style={styles.fineSummaryCol}>
+                    <Text style={[styles.fineSummaryLabel, { color: colors.textSecondary }]}>
+                      Tagihan aktif
+                    </Text>
+                    <Text
+                      style={[
+                        styles.fineSummaryValue,
+                        { color: activeFines.length > 0 ? colors.rosyDark : colors.textPrimary },
+                      ]}
+                    >
+                      {activeFines.length > 0
+                        ? formatRupiah(activeFinesTotal)
+                        : 'Rp 0'}
+                    </Text>
+                    <Text style={[styles.fineSummaryHint, { color: colors.textSubtle }]}>
+                      {activeFines.length} belum lunas
+                    </Text>
+                  </View>
+
+                  <View style={[styles.fineSummaryDivider, { backgroundColor: colors.border }]} />
+
+                  <View style={styles.fineSummaryCol}>
+                    <Text style={[styles.fineSummaryLabel, { color: colors.textSecondary }]}>
+                      Total denda
+                    </Text>
+                    <Text style={[styles.fineSummaryValue, { color: colors.textPrimary }]}>
+                      {studentFines.length}
+                    </Text>
+                    <Text style={[styles.fineSummaryHint, { color: colors.textSubtle }]}>
+                      Catatan semester ini
+                    </Text>
+                  </View>
+                </View>
+
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push(APP_ROUTES.PAYMENT_HISTORY as never)}
+                  style={({ pressed }) => [
+                    styles.fineHistoryLinkRow,
+                    { borderTopColor: colors.border },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={[styles.fineHistoryLinkText, { color: colors.baltic }]}>
+                    Lihat riwayat transaksi lengkap
+                  </Text>
+                  <ChevronRight size={16} color={colors.baltic} strokeWidth={1.75} />
+                </Pressable>
+              </View>
+
+              {sortedFines.length === 0 ? (
+                <View
+                  style={[
+                    styles.emptyCard,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                >
+                  <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                    Tidak ada tagihan denda
+                  </Text>
+                  <Text style={[styles.emptyBody, { color: colors.textSecondary }]}>
+                    Presensi tepat waktu selama grace period tidak menimbulkan tagihan denda.
+                  </Text>
+                </View>
+              ) : (
+                <View style={styles.finesStack}>
+                  {sortedFines.map((fine) => {
+                    const badge = getFineStatusBadge(fine.status, colors);
+                    const payable =
+                      !fine.isWaived &&
+                      (fine.status === 'unpaid' ||
+                        fine.status === 'failed' ||
+                        fine.status === 'pending');
 
                     return (
                       <View
-                        key={entry.id}
-                        style={[styles.entryRow, { backgroundColor: colors.background }]}
+                        key={fine.id}
+                        style={[
+                          styles.fineCard,
+                          { backgroundColor: colors.surface, borderColor: colors.border },
+                        ]}
                       >
                         <View style={styles.entryMainRow}>
                           <View style={styles.entryInfo}>
@@ -336,75 +453,297 @@ export default function AttendanceHistoryScreen() {
                               style={[styles.entryTitle, { color: colors.textPrimary }]}
                               numberOfLines={1}
                             >
-                              {entry.title}
+                              {fine.sessionTitle}
                             </Text>
                             <Text
                               style={[styles.entryMeta, { color: colors.textSubtle }]}
                               numberOfLines={1}
                             >
-                              {entry.subtitle}
+                              Terlambat {fine.minutesLate} menit · {formatSessionDate(fine.issuedAt)}
                             </Text>
                           </View>
-
-                          <View
-                            style={[
-                              styles.statusBadge,
-                              {
-                                backgroundColor: isRosy ? colors.rosySoft : colors.pacificSoft,
-                              },
-                            ]}
-                          >
-                            {entry.hasUnreadDot ? (
-                              <View style={[styles.dot, { backgroundColor: colors.rosy }]} />
-                            ) : null}
-                            <Text
-                              style={[
-                                styles.statusText,
-                                { color: isRosy ? colors.rosyDark : colors.pacificDark },
-                              ]}
-                            >
-                              {entry.statusLabel}
+                          <View style={[styles.statusBadge, { backgroundColor: badge.bg }]}>
+                            <Text style={[styles.statusText, { color: badge.fg }]}>
+                              {badge.label}
                             </Text>
                           </View>
                         </View>
 
-                        {entry.kind === 'izin' ? (
-                          <View style={styles.izinMetaGroup}>
-                            <View style={[styles.aiPillRow, { backgroundColor: colors.pacificSoft }]}>
-                              <Text style={[styles.aiPillText, { color: colors.pacificDark }]}>
-                                Sentimen AI: {formatLeaveSentiment(entry.sentimentAnalysis)}
-                              </Text>
-                            </View>
-
-                            {entry.attachment ? (
-                              <LeaveAttachmentPreview attachment={entry.attachment} compact />
-                            ) : null}
-
-                            {entry.reviewNote ? (
-                              <View
-                                style={[
-                                  styles.reviewNoteBox,
-                                  {
-                                    backgroundColor: colors.surface,
-                                    borderColor: colors.border,
-                                  },
-                                ]}
-                              >
-                                <Text
-                                  style={[styles.reviewNoteText, { color: colors.textSecondary }]}
-                                >
-                                  Catatan Asisten: {entry.reviewNote}
-                                </Text>
-                              </View>
-                            ) : null}
-                          </View>
-                        ) : null}
+                        <View style={styles.fineFooterRow}>
+                          <Text style={[styles.fineAmountText, { color: colors.textPrimary }]}>
+                            {formatRupiah(fine.amount)}
+                          </Text>
+                          {payable ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              onPress={() =>
+                                router.push({
+                                  pathname: APP_ROUTES.PAYMENT_CHECKOUT as never,
+                                  params: { fineId: fine.id },
+                                } as never)
+                              }
+                              style={({ pressed }) => [
+                                styles.payNowBtn,
+                                { backgroundColor: colors.baltic },
+                                pressed && styles.pressed,
+                              ]}
+                            >
+                              <Text style={styles.payNowText}>Bayar</Text>
+                            </Pressable>
+                          ) : fine.isWaived && fine.waiveReason ? (
+                            <Text
+                              style={[styles.waiveReasonText, { color: colors.textSecondary }]}
+                              numberOfLines={1}
+                            >
+                              {fine.waiveReason}
+                            </Text>
+                          ) : null}
+                        </View>
                       </View>
                     );
                   })}
-                </AccordionGroup>
-              );
-            })
+                </View>
+              )}
+            </>
+          ) : (
+            <>
+              {activeFines.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setActiveTab('denda')}
+                  style={({ pressed }) => [
+                    styles.aiPillRow,
+                    {
+                      backgroundColor: colors.rosySoft,
+                      borderColor: colors.rosyBorder,
+                      borderWidth: 1,
+                      justifyContent: 'space-between',
+                      paddingVertical: 10,
+                      paddingHorizontal: 14,
+                      borderRadius: 16,
+                    },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={[styles.aiPillText, { color: colors.rosyDark }]}>
+                    {activeFines.length} tagihan denda belum lunas ({formatRupiah(activeFinesTotal)})
+                  </Text>
+                  <Text style={[styles.statusText, { color: colors.rosy }]}>Lihat →</Text>
+                </Pressable>
+              ) : null}
+
+              <SearchFilterBar
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                searchPlaceholder="Cari matkul atau modul..."
+                filterLabel={filterLabel}
+                onPressFilter={() => setFilterSheetVisible(true)}
+                isFilterActive={filterMode !== 'all'}
+                onResetFilter={() => setFilterMode('all')}
+              />
+
+              {loading && groupedCourses.length === 0 ? (
+                <CardListSkeleton count={3} label="Memuat riwayat presensi dan izin" />
+              ) : attendanceError ? (
+                <View
+                  accessibilityRole="alert"
+                  style={[
+                    styles.emptyCard,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                >
+                  <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                    Gagal memuat riwayat
+                  </Text>
+                  <Text style={[styles.emptyBody, { color: colors.textSecondary }]}>
+                    {attendanceError}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={retryAttendance}
+                    style={({ pressed }) => [
+                      styles.retryBtn,
+                      { backgroundColor: colors.balticSoft },
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={[styles.retryText, { color: colors.baltic }]}>Coba lagi</Text>
+                  </Pressable>
+                </View>
+              ) : groupedCourses.length === 0 ? (
+                <View
+                  style={[
+                    styles.emptyCard,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                >
+                  <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                    Belum ada riwayat sesi
+                  </Text>
+                  <Text style={[styles.emptyBody, { color: colors.textSecondary }]}>
+                    {searchQuery.trim()
+                      ? 'Tidak ada mata kuliah atau modul yang cocok dengan pencarian Anda.'
+                      : 'Catatan hadir dan pengajuan izin Anda akan muncul di sini.'}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push('/schedule')}
+                    style={({ pressed }) => [
+                      styles.retryBtn,
+                      { backgroundColor: colors.pacificSoft },
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={[styles.retryText, { color: colors.pacificDark }]}>
+                      Lihat Beranda
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : (
+                groupedCourses.map((group, index) => {
+                  const isExpanded =
+                    collapsedCourses[group.courseName] !== undefined
+                      ? !collapsedCourses[group.courseName]
+                      : index === 0;
+
+                  const hadirCount = group.entries.filter((e) => e.kind === 'hadir').length;
+                  const badgeText =
+                    isExpanded
+                      ? `${group.entries.length} entri`
+                      : hadirCount === group.entries.length
+                        ? `${hadirCount} Hadir`
+                        : `${group.entries.length} entri`;
+
+                  return (
+                    <AccordionGroup
+                      key={group.courseName}
+                      title={group.courseName}
+                      badgeText={badgeText}
+                      badgeTone="pacific"
+                      expanded={isExpanded}
+                      onToggle={() =>
+                        setCollapsedCourses((prev) => ({
+                          ...prev,
+                          [group.courseName]: isExpanded,
+                        }))
+                      }
+                    >
+                      {group.entries.map((entry) => {
+                        const isRosy =
+                          entry.statusTone === 'pending' ||
+                          entry.statusTone === 'rejected' ||
+                          entry.statusTone === 'late';
+
+                        return (
+                          <View
+                            key={entry.id}
+                            style={[styles.entryRow, { backgroundColor: colors.background }]}
+                          >
+                            <View style={styles.entryMainRow}>
+                              <View style={styles.entryInfo}>
+                                <Text
+                                  style={[styles.entryTitle, { color: colors.textPrimary }]}
+                                  numberOfLines={1}
+                                >
+                                  {entry.title}
+                                </Text>
+                                <Text
+                                  style={[styles.entryMeta, { color: colors.textSubtle }]}
+                                  numberOfLines={1}
+                                >
+                                  {entry.subtitle}
+                                </Text>
+                              </View>
+
+                              <View
+                                style={[
+                                  styles.statusBadge,
+                                  {
+                                    backgroundColor: isRosy ? colors.rosySoft : colors.pacificSoft,
+                                  },
+                                ]}
+                              >
+                                {entry.hasUnreadDot ? (
+                                  <View style={[styles.dot, { backgroundColor: colors.rosy }]} />
+                                ) : null}
+                                <Text
+                                  style={[
+                                    styles.statusText,
+                                    { color: isRosy ? colors.rosyDark : colors.pacificDark },
+                                  ]}
+                                >
+                                  {entry.statusLabel}
+                                </Text>
+                              </View>
+                            </View>
+
+                            {entry.kind === 'hadir' &&
+                            entry.fine &&
+                            !entry.fine.isWaived &&
+                            (entry.fine.status === 'unpaid' ||
+                              entry.fine.status === 'pending' ||
+                              entry.fine.status === 'failed') ? (
+                              <Pressable
+                                accessibilityRole="button"
+                                onPress={() =>
+                                  router.push({
+                                    pathname: APP_ROUTES.PAYMENT_CHECKOUT as never,
+                                    params: { fineId: entry.fine!.id },
+                                  } as never)
+                                }
+                                style={({ pressed }) => [
+                                  styles.aiPillRow,
+                                  { backgroundColor: colors.rosySoft },
+                                  pressed && styles.pressed,
+                                ]}
+                              >
+                                <Text style={[styles.aiPillText, { color: colors.rosyDark }]}>
+                                  Denda {formatRupiah(entry.fine.amount)} · Bayar sekarang →
+                                </Text>
+                              </Pressable>
+                            ) : null}
+
+                            {entry.kind === 'izin' ? (
+                              <View style={styles.izinMetaGroup}>
+                                <View style={[styles.aiPillRow, { backgroundColor: colors.pacificSoft }]}>
+                                  <Text style={[styles.aiPillText, { color: colors.pacificDark }]}>
+                                    {entry.aiAnalysis?.status === 'completed'
+                                      ? `Analisis AI: ${entry.aiAnalysis.summary}`
+                                      : `Sentimen AI: ${formatLeaveSentiment(entry.sentimentAnalysis)}`}
+                                  </Text>
+                                </View>
+
+                                {entry.attachment ? (
+                                  <LeaveAttachmentPreview attachment={entry.attachment} compact />
+                                ) : null}
+
+                                {entry.reviewNote ? (
+                                  <View
+                                    style={[
+                                      styles.reviewNoteBox,
+                                      {
+                                        backgroundColor: colors.surface,
+                                        borderColor: colors.border,
+                                      },
+                                    ]}
+                                  >
+                                    <Text
+                                      style={[styles.reviewNoteText, { color: colors.textSecondary }]}
+                                    >
+                                      Catatan Asisten: {entry.reviewNote}
+                                    </Text>
+                                  </View>
+                                ) : null}
+                              </View>
+                            ) : null}
+                          </View>
+                        );
+                      })}
+                    </AccordionGroup>
+                  );
+                })
+              )}
+            </>
           )}
         </View>
       </ScrollView>
@@ -437,6 +776,103 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: 14,
     gap: 12,
+  },
+  tabSwitcher: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4,
+  },
+  tabSegment: {
+    flex: 1,
+    height: 36,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabSegmentText: {
+    fontSize: 13,
+  },
+  fineSummaryPanel: {
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  fineSummaryRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    paddingVertical: 12,
+  },
+  fineSummaryCol: {
+    flex: 1,
+    paddingHorizontal: 14,
+    gap: 3,
+  },
+  fineSummaryDivider: {
+    width: 1,
+  },
+  fineSummaryLabel: {
+    fontFamily: FontFamily.sansMedium,
+    fontSize: 12,
+  },
+  fineSummaryValue: {
+    fontFamily: FontFamily.displayBold,
+    fontSize: 19,
+    lineHeight: 24,
+    fontVariant: ['tabular-nums'],
+  },
+  fineSummaryHint: {
+    fontFamily: FontFamily.sansRegular,
+    fontSize: 11,
+  },
+  fineHistoryLinkRow: {
+    borderTopWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  fineHistoryLinkText: {
+    fontFamily: FontFamily.sansSemiBold,
+    fontSize: 13,
+  },
+  finesStack: {
+    gap: 10,
+  },
+  fineCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+    gap: 10,
+  },
+  fineFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  fineAmountText: {
+    fontFamily: FontFamily.monoMedium,
+    fontSize: 14,
+    fontVariant: ['tabular-nums'],
+  },
+  payNowBtn: {
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  payNowText: {
+    fontFamily: FontFamily.sansBold,
+    fontSize: 12.5,
+    color: '#FCFCFA',
+  },
+  waiveReasonText: {
+    flex: 1,
+    textAlign: 'right',
+    fontFamily: FontFamily.sansRegular,
+    fontSize: 12,
   },
   guard: {
     flex: 1,

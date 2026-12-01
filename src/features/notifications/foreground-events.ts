@@ -1,5 +1,5 @@
 import type { PracticumSession } from '../practicum/types';
-import type { FineRecord, LeaveRequest, UserRole } from '../../types';
+import type { FineRecord, LeaveRequest, PaymentTransaction, UserRole } from '../../types';
 
 export type ForegroundEvent = { id: string; title: string; body: string; route: string; sessionId?: string };
 
@@ -65,6 +65,59 @@ export function getAslabFineEvents(previous: FineRecord[], current: FineRecord[]
         id: `fine-new-${fine.id}`,
         title: 'Denda Masuk',
         body: `${fine.studentName} terkena denda ${fine.sessionTitle} (${formatRupiah(fine.amount)}).`,
+        route: '/payments/history',
+      }];
+    }
+    return [];
+  });
+}
+
+export function getStudentFineEvents(previous: FineRecord[], current: FineRecord[]): ForegroundEvent[] {
+  const old = new Map(previous.map((fine) => [fine.id, fine]));
+  return current.flatMap((fine) => {
+    if (fine.isWaived || fine.status === 'waived' || fine.status === 'paid') return [];
+    const prior = old.get(fine.id);
+    if (!prior) {
+      return [{
+        id: `student-fine-new-${fine.id}`,
+        title: 'Tagihan Denda Baru',
+        body: `Terlambat ${fine.minutesLate} menit pada ${fine.sessionTitle} (${formatRupiah(fine.amount)}).`,
+        route: '/payments/history',
+      }];
+    }
+    return [];
+  });
+}
+
+export function getStudentPaymentEvents(
+  previous: PaymentTransaction[],
+  current: PaymentTransaction[],
+): ForegroundEvent[] {
+  const old = new Map(previous.map((tx) => [tx.orderId, tx]));
+  return current.flatMap((tx) => {
+    const prior = old.get(tx.orderId);
+    if (prior?.transactionStatus === tx.transactionStatus) return [];
+    if (tx.transactionStatus === 'success') {
+      return [{
+        id: `student-pay-success-${tx.orderId}`,
+        title: 'Pembayaran Denda Berhasil',
+        body: `Pembayaran ${tx.sessionTitle} (${formatRupiah(tx.grossAmount)}) telah diverifikasi.`,
+        route: '/payments/history',
+      }];
+    }
+    if (tx.transactionStatus === 'failed') {
+      return [{
+        id: `student-pay-failed-${tx.orderId}`,
+        title: 'Pembayaran Denda Gagal',
+        body: `Transaksi ${tx.sessionTitle} (${formatRupiah(tx.grossAmount)}) gagal atau kedaluwarsa.`,
+        route: '/payments/history',
+      }];
+    }
+    if (tx.transactionStatus === 'pending' && prior?.transactionStatus !== 'pending') {
+      return [{
+        id: `student-pay-pending-${tx.orderId}`,
+        title: 'Pembayaran Menunggu Penyelesaian',
+        body: `Selesaikan pembayaran ${tx.sessionTitle} (${formatRupiah(tx.grossAmount)}) sebelum kedaluwarsa.`,
         route: '/payments/history',
       }];
     }

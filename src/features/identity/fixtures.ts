@@ -47,7 +47,7 @@ export const ASLAB_FIXTURES: IdentityFixtureItem[] = [
     name: 'Asisten Laboratorium',
     identifier: 'ASLAB-001',
     role: 'aslab',
-    description: 'Asisten Lab',
+    description: 'Asisten Laboratorium',
   },
 ];
 

@@ -79,14 +79,19 @@ test('evaluateAttendanceLateness handles exact grace period boundary and 1ms lat
   assert.equal(sixMinLate.minutesLate, 6);
 });
 
-test('evaluateAttendanceLateness falls back to startsAt and default grace period', () => {
+test('evaluateAttendanceLateness prioritizes startsAt over openedAt and uses default grace period', () => {
   const startsAt = '2026-11-28T10:00:00.000Z';
+  const openedAtLate = '2026-11-28T10:10:00.000Z';
   const startsMs = Date.parse(startsAt);
   const defaultDeadline = startsMs + DEFAULT_GRACE_PERIOD_MINUTES * 60_000;
+
+  assert.equal(DEFAULT_GRACE_PERIOD_MINUTES, 15);
+  assert.equal(DEFAULT_FINE_AMOUNT, 5000);
 
   const lateResult = evaluateAttendanceLateness({
     attendedAt: defaultDeadline + 2 * 60_000,
     startsAt,
+    openedAt: openedAtLate,
   });
   assert.equal(lateResult.attendanceStatus, 'late');
   assert.equal(lateResult.isLate, true);

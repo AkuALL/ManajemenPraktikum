@@ -13,6 +13,7 @@ import { useIdentity } from '@/features/identity';
 import { getPracticumAdapter, isFirebaseConfigured } from './adapter';
 import type {
   AddMemberInput,
+  AssistantCandidate,
   ClassMember,
   CreateClassInput,
   CreateSessionInput,
@@ -50,6 +51,7 @@ interface PracticumContextType {
   updateClass: (classId: string, input: UpdateClassInput) => Promise<void>;
   deleteClass: (classId: string) => Promise<void>;
   getRegisteredStudents: () => Promise<StudentCandidate[]>;
+  getRegisteredAssistants: () => Promise<AssistantCandidate[]>;
   getClassMembers: (classId: string) => Promise<ClassMember[]>;
   addMember: (classId: string, input: AddMemberInput) => Promise<ClassMember>;
   removeMember: (classId: string, memberId: string) => Promise<void>;
@@ -208,13 +210,69 @@ export function PracticumProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const createClass = useCallback((input: CreateClassInput) => runOperation(() => adapter.createClass(input, currentUserId), 'Gagal membuat kelas.'), [adapter, currentUserId, runOperation]);
-  const updateClass = useCallback((classId: string, input: UpdateClassInput) => runOperation(() => adapter.updateClass(classId, input), 'Gagal memperbarui kelas.'), [adapter, runOperation]);
-  const deleteClass = useCallback((classId: string) => runOperation(() => adapter.deleteClass(classId, currentUserId), 'Gagal menghapus kelas.'), [adapter, currentUserId, runOperation]);
-  const getRegisteredStudents = useCallback(() => runOperation(() => adapter.getRegisteredStudents(), 'Gagal memuat daftar praktikan.'), [adapter, runOperation]);
-  const getClassMembers = useCallback((classId: string) => runOperation(() => adapter.getClassMembers(classId), 'Gagal memuat anggota kelas.'), [adapter, runOperation]);
-  const addMember = useCallback((classId: string, input: AddMemberInput) => runOperation(() => adapter.addMember(classId, input), 'Gagal menambah anggota.'), [adapter, runOperation]);
-  const removeMember = useCallback((classId: string, memberId: string) => runOperation(() => adapter.removeMember(classId, memberId), 'Gagal menghapus anggota.'), [adapter, runOperation]);
+  const assertAslab = useCallback(() => {
+    if (currentUserRole !== 'aslab') {
+      throw new Error('Hanya Asisten Laboratorium yang dapat mengelola kelas dan anggota.');
+    }
+  }, [currentUserRole]);
+
+  const createClass = useCallback(
+    (input: CreateClassInput) =>
+      runOperation(() => {
+        assertAslab();
+        return adapter.createClass(input, currentUserId);
+      }, 'Gagal membuat kelas.'),
+    [adapter, assertAslab, currentUserId, runOperation],
+  );
+  const updateClass = useCallback(
+    (classId: string, input: UpdateClassInput) =>
+      runOperation(() => {
+        assertAslab();
+        return adapter.updateClass(classId, input);
+      }, 'Gagal memperbarui kelas.'),
+    [adapter, assertAslab, runOperation],
+  );
+  const deleteClass = useCallback(
+    (classId: string) =>
+      runOperation(() => {
+        assertAslab();
+        return adapter.deleteClass(classId, currentUserId);
+      }, 'Gagal menghapus kelas.'),
+    [adapter, assertAslab, currentUserId, runOperation],
+  );
+  const getRegisteredStudents = useCallback(
+    () => runOperation(() => adapter.getRegisteredStudents(), 'Gagal memuat daftar praktikan.'),
+    [adapter, runOperation],
+  );
+  const getRegisteredAssistants = useCallback(
+    () =>
+      runOperation(
+        () => adapter.getRegisteredAssistants(),
+        'Gagal memuat daftar asisten praktikum.',
+      ),
+    [adapter, runOperation],
+  );
+  const getClassMembers = useCallback(
+    (classId: string) =>
+      runOperation(() => adapter.getClassMembers(classId), 'Gagal memuat anggota kelas.'),
+    [adapter, runOperation],
+  );
+  const addMember = useCallback(
+    (classId: string, input: AddMemberInput) =>
+      runOperation(() => {
+        assertAslab();
+        return adapter.addMember(classId, input);
+      }, 'Gagal menambah anggota.'),
+    [adapter, assertAslab, runOperation],
+  );
+  const removeMember = useCallback(
+    (classId: string, memberId: string) =>
+      runOperation(() => {
+        assertAslab();
+        return adapter.removeMember(classId, memberId);
+      }, 'Gagal menghapus anggota.'),
+    [adapter, assertAslab, runOperation],
+  );
   const createSession = useCallback((input: CreateSessionInput) => runOperation(() => adapter.createSession(input, currentUserId), 'Gagal membuat sesi.'), [adapter, currentUserId, runOperation]);
   const updateSession = useCallback((sessionId: string, input: UpdateSessionInput) => runOperation(() => adapter.updateSession(sessionId, input), 'Gagal memperbarui sesi.'), [adapter, runOperation]);
   const deleteSession = useCallback((sessionId: string) => runOperation(() => adapter.deleteSession(sessionId, currentUserId), 'Gagal menghapus sesi.'), [adapter, currentUserId, runOperation]);
@@ -231,11 +289,11 @@ export function PracticumProvider({ children }: { children: ReactNode }) {
     classesFromCache: classSnapshot?.fromCache ?? false,
     sessionsFromCache: sessionSnapshot?.fromCache ?? false,
     error, isFirebaseActive, clearError, retryClasses, retrySessions, retryData,
-    createClass, updateClass, deleteClass, getRegisteredStudents, getClassMembers, addMember, removeMember,
+    createClass, updateClass, deleteClass, getRegisteredStudents, getRegisteredAssistants, getClassMembers, addMember, removeMember,
     createSession, updateSession, deleteSession, openSession, closeSession, registerConsumer,
   }), [
     addMember, classes, classesError, classSnapshot?.fromCache, clearError, closeSession,
-    createClass, createSession, deleteClass, deleteSession, error, getClassMembers, getRegisteredStudents,
+    createClass, createSession, deleteClass, deleteSession, error, getClassMembers, getRegisteredAssistants, getRegisteredStudents,
     isFirebaseActive, loadingClasses, loadingSessions, openSession, registerConsumer, removeMember, retryClasses,
     retryData, retrySessions, sessions, sessionsError, sessionSnapshot?.fromCache, updateClass,
     updateSession,

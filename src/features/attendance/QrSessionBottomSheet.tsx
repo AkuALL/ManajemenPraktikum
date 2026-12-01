@@ -22,6 +22,7 @@ type QrSessionBottomSheetProps = {
   classId?: string;
   sessionTitle: string;
   subtitle: string;
+  radiusMeters?: number;
   sessionStatus?: 'scheduled' | 'open' | 'closed';
   onOpenSession?: () => Promise<void>;
 };
@@ -33,7 +34,7 @@ function formatRemaining(milliseconds: number): string {
 
 /** QR asli: token disimpan privat pada Firestore dan berlaku lima menit. */
 export function QrSessionBottomSheet({
-  visible, onClose, sessionId, classId, sessionTitle, subtitle, sessionStatus = 'open', onOpenSession,
+  visible, onClose, sessionId, classId, sessionTitle, subtitle, radiusMeters, sessionStatus = 'open', onOpenSession,
 }: QrSessionBottomSheetProps) {
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { user } = useAuth();
@@ -135,7 +136,9 @@ export function QrSessionBottomSheet({
         ) : payload ? (
           <View style={[styles.qrPanel, { backgroundColor: colors.background, borderColor: colors.border }]}>
             <View style={[styles.qrFrame, { borderColor: colors.border }]}><QRCode value={payload} size={184} backgroundColor="#FCFCFA" color="#0D2336" /></View>
-            <Text style={[styles.codeLabel, { color: colors.textPrimary }]}>QR aktif untuk presensi radius 50 m</Text>
+            <Text style={[styles.codeLabel, { color: colors.textPrimary }]}>
+              {`QR aktif untuk presensi radius ${radiusMeters ?? 50} m`}
+            </Text>
             <Text style={[styles.timer, { color: colors.rosyDark }]}>Berlaku {formatRemaining(remainingMs)} menit</Text>
             <Text style={[styles.hint, { color: colors.textSecondary }]}>Token tidak dapat dipakai lagi setelah masa berlaku berakhir.</Text>
           </View>

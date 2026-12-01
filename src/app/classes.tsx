@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Plus, SlidersHorizontal } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { Plus } from 'lucide-react-native';
 
 import { AppHeader, getFirstName } from '@/components/ui/app-header';
 import { PickerBottomSheet, type PickerOption } from '@/components/ui/picker-bottom-sheet';
@@ -9,7 +10,9 @@ import { SearchFilterBar } from '@/components/ui/search-filter-bar';
 import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useIdentity } from '@/features/identity';
+import { APP_ROUTES } from '@/features/navigation';
 import {
+  type AddMemberInput,
   ClassCard,
   ClassFormModal,
   ClassMembersModal,
@@ -30,9 +33,13 @@ const FILTER_OPTIONS: PickerOption[] = [
 ];
 
 export default function ClassesScreen() {
+  const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { activeIdentity } = useIdentity();
   const isAssistant = activeIdentity?.role === 'assistant';
+  const isAslab = activeIdentity?.role === 'aslab';
+  const canAccessClasses = isAssistant || isAslab;
+  const canManageClasses = isAslab;
 
   const {
     classes,
@@ -45,6 +52,7 @@ export default function ClassesScreen() {
     updateClass,
     deleteClass,
     getRegisteredStudents,
+    getRegisteredAssistants,
     getClassMembers,
     addMember,
     removeMember,
@@ -66,6 +74,7 @@ export default function ClassesScreen() {
     classId: string;
     title: string;
     subtitle: string;
+    radiusMeters?: number;
     status: PracticumSession['status'];
   } | null>(null);
 
@@ -126,17 +135,41 @@ export default function ClassesScreen() {
         classId: cls.id,
         title: `${cls.courseName} · ${cls.className}`,
         subtitle: cls.lab ?? sess?.location ?? 'Ruang Lab',
+        radiusMeters: sess.radiusMeters,
         status: sess.status,
       });
     },
     [sessionByClassId],
   );
 
-  const handleFormSubmit = async (input: CreateClassInput) => {
+  const handleFormSubmit = async (
+    input: CreateClassInput,
+    initialStudents?: AddMemberInput[],
+  ) => {
+    if (!canManageClasses) {
+      throw new Error('Hanya Asisten Laboratorium yang berwenang menambah atau mengubah kelas.');
+    }
     if (editingClass) {
       await updateClass(editingClass.id, input);
-    } else {
-      await createClass(input);
+      return;
+    }
+
+    const created = await createClass({ ...input, assistantIds: input.assistantIds ?? [] });
+    if (initialStudents && initialStudents.length > 0) {
+      let failedCount = 0;
+      for (const student of initialStudents) {
+        try {
+          await addMember(created.id, student);
+        } catch {
+          failedCount += 1;
+        }
+      }
+      if (failedCount > 0) {
+        showAlert(
+          'Kelas Dibuat Sebagian',
+          `Kelas berhasil dibuat, namun ${failedCount} praktikan gagal ditambahkan. Anda dapat menambahkannya lewat menu Anggota.`,
+        );
+      }
     }
   };
 
@@ -157,7 +190,7 @@ export default function ClassesScreen() {
     [deleteClass],
   );
 
-  if (!isAssistant) {
+  if (!canAccessClasses) {
     return (
       <View style={[styles.guard, { backgroundColor: colors.background }]}>
         <Text style={[styles.guardTitle, { color: colors.textPrimary }]}>
@@ -170,7 +203,7 @@ export default function ClassesScreen() {
     );
   }
 
-  const primaryLab = classes[0]?.lab ?? 'Asisten Praktikum';
+  const primaryLab = classes[0]?.lab ?? (isAslab ? 'Manajemen Kelas' : 'Asisten Praktikum');
   const filterLabel =
     FILTER_OPTIONS.find((opt) => opt.value === filterMode)?.label ?? 'Semua';
 
@@ -178,10 +211,19 @@ export default function ClassesScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <AppHeader
-          eyebrow={`Asisten Praktikum · ${primaryLab}`}
+          eyebrow={`${isAslab ? 'Asisten Laboratorium' : 'Asisten Praktikum'} · ${primaryLab}`}
           title={`Hai, ${getFirstName(activeIdentity?.displayName)}`}
           monoBadge={activeIdentity?.identifier ?? 'AST-LAB'}
           statusBadge={`${classes.length} Kelas Aktif`}
+          backLabel={isAslab ? 'Dashboard' : undefined}
+          onBack={
+            isAslab
+              ? () =>
+                  router.canGoBack()
+                    ? router.back()
+                    : router.replace(APP_ROUTES.DASHBOARD as never)
+              : undefined
+          }
         />
 
         <View style={styles.bodyContainer}>
@@ -190,24 +232,7 @@ export default function ClassesScreen() {
               Daftar kelas ({filteredClasses.length})
             </Text>
 
-            <View style={styles.headerActionPills}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: true }}
-                disabled
-                style={[
-                  styles.labChip,
-                  {
-                    backgroundColor: colors.disabledSurface,
-                    borderColor: colors.border,
-                    opacity: 0.55,
-                  },
-                ]}
-              >
-                <SlidersHorizontal size={13} color={colors.disabledText} strokeWidth={2} />
-                <Text style={[styles.labChipText, { color: colors.disabledText }]}>Lab</Text>
-              </Pressable>
-
+            {canManageClasses ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={handleOpenCreate}
@@ -220,7 +245,7 @@ export default function ClassesScreen() {
                 <Plus size={14} color="#FCFCFA" strokeWidth={2.4} />
                 <Text style={styles.createPillText}>Kelas Baru</Text>
               </Pressable>
-            </View>
+            ) : null}
           </View>
 
           <SearchFilterBar
@@ -263,7 +288,9 @@ export default function ClassesScreen() {
               </Text>
               <Text style={[styles.emptyBody, { color: colors.textSecondary }]}>
                 {classes.length === 0
-                  ? 'Tekan "+ Kelas Baru" untuk membuat kelas praktikum pertama Anda.'
+                  ? (canManageClasses
+                    ? 'Tekan "+ Kelas Baru" untuk membuat kelas praktikum pertama Anda.'
+                    : 'Belum ada kelas praktikum yang ditugaskan oleh Asisten Laboratorium.')
                   : 'Coba ubah kata kunci pencarian atau filter status kelas.'}
               </Text>
             </View>
@@ -284,6 +311,9 @@ export default function ClassesScreen() {
                     key={cls.id}
                     practicumClass={cls}
                     isAssistant={isAssistant}
+                    canManageClass={canManageClasses}
+                    canManageMembers={canAccessClasses}
+                    canShowQr={isAssistant}
                     expanded={expanded}
                     onToggleExpand={() =>
                       setExpandedMap((prev) => ({ ...prev, [cls.id]: !expanded }))
@@ -320,6 +350,7 @@ export default function ClassesScreen() {
         classId={qrTarget?.classId}
         sessionTitle={qrTarget?.title ?? ''}
         subtitle={qrTarget?.subtitle ?? ''}
+        radiusMeters={qrTarget?.radiusMeters}
         sessionStatus={qrTarget?.status}
         onOpenSession={qrTarget?.status === 'scheduled' ? () => openSession(qrTarget.sessionId) : undefined}
       />
@@ -328,19 +359,30 @@ export default function ClassesScreen() {
         visible={formModalVisible}
         initialClass={editingClass}
         onClose={() => setFormModalVisible(false)}
+        fetchAssistantCandidates={canManageClasses ? getRegisteredAssistants : undefined}
+        fetchStudentCandidates={canManageClasses ? getRegisteredStudents : undefined}
         onSubmit={handleFormSubmit}
         onDelete={handleDeleteClass}
       />
 
       <ClassMembersModal
         visible={membersModalVisible}
-        practicumClass={managingClass}
+        practicumClass={
+          managingClass
+            ? (classes.find((c) => c.id === managingClass.id) ?? managingClass)
+            : null
+        }
         allClasses={classes}
+        canManageMembers={canManageClasses}
         onClose={() => setMembersModalVisible(false)}
         fetchMembers={getClassMembers}
-        fetchStudentCandidates={getRegisteredStudents}
+        fetchStudentCandidates={canManageClasses ? getRegisteredStudents : undefined}
+        fetchAssistantCandidates={canManageClasses ? getRegisteredAssistants : undefined}
         onAddMember={addMember}
         onRemoveMember={removeMember}
+        onUpdateAssistants={(classId, assistantIds) =>
+          updateClass(classId, { assistantIds })
+        }
       />
     </View>
   );
@@ -388,24 +430,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontFamily: FontFamily.displayBold,
     fontSize: 16.5,
-  },
-  headerActionPills: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  labChip: {
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  labChipText: {
-    fontFamily: FontFamily.sansBold,
-    fontSize: 12.5,
   },
   createPill: {
     height: 36,

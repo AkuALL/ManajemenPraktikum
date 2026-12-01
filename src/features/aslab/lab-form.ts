@@ -16,8 +16,8 @@ export function makeLabDraft(lab?: StoredLab): LabDraft {
     latitude: String(location.latitude),
     longitude: String(location.longitude),
     radiusMeters: String(lab?.radiusMeters ?? DEFAULT_LAB_RADIUS_METERS),
-    defaultGracePeriodMinutes: String(lab?.defaultGracePeriodMinutes ?? 1),
-    defaultFineAmount: lab?.defaultFineAmount?.toString() ?? '',
+    defaultGracePeriodMinutes: String(lab?.defaultGracePeriodMinutes ?? 15),
+    defaultFineAmount: String(lab?.defaultFineAmount ?? 5000),
   };
 }
 

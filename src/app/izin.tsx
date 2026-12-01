@@ -111,6 +111,10 @@ export default function LeaveRequestScreen() {
     ? `${targetSession.courseName ?? targetSession.className ?? 'Praktikum'} · ${targetSession.title} · ${formatSessionTime(targetSession.startsAt)}`
     : 'Pilih sesi dari Detail Sesi untuk mengajukan izin';
 
+  if (user?.role !== 'student') {
+    return null;
+  }
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>

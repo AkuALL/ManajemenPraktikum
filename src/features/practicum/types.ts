@@ -13,6 +13,7 @@ export interface PracticumClass {
   courseName: string;
   className: string;
   lab?: string;
+  labId?: string;
   assistantIds: string[];
   memberUids?: string[];
   createdBy: string;
@@ -24,6 +25,12 @@ export interface PracticumClass {
 export interface StudentCandidate {
   userId: string;
   authUid?: string;
+  displayName: string;
+  identifier: string;
+}
+
+export interface AssistantCandidate {
+  uid: string;
   displayName: string;
   identifier: string;
 }
@@ -68,6 +75,7 @@ export interface CreateClassInput {
   courseName: string;
   className: string;
   lab?: string;
+  labId?: string;
   assistantIds?: string[];
 }
 
@@ -75,6 +83,7 @@ export interface UpdateClassInput {
   courseName?: string;
   className?: string;
   lab?: string;
+  labId?: string;
   assistantIds?: string[];
 }
 
