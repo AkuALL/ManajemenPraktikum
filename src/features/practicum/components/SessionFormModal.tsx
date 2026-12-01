@@ -15,6 +15,7 @@ import { Colors, FontFamily } from '@/constants/theme';
 import { useLabs } from '@/features/labs/firestore-labs';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
+import { resolveClassLabId } from '../class-lab';
 import { resolveSessionPolicy } from '../session-policy';
 import type { CreateSessionInput, PracticumClass, PracticumSession } from '../types';
 import {
@@ -129,10 +130,10 @@ function SessionFormContent({
   const todayDateStr = useMemo(() => defaultSessionDate(), []);
   const activeSlot =
     SESSION_TIME_SLOTS.find((slot) => slot.id === selectedSlotId) ?? SESSION_TIME_SLOTS[0];
-  const automaticLabId =
-    initialSession?.location
-      ? labs.find((lab) => lab.name.toLowerCase() === initialSession.location.toLowerCase())?.id
-      : labs[0]?.id;
+  const selectedClass = classes.find((cls) => cls.id === selectedClassId);
+  const automaticLabId = initialSession
+    ? resolveClassLabId({ lab: initialSession.location }, labs)
+    : resolveClassLabId(selectedClass, labs) ?? (selectedClass?.labId ? undefined : labs[0]?.id);
   const activeLabId = selectedLabId || automaticLabId;
   const selectedLab = labs.find((lab) => lab.id === activeLabId) ?? null;
 
@@ -233,7 +234,11 @@ function SessionFormContent({
                 return (
                   <Pressable
                     key={cls.id}
-                    onPress={() => setSelectedClassId(cls.id)}
+                    onPress={() => {
+                      if (cls.id === selectedClassId) return;
+                      setSelectedClassId(cls.id);
+                      setSelectedLabId('');
+                    }}
                     disabled={submitting}
                     style={[
                       styles.chip,
@@ -288,7 +293,7 @@ function SessionFormContent({
             Master Lab
           </Text>
           {labsLoading && storedLabs.length === 0 ? (
-            <ActivityIndicator size="small" color={colors.baltic} />
+            <ActivityIndicator size="small" color={colors.pacificDark} />
           ) : (
             <View style={styles.classChips}>
               {labs.map((lab) => {
@@ -326,7 +331,7 @@ function SessionFormContent({
           )}
           {selectedLab ? (
             <View style={[styles.labHint, { backgroundColor: colors.balticSoft }]}>
-              <Text style={[styles.labHintTitle, { color: colors.baltic }]}>
+              <Text style={[styles.labHintTitle, { color: colors.pacificDark }]}>
                 {selectedLab.building}
               </Text>
             </View>
@@ -356,9 +361,9 @@ function SessionFormContent({
               <Text style={[styles.selectorSecondary, { color: colors.textSubtle }]}>{date}</Text>
             </View>
             {showCalendar ? (
-              <ChevronUp size={16} color={colors.baltic} strokeWidth={2.2} />
+              <ChevronUp size={16} color={colors.pacificDark} strokeWidth={2.2} />
             ) : (
-              <ChevronDown size={16} color={colors.baltic} strokeWidth={2.2} />
+              <ChevronDown size={16} color={colors.pacificDark} strokeWidth={2.2} />
             )}
           </Pressable>
 
@@ -492,9 +497,9 @@ function SessionFormContent({
               </Text>
             </View>
             {showSlotDropdown ? (
-              <ChevronUp size={16} color={colors.baltic} strokeWidth={2.2} />
+              <ChevronUp size={16} color={colors.pacificDark} strokeWidth={2.2} />
             ) : (
-              <ChevronDown size={16} color={colors.baltic} strokeWidth={2.2} />
+              <ChevronDown size={16} color={colors.pacificDark} strokeWidth={2.2} />
             )}
           </Pressable>
 
@@ -554,7 +559,7 @@ function SessionFormContent({
             <Text style={[styles.lockedTimeLabel, { color: colors.textSecondary }]}>
               Jam Sesi
             </Text>
-            <Text style={[styles.lockedTimeValue, { color: colors.baltic }]}>
+            <Text style={[styles.lockedTimeValue, { color: colors.pacificDark }]}>
               {startsAt} – {endsAt}
             </Text>
           </View>

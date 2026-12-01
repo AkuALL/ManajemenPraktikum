@@ -6,7 +6,6 @@ import {
   ChevronUp,
   FileText,
   MapPin,
-  Plus,
   QrCode,
 } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
@@ -24,15 +23,12 @@ import type { FineRecord } from '@/types';
 import {
   formatSessionDate,
   formatSessionTime,
-  SessionFormModal,
   SessionLifecycleButtons,
   usePracticum,
-  type CreateSessionInput,
   type PracticumSession,
 } from '@/features/practicum';
 import { sessionDateInput } from '@/features/practicum/validation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { showAlert } from '@/lib/cross-platform-alert';
 
 const SHORT_DAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'] as const;
 
@@ -119,14 +115,12 @@ export function BerandaScreen() {
     loadingSessions,
     sessionsError,
     retryData,
-    createSession,
-    updateSession,
     openSession,
     closeSession,
   } = usePracticum();
 
   const isAssistant = user?.role === 'assistant';
-  const isStudent = user?.role === 'student';
+  const isAslab = user?.role === 'aslab';
   const todayStr = useMemo(() => toIsoDateLocal(new Date()), []);
 
   const defaultAnchorDate = useMemo(() => {
@@ -142,44 +136,6 @@ export function BerandaScreen() {
   const [scheduledExpanded, setScheduledExpanded] = useState(true);
   const [closedExpanded, setClosedExpanded] = useState(false);
   const [qrSession, setQrSession] = useState<PracticumSession | null>(null);
-  const [formVisible, setFormVisible] = useState(false);
-  const [editingSession, setEditingSession] = useState<PracticumSession | null>(null);
-  const [studentFinesState, setStudentFinesState] = useState<{
-    uid: string;
-    items: FineRecord[];
-  }>({ uid: '', items: [] });
-
-  useEffect(() => {
-    if (!isStudent || !user?.uid) {
-      return undefined;
-    }
-    const uid = user.uid;
-    return subscribeStudentFines(uid, (items) => {
-      setStudentFinesState({ uid, items });
-    });
-  }, [isStudent, user?.uid]);
-
-  const studentFines = useMemo(
-    () =>
-      isStudent && user?.uid && studentFinesState.uid === user.uid
-        ? studentFinesState.items
-        : [],
-    [isStudent, studentFinesState, user],
-  );
-
-  const activeFines = useMemo(
-    () =>
-      studentFines.filter(
-        (fine) =>
-          !fine.isWaived &&
-          (fine.status === 'unpaid' || fine.status === 'pending' || fine.status === 'failed'),
-      ),
-    [studentFines],
-  );
-  const activeFinesTotal = useMemo(
-    () => activeFines.reduce((sum, fine) => sum + fine.amount, 0),
-    [activeFines],
-  );
 
   const weekAnchorDate = useMemo(
     () => shiftIsoDate(defaultAnchorDate, weekOffset * 7),
@@ -249,38 +205,7 @@ export function BerandaScreen() {
     });
   }, []);
 
-  const assignedClasses = useMemo(
-    () =>
-      isAssistant && user?.uid
-        ? classes.filter((item) => item.assistantIds.includes(user.uid))
-        : classes,
-    [classes, isAssistant, user?.uid],
-  );
-
-  const firstClassName =
-    assignedClasses[0]?.className ??
-    classes[0]?.className ??
-    (isAssistant ? 'Asisten Praktikum' : 'Praktikum');
-
-  const handleOpenCreateSession = () => {
-    if (assignedClasses.length === 0) {
-      showAlert(
-        'Belum Ada Kelas Ditugaskan',
-        'Belum ada kelas yang ditugaskan kepada Anda.',
-      );
-      return;
-    }
-    setEditingSession(null);
-    setFormVisible(true);
-  };
-
-  const handleSessionFormSubmit = async (input: CreateSessionInput) => {
-    if (editingSession) {
-      await updateSession(editingSession.id, input);
-    } else {
-      await createSession(input);
-    }
-  };
+  const firstClassName = isAslab ? 'Asisten Lab' : classes[0]?.className ?? (isAssistant ? 'Asisten Praktikum' : 'Praktikum');
 
   if (!user || user.role === 'aslab') {
     return null;
@@ -296,7 +221,7 @@ export function BerandaScreen() {
           eyebrow={`${formattedHeaderDate} · ${firstClassName}`}
           title={`Hai, ${getFirstName(user?.displayName)}`}
           monoBadge={
-            isAssistant
+            isAssistant || isAslab
               ? user?.identifier ?? 'AST-LAB'
               : `NIM ${user?.identifier ?? '-'}`
           }
@@ -442,15 +367,22 @@ export function BerandaScreen() {
             <View style={styles.assistantBar}>
               <Pressable
                 accessibilityRole="button"
-                onPress={handleOpenCreateSession}
+                accessibilityLabel="Buka Master Lab"
+                onPress={() => router.push(APP_ROUTES.MASTER_LAB as never)}
                 style={({ pressed }) => [
                   styles.assistantActionBtn,
-                  { backgroundColor: colors.rosy },
+                  {
+                    backgroundColor: colors.pacificSoft,
+                    borderColor: colors.pacificLight,
+                    borderWidth: 1,
+                  },
                   pressed && styles.pressed,
                 ]}
               >
-                <Plus size={15} color="#FCFCFA" strokeWidth={2.4} />
-                <Text style={styles.assistantActionPrimaryText}>Tambah Sesi</Text>
+                <SlidersHorizontal size={15} color={colors.pacificDark} strokeWidth={2} />
+                <Text style={[styles.assistantActionSecondaryText, { color: colors.pacificDark }]}>
+                  Master Lab
+                </Text>
               </Pressable>
             </View>
           ) : null}
@@ -817,16 +749,6 @@ export function BerandaScreen() {
         }
       />
 
-      <SessionFormModal
-        visible={formVisible}
-        classes={assignedClasses}
-        initialSession={editingSession}
-        onClose={() => {
-          setFormVisible(false);
-          setEditingSession(null);
-        }}
-        onSubmit={handleSessionFormSubmit}
-      />
     </View>
   );
 }
@@ -965,11 +887,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-  },
-  assistantActionPrimaryText: {
-    fontFamily: FontFamily.sansBold,
-    fontSize: 12.5,
-    color: '#FCFCFA',
   },
   assistantActionSecondaryText: {
     fontFamily: FontFamily.sansBold,

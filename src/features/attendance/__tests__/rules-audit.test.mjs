@@ -93,7 +93,7 @@ test('firestore.rules validates practicum text, session timestamps, and requires
   const masterLabHelper = extractBlock('function matchesMasterLabData(lab)', 1600);
   const sessionTransitionHelper = extractBlock('function validSessionStatusTransition()', 2100);
   const sessionUpdateHelper = extractBlock('function validSessionUpdate()', 3000);
-  const sessionsMatch = extractBlock('match /sessions/{sessionId}', 1200);
+  const sessionsMatch = extractBlock('match /sessions/{sessionId}', 1700);
 
   assert.match(rulesText, /function labPath\(labId\)/);
   assert.match(masterLabHelper, /lab\.isActive == true/);
@@ -147,8 +147,10 @@ test('firestore.rules validates practicum text, session timestamps, and requires
   assert.match(sessionsMatch, /allow delete:\s*if false;/);
   assert.match(
     sessionsMatch,
-    /!get\(classPath\(request\.resource\.data\.classId\)\)\.data\.get\('archived', false\)/,
+    /allow create: if hasRole\('aslab'\)[\s\S]*!getAfter\(classPath\(request\.resource\.data\.classId\)\)\.data\.get\('archived', false\)/,
   );
+  assert.match(sessionsMatch, /allow update: if hasRole\('aslab'\)\s*&& resource\.data\.status == 'scheduled'\s*&& request\.resource\.data\.status == 'scheduled'/);
+  assert.match(sessionsMatch, /allow update: if hasRole\('assistant'\) && isClassAssistant\(resource\.data\.classId\)/);
 });
 
 // Pure predicate mirror of AL-owned firestore.rules sections for allow/deny matrix verification.
@@ -610,7 +612,7 @@ function evalSessionRule(op, ctx) {
   const isClassAssistant = Boolean(classDoc?.assistantIds?.includes(auth.uid));
 
   if (op === 'create') {
-    if (callerRole !== 'assistant' || !isClassAssistant || classDoc?.archived === true) {
+    if (callerRole !== 'aslab' || !classDoc || classDoc.archived === true) {
       return false;
     }
     return (
@@ -629,10 +631,12 @@ function evalSessionRule(op, ctx) {
   }
 
   if (op === 'update') {
-    if (!existingData || !db?.classes?.[existingData.classId]?.assistantIds?.includes(auth.uid)) {
-      return false;
-    }
-    if (existingData.status === 'cancelled') return false;
+    if (!existingData) return false;
+    const allowAslabEdit = callerRole === 'aslab' && existingData.status === 'scheduled' && reqData.status === 'scheduled';
+    const allowAssistantLifecycle = callerRole === 'assistant' && isClassAssistant
+      && ((existingData.status === 'scheduled' && reqData.status === 'open')
+        || (existingData.status === 'open' && reqData.status === 'closed'));
+    if (!allowAslabEdit && !allowAssistantLifecycle) return false;
     const changed = Object.keys(reqData).filter((k) => reqData[k] !== existingData[k]);
     const locationChanged = changed.some((k) =>
       ['location', 'labId', 'locationName', 'latitude', 'longitude', 'radiusMeters'].includes(k),
@@ -684,7 +688,7 @@ function evalSessionRule(op, ctx) {
 
 test('session create/update rules enforce future startsAt, post-open lock, and Master Lab matching', () => {
   const db = {
-    users: { ast1: { role: 'assistant' } },
+    users: { ast1: { role: 'assistant' }, aslab1: { role: 'aslab' } },
     classes: { c1: { assistantIds: ['ast1'] } },
     labs: {
       'lab-b': {
@@ -722,15 +726,16 @@ test('session create/update rules enforce future startsAt, post-open lock, and M
     startsAt: SERVER_TIME + 60 * 60 * 1000,
     endsAt: SERVER_TIME + 3 * 60 * 60 * 1000,
     status: 'scheduled',
-    createdBy: 'ast1',
+    createdBy: 'aslab1',
     createdAt: SERVER_TIME,
     updatedAt: SERVER_TIME,
   };
 
-  assert.equal(evalSessionRule('create', { auth: { uid: 'ast1' }, reqData: baseSession, db }), true);
+  assert.equal(evalSessionRule('create', { auth: { uid: 'aslab1' }, reqData: baseSession, db }), true);
+  assert.equal(evalSessionRule('create', { auth: { uid: 'ast1' }, reqData: { ...baseSession, createdBy: 'ast1' }, db }), false);
   assert.equal(
     evalSessionRule('create', {
-      auth: { uid: 'ast1' },
+      auth: { uid: 'aslab1' },
       reqData: { ...baseSession, startsAt: SERVER_TIME - 2 * 60 * 1000 },
       db,
     }),
@@ -738,7 +743,7 @@ test('session create/update rules enforce future startsAt, post-open lock, and M
   );
   assert.equal(
     evalSessionRule('create', {
-      auth: { uid: 'ast1' },
+      auth: { uid: 'aslab1' },
       reqData: { ...baseSession, startsAt: SERVER_TIME - 6 * 60 * 1000 },
       db,
     }),
@@ -748,12 +753,12 @@ test('session create/update rules enforce future startsAt, post-open lock, and M
   // Master Lab validation on create
   const { labId: _missingLabId, ...sessionWithoutLab } = baseSession;
   assert.equal(
-    evalSessionRule('create', { auth: { uid: 'ast1' }, reqData: sessionWithoutLab, db }),
+    evalSessionRule('create', { auth: { uid: 'aslab1' }, reqData: sessionWithoutLab, db }),
     false,
   );
   assert.equal(
     evalSessionRule('create', {
-      auth: { uid: 'ast1' },
+      auth: { uid: 'aslab1' },
       reqData: { ...baseSession, labId: 'lab-unknown' },
       db,
     }),
@@ -761,7 +766,7 @@ test('session create/update rules enforce future startsAt, post-open lock, and M
   );
   assert.equal(
     evalSessionRule('create', {
-      auth: { uid: 'ast1' },
+      auth: { uid: 'aslab1' },
       reqData: { ...baseSession, radiusMeters: 200 },
       db,
     }),
@@ -769,7 +774,7 @@ test('session create/update rules enforce future startsAt, post-open lock, and M
   );
   assert.equal(
     evalSessionRule('create', {
-      auth: { uid: 'ast1' },
+      auth: { uid: 'aslab1' },
       reqData: {
         ...baseSession,
         labId: 'lab-off',
@@ -784,10 +789,10 @@ test('session create/update rules enforce future startsAt, post-open lock, and M
     false,
   );
 
-  // Scheduled session permits metadata edit, valid Master Lab switch, and opening
+  // Aslab can edit a scheduled session and switch it to a valid Master Lab.
   assert.equal(
     evalSessionRule('update', {
-      auth: { uid: 'ast1' },
+      auth: { uid: 'aslab1' },
       existingData: baseSession,
       reqData: { ...baseSession, title: 'Pertemuan 1 (Revisi)', updatedAt: SERVER_TIME },
       db,
@@ -796,7 +801,7 @@ test('session create/update rules enforce future startsAt, post-open lock, and M
   );
   assert.equal(
     evalSessionRule('update', {
-      auth: { uid: 'ast1' },
+      auth: { uid: 'aslab1' },
       existingData: baseSession,
       reqData: {
         ...baseSession,
@@ -814,7 +819,7 @@ test('session create/update rules enforce future startsAt, post-open lock, and M
   );
   assert.equal(
     evalSessionRule('update', {
-      auth: { uid: 'ast1' },
+      auth: { uid: 'aslab1' },
       existingData: baseSession,
       reqData: { ...baseSession, latitude: -7.05, updatedAt: SERVER_TIME },
       db,
@@ -941,7 +946,7 @@ test('session create/update rules enforce future startsAt, post-open lock, and M
 
 test('soft-delete rules deny hard deletes and enforce immutable class archive and session cancellation', () => {
   const db = {
-    users: { ast1: { role: 'assistant' } },
+    users: { ast1: { role: 'assistant' }, aslab1: { role: 'aslab' } },
     labs: {
       'lab-b': {
         name: 'Lab B',
@@ -1041,14 +1046,16 @@ test('soft-delete rules deny hard deletes and enforce immutable class archive an
   // Creating a session inside an archived class is denied
   assert.equal(
     evalSessionRule('create', {
-      auth: { uid: 'ast1' },
-      reqData: { ...scheduledSession, classId: 'cArchived', createdAt: SERVER_TIME, updatedAt: SERVER_TIME },
+      auth: { uid: 'aslab1' },
+      reqData: {
+        ...scheduledSession, classId: 'cArchived', createdBy: 'aslab1', createdAt: SERVER_TIME, updatedAt: SERVER_TIME,
+      },
       db,
     }),
     false,
   );
 
-  // Cancelling a scheduled session is allowed
+  // A class assistant cannot cancel a scheduled session.
   assert.equal(
     evalSessionRule('update', {
       auth: { uid: 'ast1' },
@@ -1062,7 +1069,7 @@ test('soft-delete rules deny hard deletes and enforce immutable class archive an
       },
       db,
     }),
-    true,
+    false,
   );
 
   // Cancelling an open session is denied

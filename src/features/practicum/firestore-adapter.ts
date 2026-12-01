@@ -43,18 +43,8 @@ function mapClassDoc(id: string, data: Record<string, any>): PracticumClass {
     id,
     courseName: data.practicumName ?? '',
     className: data.className ?? '',
-    lab:
-      typeof data.lab === 'string' && data.lab.trim()
-        ? data.lab
-        : typeof data.defaultLabName === 'string'
-          ? data.defaultLabName
-          : undefined,
-    labId:
-      typeof data.labId === 'string' && data.labId.trim()
-        ? data.labId
-        : typeof data.defaultLabId === 'string'
-          ? data.defaultLabId
-          : undefined,
+    lab: data.lab,
+    labId: typeof data.labId === 'string' ? data.labId : undefined,
     assistantIds: Array.isArray(data.assistantIds) ? data.assistantIds : [],
     memberUids: Array.isArray(data.memberUids) ? data.memberUids : [],
     createdBy: data.createdBy ?? '',
@@ -98,13 +88,7 @@ function mapSessionDoc(id: string, data: Record<string, any>): PracticumSession 
   };
 }
 
-async function readSessionLab(db: Firestore, labId: string | undefined) {
-  const id = labId?.trim();
-  if (!id || id.includes('/') || id === '.' || id === '..') {
-    throw new Error('Pilih laboratorium aktif untuk sesi ini.');
-  }
-  const { doc, getDoc } = await import('firebase/firestore');
-  const lab = (await getDoc(doc(db, 'labs', id))).data();
+export function buildSessionLabSnapshot(id: string, lab: Record<string, unknown> | undefined) {
   if (
     lab?.isActive !== true ||
     typeof lab.name !== 'string' || typeof lab.latitude !== 'number' ||
@@ -122,6 +106,29 @@ async function readSessionLab(db: Firestore, labId: string | undefined) {
     radiusMeters: lab.radiusMeters,
     ...resolveSessionPolicy(undefined, lab),
   };
+}
+
+async function readSessionLab(db: Firestore, labId: string | undefined) {
+  const id = labId?.trim();
+  if (!id || id.includes('/') || id === '.' || id === '..') {
+    throw new Error('Pilih laboratorium aktif untuk sesi ini.');
+  }
+  const { doc, getDoc } = await import('firebase/firestore');
+  return buildSessionLabSnapshot(id, (await getDoc(doc(db, 'labs', id))).data());
+}
+
+export async function getActiveSessionsForConflictCheck(db: Firestore): Promise<PracticumSession[]> {
+  const { collection, getDocsFromServer, query, where } = await import('firebase/firestore');
+  const sessionsRef = collection(db, 'sessions');
+  const [scheduled, open] = await Promise.all([
+    getDocsFromServer(query(sessionsRef, where('status', '==', 'scheduled'))),
+    getDocsFromServer(query(sessionsRef, where('status', '==', 'open'))),
+  ]);
+  const sessions = new Map<string, PracticumSession>();
+  for (const snapshot of [...scheduled.docs, ...open.docs]) {
+    sessions.set(snapshot.id, mapSessionDoc(snapshot.id, snapshot.data()));
+  }
+  return [...sessions.values()];
 }
 
 function sortSessionsByStart(items: PracticumSession[]): PracticumSession[] {
@@ -265,15 +272,17 @@ export class FirestorePracticumAdapter implements PracticumPort {
 
   async updateClass(classId: string, input: UpdateClassInput): Promise<void> {
     const db = await this.getDb();
-    const { doc, serverTimestamp, updateDoc } = await import('firebase/firestore');
+    const { deleteField, doc, serverTimestamp, updateDoc } = await import('firebase/firestore');
 
     const updatePayload: Record<string, any> = {
       updatedAt: serverTimestamp(),
     };
     if (input.courseName !== undefined) updatePayload.practicumName = input.courseName;
     if (input.className !== undefined) updatePayload.className = input.className;
-    if (input.lab !== undefined) updatePayload.lab = input.lab;
-    if (input.labId !== undefined) updatePayload.labId = input.labId;
+    if (input.lab !== undefined) {
+      updatePayload.lab = input.lab;
+      updatePayload.labId = deleteField();
+    }
     if (input.assistantIds !== undefined) updatePayload.assistantIds = input.assistantIds;
 
     await updateDoc(doc(db, 'classes', classId), updatePayload);
@@ -670,23 +679,6 @@ export class FirestorePracticumAdapter implements PracticumPort {
     };
   }
 
-  private async getActiveSessionsForConflictCheck(db: Firestore): Promise<PracticumSession[]> {
-    const { collection, getDocs, query, where } = await import('firebase/firestore');
-    const sessionsRef = collection(db, 'sessions');
-    const [scheduledSnap, openSnap] = await Promise.all([
-      getDocs(query(sessionsRef, where('status', '==', 'scheduled'))),
-      getDocs(query(sessionsRef, where('status', '==', 'open'))),
-    ]);
-
-    const byId = new Map<string, PracticumSession>();
-    for (const docSnap of [...scheduledSnap.docs, ...openSnap.docs]) {
-      if (!byId.has(docSnap.id)) {
-        byId.set(docSnap.id, mapSessionDoc(docSnap.id, docSnap.data()));
-      }
-    }
-    return Array.from(byId.values());
-  }
-
   async createSession(input: CreateSessionInput, assistantId: string): Promise<PracticumSession> {
     const db = await this.getDb();
     const { addDoc, collection, serverTimestamp, Timestamp } = await import('firebase/firestore');
@@ -705,7 +697,7 @@ export class FirestorePracticumAdapter implements PracticumPort {
     }
 
     const lab = await readSessionLab(db, input.labId);
-    assertNoScheduleConflict(await this.getActiveSessionsForConflictCheck(db), {
+    assertNoScheduleConflict(await getActiveSessionsForConflictCheck(db), {
       classId: input.classId,
       ...lab,
       startsAt: startDate.toISOString(),
@@ -779,7 +771,7 @@ export class FirestorePracticumAdapter implements PracticumPort {
       throw new Error('Waktu selesai harus lebih lambat dari waktu mulai');
     }
 
-    assertNoScheduleConflict(await this.getActiveSessionsForConflictCheck(db), {
+    assertNoScheduleConflict(await getActiveSessionsForConflictCheck(db), {
       classId: current.classId,
       labId: newLab?.labId ?? (typeof current.labId === 'string' ? current.labId : undefined),
       location: newLab?.location ?? (typeof current.location === 'string' ? current.location : undefined),

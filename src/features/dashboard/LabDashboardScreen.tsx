@@ -381,52 +381,55 @@ export function LabDashboardScreen() {
                               {statusMeta.label}
                             </Text>
                           </View>
-                        );
-                      })}
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => router.push(APP_ROUTES.MASTER_LAB as never)}
-                        style={({ pressed }) => [
-                          styles.panelFooterLink,
-                          { borderTopColor: colors.border },
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Text style={[styles.panelFooterLinkText, { color: colors.baltic }]}>
-                          Atur di Master Laboratorium
-                        </Text>
-                        <ChevronRight size={16} color={colors.baltic} strokeWidth={1.75} />
-                      </Pressable>
-                    </View>
-                  )}
-                </>
-              ) : activeView === 'schedule' ? (
-                metrics.ongoingSessions.length === 0 && metrics.upcomingSessions.length === 0 ? (
-                  <>
-                    <SectionHeader
-                      title="Jadwal aktif & mendatang"
-                      count={0}
-                      colors={colors}
-                    />
-                    <EmptyPanel
-                      title="Tidak ada sesi berlangsung atau terjadwal"
-                      body="Sesi praktikum yang dibuka atau dijadwalkan akan muncul di sini"
-                      colors={colors}
-                    />
-                  </>
-                ) : (
-                  <>
-                    {metrics.ongoingSessions.length > 0 ? (
-                      <>
-                        <SectionHeader
-                          title="Sedang berlangsung"
-                          count={metrics.ongoingSessions.length}
-                          colors={colors}
-                        />
-                        <SessionListPanel
-                          sessions={metrics.ongoingSessions}
-                          colors={colors}
-                          onSelect={(sessionId) =>
+                        </View>
+                        <View style={[styles.metaStrip, { backgroundColor: colors.background }]}>
+                          <Clock size={13} color={colors.textSecondary} />
+                          <Text
+                            style={[styles.metaText, { color: colors.textSecondary }]}
+                            numberOfLines={1}
+                          >
+                            {lab.activeSessionTitle
+                              ? `${lab.activeSessionTitle} (${lab.activeSessionTime ?? '-'})`
+                              : 'Tidak ada sesi aktif saat ini'}
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
+
+              {/* Jadwal Berlangsung & Mendatang */}
+              <SectionHeader
+                title="Jadwal Berlangsung & Mendatang"
+                count={metrics.ongoingSessions.length + metrics.upcomingSessions.length}
+                colors={colors}
+              />
+              <Pressable accessibilityRole="button" onPress={() => router.push(APP_ROUTES.SCHEDULE)}
+                style={({ pressed }) => [
+                  styles.scheduleLink, { backgroundColor: colors.pacificSoft, borderColor: colors.pacificLight },
+                  pressed && styles.pressed,
+                ]}>
+                <CalendarClock size={16} color={colors.pacificDark} />
+                <Text style={[styles.scheduleLinkLabel, { color: colors.pacificDark }]}>Lihat Semua Sesi</Text>
+              </Pressable>
+              {metrics.ongoingSessions.length === 0 && metrics.upcomingSessions.length === 0 ? (
+                <EmptySectionCard
+                  title="Tidak ada sesi berlangsung atau terjadwal"
+                  body="Jadwal praktikum yang dibuka atau dijadwalkan akan muncul di sini secara real-time."
+                  colors={colors}
+                />
+              ) : (
+                <View style={styles.stack}>
+                  {[...metrics.ongoingSessions, ...metrics.upcomingSessions]
+                    .slice(0, 6)
+                    .map((session) => {
+                      const isOpen = session.status === 'open';
+                      return (
+                        <Pressable
+                          key={session.id}
+                          accessibilityRole="button"
+                          onPress={() =>
                             router.push({
                               pathname: '/schedule/[sessionId]',
                               params: { sessionId },
@@ -1060,7 +1063,17 @@ const styles = StyleSheet.create({
   },
   financeTitle: {
     fontFamily: FontFamily.sansBold,
-    fontSize: 14,
+    fontSize: 14.5,
+  },
+  scheduleLink: {
+    minHeight: 44, alignSelf: 'flex-start', alignItems: 'center', flexDirection: 'row', gap: 8,
+    borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7,
+  },
+  scheduleLinkLabel: { fontFamily: FontFamily.sansSemiBold, fontSize: 13, flexShrink: 1 },
+  countPill: {
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
   },
   financeCounts: {
     fontFamily: FontFamily.monoMedium,

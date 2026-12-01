@@ -36,6 +36,15 @@ test('the existing manager and their transferred assignment share a stable ident
   assert.equal(legacyAslabMember({ id: 'lab-awal' }), null);
 });
 
+test('unassigned members can be placed in an active lab and cannot replace a prior placement', () => {
+  const member = readLabMember('student_001', {
+    labId: null, role: 'student', identifier: '001', displayName: 'Anggota Lab',
+  });
+  assert.equal(member.labId, null);
+  assert.equal(transferError(member, { id: 'lab-aktif', isActive: true }), null);
+  assert.throws(() => checkCurrentAssignment(member, { ...member, labId: 'lab-lain' }), /sudah berubah/);
+});
+
 test('a transfer based on stale data is rejected when an assignment already changed', () => {
   const member = legacyAslabMember({ id: 'lab-awal', managedBy: 'aslab-uid' });
   assert.doesNotThrow(() => checkCurrentAssignment(member, { ...member }));
