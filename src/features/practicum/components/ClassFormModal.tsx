@@ -17,11 +17,9 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { confirmAction } from '@/lib/cross-platform-alert';
 
 import type {
-  AddMemberInput,
   AssistantCandidate,
   CreateClassInput,
   PracticumClass,
-  StudentCandidate,
 } from '../types';
 import { validateClassInput } from '../validation';
 
@@ -30,11 +28,7 @@ interface ClassFormModalProps {
   initialClass?: PracticumClass | null;
   onClose: () => void;
   fetchAssistantCandidates?: () => Promise<AssistantCandidate[]>;
-  fetchStudentCandidates?: () => Promise<StudentCandidate[]>;
-  onSubmit: (
-    input: CreateClassInput,
-    initialStudents?: AddMemberInput[],
-  ) => Promise<void>;
+  onSubmit: (input: CreateClassInput) => Promise<void>;
   onDelete?: (classId: string) => Promise<void>;
 }
 
@@ -42,23 +36,19 @@ function ClassFormContent({
   initialClass,
   onClose,
   fetchAssistantCandidates,
-  fetchStudentCandidates,
   onSubmit,
   onDelete,
 }: {
   initialClass?: PracticumClass | null;
   onClose: () => void;
   fetchAssistantCandidates?: () => Promise<AssistantCandidate[]>;
-  fetchStudentCandidates?: () => Promise<StudentCandidate[]>;
-  onSubmit: (
-    input: CreateClassInput,
-    initialStudents?: AddMemberInput[],
-  ) => Promise<void>;
+  onSubmit: (input: CreateClassInput) => Promise<void>;
   onDelete?: (classId: string) => Promise<void>;
 }) {
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { labs: storedLabs, loading: labsLoading } = useLabs();
   const activeLabs = storedLabs.filter((item) => item.isActive);
+  const showAssistantPicker = Boolean(initialClass && fetchAssistantCandidates);
 
   const [courseName, setCourseName] = useState(initialClass?.courseName ?? '');
   const [className, setClassName] = useState(initialClass?.className ?? '');
@@ -68,23 +58,14 @@ function ClassFormContent({
     initialClass?.assistantIds ?? [],
   );
   const [assistantCandidates, setAssistantCandidates] = useState<AssistantCandidate[]>([]);
-  const [loadingAssistants, setLoadingAssistants] = useState(
-    Boolean(fetchAssistantCandidates),
-  );
+  const [loadingAssistants, setLoadingAssistants] = useState(showAssistantPicker);
   const [assistantSearch, setAssistantSearch] = useState('');
-
-  const [studentCandidates, setStudentCandidates] = useState<StudentCandidate[]>([]);
-  const [loadingStudents, setLoadingStudents] = useState(
-    Boolean(!initialClass && fetchStudentCandidates),
-  );
-  const [studentSearch, setStudentSearch] = useState('');
-  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
-    if (!fetchAssistantCandidates) return;
+    if (!showAssistantPicker || !fetchAssistantCandidates) return;
     let cancelled = false;
     fetchAssistantCandidates()
       .then((list) => {
@@ -102,28 +83,7 @@ function ClassFormContent({
     return () => {
       cancelled = true;
     };
-  }, [fetchAssistantCandidates]);
-
-  useEffect(() => {
-    if (initialClass || !fetchStudentCandidates) return;
-    let cancelled = false;
-    fetchStudentCandidates()
-      .then((list) => {
-        if (!cancelled) {
-          setStudentCandidates(list);
-          setLoadingStudents(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setStudentCandidates([]);
-          setLoadingStudents(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchStudentCandidates, initialClass]);
+  }, [fetchAssistantCandidates, showAssistantPicker]);
 
   const filteredAssistants = useMemo(() => {
     const q = assistantSearch.trim().toLowerCase();
@@ -135,25 +95,9 @@ function ClassFormContent({
     );
   }, [assistantCandidates, assistantSearch]);
 
-  const filteredStudents = useMemo(() => {
-    const q = studentSearch.trim().toLowerCase();
-    if (!q) return studentCandidates;
-    return studentCandidates.filter(
-      (s) =>
-        s.displayName.toLowerCase().includes(q) ||
-        s.identifier.toLowerCase().includes(q),
-    );
-  }, [studentCandidates, studentSearch]);
-
   const toggleAssistant = (uid: string) => {
     setSelectedAssistantIds((prev) =>
       prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid],
-    );
-  };
-
-  const toggleStudent = (userId: string) => {
-    setSelectedStudentIds((prev) =>
-      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId],
     );
   };
 
@@ -166,27 +110,13 @@ function ClassFormContent({
       return;
     }
 
-    const selectedSet = new Set(selectedStudentIds);
-    const initialStudents: AddMemberInput[] = !initialClass
-      ? studentCandidates
-          .filter((s) => selectedSet.has(s.userId))
-          .map((s) => ({
-            userId: s.userId,
-            displayName: s.displayName,
-            identifier: s.identifier,
-          }))
-      : [];
-
     try {
       setSubmitting(true);
       setErrorMessage('');
-      await onSubmit(
-        {
-          ...validation.value,
-          assistantIds: selectedAssistantIds,
-        },
-        initialStudents.length > 0 ? initialStudents : undefined,
-      );
+      await onSubmit({
+        ...validation.value,
+        assistantIds: initialClass ? selectedAssistantIds : [],
+      });
       onClose();
     } catch (err: any) {
       setErrorMessage(err.message ?? 'Gagal menyimpan kelas');
@@ -287,7 +217,7 @@ function ClassFormContent({
 
       <View style={styles.fieldGroup}>
         <Text style={[styles.label, { color: colors.textSecondary }]}>
-          Ruang Laboratorium (Opsional)
+          Ruang Laboratorium
         </Text>
         {labsLoading ? (
           <Text style={[styles.helperNote, { color: colors.textSecondary }]}>
@@ -299,33 +229,6 @@ function ClassFormContent({
           </Text>
         ) : (
           <View style={styles.labChipRow}>
-            <Pressable
-              accessibilityRole="button"
-              disabled={submitting}
-              onPress={() => {
-                setLab('');
-                setLabId('');
-                setErrorMessage('');
-              }}
-              style={({ pressed }) => [
-                styles.labChip,
-                {
-                  backgroundColor: !lab.trim() ? colors.pacificSoft : colors.background,
-                  borderColor: !lab.trim() ? colors.pacific : colors.border,
-                },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.labChipText,
-                  { color: !lab.trim() ? colors.pacificDark : colors.textSecondary },
-                ]}
-              >
-                Belum ditentukan
-              </Text>
-            </Pressable>
-
             {activeLabs.map((item) => {
               const selected =
                 (labId && labId === item.id) ||
@@ -364,7 +267,7 @@ function ClassFormContent({
         )}
       </View>
 
-      {fetchAssistantCandidates ? (
+      {showAssistantPicker ? (
         <View style={styles.fieldGroup}>
           <View style={styles.sectionHeaderInline}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
@@ -452,94 +355,6 @@ function ClassFormContent({
         </View>
       ) : null}
 
-      {!initialClass && fetchStudentCandidates ? (
-        <View style={styles.fieldGroup}>
-          <View style={styles.sectionHeaderInline}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
-              Tambah Praktikan (opsional)
-            </Text>
-            <Text style={[styles.countMeta, { color: colors.pacificDark }]}>
-              {selectedStudentIds.length} dipilih
-            </Text>
-          </View>
-
-          <View
-            style={[
-              styles.searchBox,
-              { backgroundColor: colors.background, borderColor: colors.border },
-            ]}
-          >
-            <Search size={14} color={colors.textSubtle} strokeWidth={2} />
-            <TextInput
-              value={studentSearch}
-              onChangeText={setStudentSearch}
-              placeholder="Cari nama atau NIM praktikan..."
-              placeholderTextColor={colors.textSubtle}
-              editable={!submitting}
-              style={[styles.searchInput, { color: colors.textPrimary }]}
-            />
-          </View>
-
-          {loadingStudents ? (
-            <ActivityIndicator color={colors.pacific} size="small" />
-          ) : filteredStudents.length === 0 ? (
-            <Text style={[styles.helperNote, { color: colors.textSecondary }]}>
-              {studentCandidates.length === 0
-                ? 'Belum ada akun praktikan terdaftar.'
-                : 'Praktikan tidak ditemukan.'}
-            </Text>
-          ) : (
-            <ScrollView
-              nestedScrollEnabled
-              style={[styles.checklistScroll, { borderColor: colors.border }]}
-              contentContainerStyle={styles.checklistContent}
-              showsVerticalScrollIndicator={false}
-            >
-              {filteredStudents.map((student) => {
-                const checked = selectedStudentIds.includes(student.userId);
-                return (
-                  <Pressable
-                    key={student.userId}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked }}
-                    disabled={submitting}
-                    onPress={() => toggleStudent(student.userId)}
-                    style={({ pressed }) => [
-                      styles.checkRow,
-                      {
-                        backgroundColor: checked ? colors.pacificSoft : colors.background,
-                        borderColor: checked ? colors.pacific : colors.border,
-                      },
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.checkbox,
-                        {
-                          backgroundColor: checked ? colors.pacific : colors.surface,
-                          borderColor: checked ? colors.pacific : colors.borderStrong,
-                        },
-                      ]}
-                    >
-                      {checked ? <Check size={12} color="#FCFCFA" strokeWidth={3} /> : null}
-                    </View>
-                    <View style={styles.checkInfo}>
-                      <Text style={[styles.checkName, { color: colors.textPrimary }]} numberOfLines={1}>
-                        {student.displayName}
-                      </Text>
-                      <Text style={[styles.checkMeta, { color: colors.textSecondary }]} numberOfLines={1}>
-                        {student.identifier}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          )}
-        </View>
-      ) : null}
-
       <View style={styles.buttonRow}>
         <Pressable
           accessibilityRole="button"
@@ -597,7 +412,6 @@ export function ClassFormModal({
   initialClass,
   onClose,
   fetchAssistantCandidates,
-  fetchStudentCandidates,
   onSubmit,
   onDelete,
 }: ClassFormModalProps) {
@@ -606,7 +420,11 @@ export function ClassFormModal({
       visible={visible}
       onClose={onClose}
       title={initialClass ? 'Ubah Kelas Praktikum' : 'Tambah Kelas Baru'}
-      subtitle="Lengkapi detail mata kuliah, asisten praktikum, dan praktikan"
+      subtitle={
+        initialClass
+          ? 'Ubah detail mata kuliah, kelas, ruang laboratorium, atau asisten praktikum'
+          : 'Lengkapi detail mata kuliah, nama kelas, dan ruang laboratorium'
+      }
       maxHeight="90%"
     >
       <ClassFormContent
@@ -614,7 +432,6 @@ export function ClassFormModal({
         initialClass={initialClass}
         onClose={onClose}
         fetchAssistantCandidates={fetchAssistantCandidates}
-        fetchStudentCandidates={fetchStudentCandidates}
         onSubmit={onSubmit}
         onDelete={onDelete}
       />

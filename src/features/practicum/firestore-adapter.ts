@@ -43,8 +43,18 @@ function mapClassDoc(id: string, data: Record<string, any>): PracticumClass {
     id,
     courseName: data.practicumName ?? '',
     className: data.className ?? '',
-    lab: data.lab,
-    labId: typeof data.labId === 'string' ? data.labId : undefined,
+    lab:
+      typeof data.lab === 'string' && data.lab.trim()
+        ? data.lab
+        : typeof data.defaultLabName === 'string'
+          ? data.defaultLabName
+          : undefined,
+    labId:
+      typeof data.labId === 'string' && data.labId.trim()
+        ? data.labId
+        : typeof data.defaultLabId === 'string'
+          ? data.defaultLabId
+          : undefined,
     assistantIds: Array.isArray(data.assistantIds) ? data.assistantIds : [],
     memberUids: Array.isArray(data.memberUids) ? data.memberUids : [],
     createdBy: data.createdBy ?? '',

@@ -30,7 +30,7 @@ export const BULK_FIELDS = {
     name: 'Nama lab', building: 'Gedung', roomCode: 'Kode ruang',
     floor: 'Lantai (opsional)', capacity: 'Kapasitas', latitude: 'Latitude',
     longitude: 'Longitude', radiusMeters: 'Radius (meter)',
-    defaultGracePeriodMinutes: 'Toleransi (menit)', defaultFineAmount: 'Denda (Rp)',
+    defaultGracePeriodMinutes: 'Toleransi (menit)', defaultFineAmount: 'Denda/menit (Rp)',
   },
   student: { nim: 'NIM', displayName: 'Nama praktikan' },
   asprak: { assistantCode: 'Kode Asisten Praktikum', displayName: 'Nama Asisten Praktikum' },
@@ -40,7 +40,7 @@ const TEMPLATE_ROWS = {
   lab: {
     name: 'Lab Komputer A', building: 'Gedung Informatika', roomCode: 'LAB-A', floor: '2',
     capacity: '32', latitude: '-7.048237', longitude: '110.440766', radiusMeters: '50',
-    defaultGracePeriodMinutes: '15', defaultFineAmount: '5000',
+    defaultGracePeriodMinutes: '15', defaultFineAmount: '1000',
   },
   student: { nim: '24060124130101', displayName: 'Contoh Praktikan' },
   asprak: { assistantCode: 'ASPR-01', displayName: 'Contoh Asisten Praktikum' },
@@ -169,18 +169,23 @@ export function validateBulkRow(type: BulkInsertType, row: BulkRow, target: Bulk
   if (row.missingFields.length) return { error: 'Isi semua kolom wajib.' };
 
   if (type === 'lab') {
+    const courseId = target.courseId.trim();
+    const courseName = target.courseName.trim();
+    if (!courseId || !courseName) {
+      return { error: 'Isi kode dan nama mata kuliah terlebih dahulu.' };
+    }
     const result = validateLabDraft({
       name: row.data.name, building: row.data.building, floor: row.data.floor,
       roomCode: row.data.roomCode, capacity: row.data.capacity,
       latitude: row.data.latitude, longitude: row.data.longitude,
       radiusMeters: row.data.radiusMeters, defaultFineAmount: row.data.defaultFineAmount,
       defaultGracePeriodMinutes: row.data.defaultGracePeriodMinutes,
-      courseId: target.courseId, courseName: target.courseName,
+      courseId, courseName,
     });
     if ('error' in result) return result;
     let id: string;
     try {
-      id = bulkLabKey(result.data);
+      id = bulkLabKey({ courseId, roomCode: result.data.roomCode });
     } catch {
       return { error: 'Kode ruang atau kode mata kuliah mengandung karakter yang tidak valid.' };
     }

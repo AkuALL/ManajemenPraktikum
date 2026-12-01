@@ -166,11 +166,6 @@ export default function SessionDetailScreen() {
               ) : null}
 
               <SessionDetail session={session} showHeader={false} />
-              {practicumSession.gracePeriodMinutes !== undefined && practicumSession.fineAmount !== undefined ? (
-                <Text style={[styles.notFoundDesc, { color: colors.textSecondary }]}>
-                  Toleransi {practicumSession.gracePeriodMinutes} menit · Denda Rp{practicumSession.fineAmount.toLocaleString('id-ID')}
-                </Text>
-              ) : null}
 
               <View
                 style={[

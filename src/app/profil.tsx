@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Bell, LogOut, Receipt } from 'lucide-react-native';
+import { Bell, LogOut } from 'lucide-react-native';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -21,7 +21,6 @@ export default function ProfilScreen() {
 
   const isAslab = user.role === 'aslab';
   const isAssistant = user.role === 'assistant';
-  const canViewPayments = isAslab;
   const roleLabel = isAslab ? 'Asisten Laboratorium' : isAssistant ? 'Asisten Praktikum' : 'Praktikan';
   const enableNotifications = async () => {
     setIsEnablingPush(true);
@@ -93,23 +92,6 @@ export default function ProfilScreen() {
             />
             <ProfileRow label="Semester" value="Semester Genap 2026/2027" colors={colors} isLast />
           </View>
-
-          {canViewPayments ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(APP_ROUTES.PAYMENT_HISTORY as never)}
-              style={({ pressed }) => [
-                styles.logoutBtn,
-                { backgroundColor: colors.pacificSoft, borderColor: colors.pacificLight },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Receipt size={16} color={colors.pacificDark} strokeWidth={2} />
-              <Text style={[styles.logoutText, { color: colors.pacificDark }]}>
-                Riwayat Pembayaran & Denda
-              </Text>
-            </Pressable>
-          ) : null}
 
           {Platform.OS === 'web' && (
             <Pressable

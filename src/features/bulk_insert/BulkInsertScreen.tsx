@@ -138,7 +138,7 @@ function BulkEditor({ userId }: { userId: string }) {
     if ('error' in result) return result;
     const { record } = result;
     if (record.kind === 'lab' && labs.some((lab) =>
-      lab.courseId?.trim().toLowerCase() === record.data.courseId.toLowerCase()
+      lab.courseId?.trim().toLowerCase() === (record.data.courseId ?? '').toLowerCase()
       && (lab.roomCode ?? lab.id).trim().toLowerCase() === record.data.roomCode.toLowerCase()
     )) {
       return { error: 'Kode ruang sudah terdaftar pada mata kuliah ini.' };

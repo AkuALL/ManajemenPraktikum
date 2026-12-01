@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  checkCurrentAssignment, legacyAslabMember, readLabMember, transferError,
+  checkCurrentAssignment,
+  isSameCourse,
+  legacyAslabMember,
+  readLabMember,
+  transferClassError,
+  transferError,
 } from '../lab-members.ts';
 
 test('student and Asprak records from Bulk Insert can be moved to a different active lab', () => {
@@ -36,4 +41,31 @@ test('a transfer based on stale data is rejected when an assignment already chan
   assert.doesNotThrow(() => checkCurrentAssignment(member, { ...member }));
   assert.throws(() => checkCurrentAssignment(member, { ...member, labId: 'lab-lain' }), /sudah berubah/);
   assert.throws(() => checkCurrentAssignment(member, null), /sudah berubah/);
+});
+
+test('transferClassError enforces same course and different active target lab', () => {
+  const dasproA1 = { id: 'cls-1', courseName: 'Dasar Pemrograman', labId: 'lab-informatika-b' };
+  const dasproA2 = { id: 'cls-2', courseName: ' dasar pemrograman ', labId: 'lab-informatika-c' };
+  const strukdatB1 = { id: 'cls-3', courseName: 'Struktur Data', labId: 'lab-informatika-d' };
+
+  assert.equal(isSameCourse(dasproA1.courseName, dasproA2.courseName), true);
+  assert.equal(isSameCourse(dasproA1.courseName, strukdatB1.courseName), false);
+  assert.equal(isSameCourse('', ''), false);
+
+  assert.equal(
+    transferClassError(dasproA1, dasproA2, { id: 'lab-informatika-c', isActive: true }),
+    null,
+  );
+  assert.match(
+    transferClassError(dasproA1, strukdatB1, { id: 'lab-informatika-d', isActive: true }) ?? '',
+    /mata kuliah praktikum yang sama/,
+  );
+  assert.match(
+    transferClassError(dasproA1, dasproA2, { id: 'lab-informatika-c', isActive: false }) ?? '',
+    /harus aktif/,
+  );
+  assert.match(
+    transferClassError(dasproA1, dasproA2, { id: 'lab-informatika-b', isActive: true }) ?? '',
+    /berbeda/,
+  );
 });

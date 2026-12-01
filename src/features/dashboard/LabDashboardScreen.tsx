@@ -22,13 +22,12 @@ import type {
 } from './period-filter';
 import { useLabDashboard } from './use-lab-dashboard';
 
-type DashboardView = 'status' | 'schedule' | 'report' | 'manage';
+type DashboardView = 'status' | 'schedule' | 'report';
 
 const VIEW_OPTIONS: { value: DashboardView; label: string }[] = [
   { value: 'status', label: 'Status Lab' },
   { value: 'schedule', label: 'Jadwal' },
   { value: 'report', label: 'Laporan' },
-  { value: 'manage', label: 'Kelola' },
 ];
 
 const PERIOD_OPTIONS: { value: DashboardPeriod; label: string }[] = [
@@ -36,33 +35,6 @@ const PERIOD_OPTIONS: { value: DashboardPeriod; label: string }[] = [
   { value: 'week', label: 'Minggu' },
   { value: 'month', label: 'Bulan' },
 ];
-
-const MANAGEMENT_ACTIONS = [
-  {
-    key: 'master-lab',
-    title: 'Master Laboratorium',
-    subtitle: 'Kelola ruang lab, cakupan lokasi presensi, & batas keterlambatan',
-    route: APP_ROUTES.MASTER_LAB,
-  },
-  {
-    key: 'classes',
-    title: 'Kelola Kelas Praktikum',
-    subtitle: 'Tambah, ubah, dan atur anggota kelas praktikum',
-    route: APP_ROUTES.CLASSES,
-  },
-  {
-    key: 'bulk-insert',
-    title: 'Impor Data Massal',
-    subtitle: 'Unggah CSV/JSON lab, praktikan, & asisten praktikum',
-    route: APP_ROUTES.BULK_INSERT,
-  },
-  {
-    key: 'transfer',
-    title: 'Pindahkan Anggota Lab',
-    subtitle: 'Transfer anggota antar ruang laboratorium',
-    route: APP_ROUTES.LAB_MEMBER_TRANSFER,
-  },
-] as const;
 
 function formatRupiah(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
@@ -299,13 +271,13 @@ export function LabDashboardScreen() {
 
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setActiveView('manage')}
+                  onPress={() => setActiveView('report')}
                   style={({ pressed }) => [styles.summaryCol, pressed && styles.pressed]}
                 >
                   <Text
                     style={[
                       styles.summaryLabel,
-                      { color: activeView === 'manage' ? colors.baltic : colors.textSecondary },
+                      { color: activeView === 'report' ? colors.baltic : colors.textSecondary },
                     ]}
                   >
                     Praktikan
@@ -757,47 +729,7 @@ export function LabDashboardScreen() {
                     </View>
                   )}
                 </>
-              ) : (
-                <>
-                  <SectionHeader
-                    title="Kelola data & anggota"
-                    count={MANAGEMENT_ACTIONS.length}
-                    colors={colors}
-                  />
-                  <View
-                    style={[
-                      styles.panel,
-                      { backgroundColor: colors.surface, borderColor: colors.border },
-                    ]}
-                  >
-                    {MANAGEMENT_ACTIONS.map((action, index) => (
-                      <Pressable
-                        key={action.key}
-                        accessibilityRole="button"
-                        onPress={() => router.push(action.route as never)}
-                        style={({ pressed }) => [
-                          styles.ledgerRow,
-                          index > 0 && { borderTopWidth: 1, borderTopColor: colors.border },
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <View style={styles.rowMain}>
-                          <Text style={[styles.rowTitle, { color: colors.textPrimary }]}>
-                            {action.title}
-                          </Text>
-                          <Text
-                            style={[styles.rowMeta, { color: colors.textSecondary }]}
-                            numberOfLines={1}
-                          >
-                            {action.subtitle}
-                          </Text>
-                        </View>
-                        <ChevronRight size={16} color={colors.textSubtle} strokeWidth={1.75} />
-                      </Pressable>
-                    ))}
-                  </View>
-                </>
-              )}
+              ) : null}
             </>
           )}
         </View>

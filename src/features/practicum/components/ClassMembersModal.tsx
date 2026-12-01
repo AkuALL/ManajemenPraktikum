@@ -50,9 +50,6 @@ interface ClassMembersModalProps {
   onUpdateAssistants?: (classId: string, assistantIds: string[]) => Promise<void>;
 }
 
-const ALL_CLASSES_FILTER = 'Semua Kelas';
-const UNENROLLED_FILTER = 'Belum Terdaftar';
-
 function ClassMembersContent({
   practicumClass,
   allClasses = [],
@@ -91,8 +88,7 @@ function ClassMembersContent({
   const [candidatesError, setCandidatesError] = useState('');
   const [candidateSearch, setCandidateSearch] = useState('');
   const [cohortFilter, setCohortFilter] = useState<string>('Semua');
-  const [classFilter, setClassFilter] = useState<string>(ALL_CLASSES_FILTER);
-  const [activeDropdown, setActiveDropdown] = useState<'cohort' | 'class' | null>(null);
+  const [cohortDropdownOpen, setCohortDropdownOpen] = useState(false);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [addingBatch, setAddingBatch] = useState(false);
   const [feedback, setFeedback] = useState('');
@@ -227,39 +223,12 @@ function ClassMembersContent({
     [allClasses, practicumClass.id],
   );
 
-  const classFilterOptions = useMemo(() => {
-    const dynamic = otherClasses.map((cls) => ({
-      value: cls.id,
-      label: `${cls.courseName} · ${cls.className}`,
-    }));
-    return [
-      { value: ALL_CLASSES_FILTER, label: ALL_CLASSES_FILTER },
-      { value: UNENROLLED_FILTER, label: UNENROLLED_FILTER },
-      ...dynamic,
-    ];
-  }, [otherClasses]);
-
-  const allowedUserIdsByClass = useMemo(() => {
-    if (classFilter === ALL_CLASSES_FILTER) return undefined;
-    if (classFilter === UNENROLLED_FILTER) {
-      const enrolledAnywhere = new Set(
-        allClasses.flatMap((cls) => cls.memberUids ?? []),
-      );
-      return candidates
-        .filter((c) => !enrolledAnywhere.has(c.userId))
-        .map((c) => c.userId);
-    }
-    const targetCls = otherClasses.find((cls) => cls.id === classFilter);
-    return targetCls?.memberUids ?? [];
-  }, [allClasses, candidates, classFilter, otherClasses]);
-
   const filteredCandidates = useMemo(() => {
     return filterStudentCandidates(candidates, memberIds, {
       query: candidateSearch,
       cohort: cohortFilter === 'Semua' ? 'Semua Angkatan' : cohortFilter,
-      allowedUserIds: allowedUserIdsByClass,
     });
-  }, [allowedUserIdsByClass, candidateSearch, candidates, cohortFilter, memberIds]);
+  }, [candidateSearch, candidates, cohortFilter, memberIds]);
 
   const candidateIdSet = useMemo(
     () => new Set(filteredCandidates.map((c) => c.userId)),
@@ -362,13 +331,6 @@ function ClassMembersContent({
     });
   };
 
-  const classFilterShortLabel =
-    classFilter === ALL_CLASSES_FILTER
-      ? 'Semua'
-      : classFilter === UNENROLLED_FILTER
-        ? 'Belum'
-        : otherClasses.find((c) => c.id === classFilter)?.className ?? 'Kelas';
-
   if (canManageMembers && mode === 'add') {
     return (
       <View style={styles.sheetBody}>
@@ -376,7 +338,7 @@ function ClassMembersContent({
           accessibilityRole="button"
           onPress={() => {
             setMode('list');
-            setActiveDropdown(null);
+            setCohortDropdownOpen(false);
           }}
           style={({ pressed }) => [styles.backLink, pressed && styles.pressed]}
         >
@@ -405,14 +367,12 @@ function ClassMembersContent({
         <View style={styles.dualFilterRow}>
           <Pressable
             accessibilityRole="button"
-            onPress={() =>
-              setActiveDropdown((prev) => (prev === 'cohort' ? null : 'cohort'))
-            }
+            onPress={() => setCohortDropdownOpen((prev) => !prev)}
             style={({ pressed }) => [
               styles.filterBtn,
               {
                 backgroundColor: colors.background,
-                borderColor: activeDropdown === 'cohort' ? colors.pacific : colors.border,
+                borderColor: cohortDropdownOpen ? colors.pacific : colors.border,
               },
               pressed && styles.pressed,
             ]}
@@ -425,32 +385,9 @@ function ClassMembersContent({
             </Text>
             <ChevronDown size={14} color={colors.baltic} strokeWidth={2.2} />
           </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={() =>
-              setActiveDropdown((prev) => (prev === 'class' ? null : 'class'))
-            }
-            style={({ pressed }) => [
-              styles.filterBtn,
-              {
-                backgroundColor: colors.background,
-                borderColor: activeDropdown === 'class' ? colors.pacific : colors.border,
-              },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={[styles.filterPrefix, { color: colors.textSecondary }]} numberOfLines={1}>
-              Kelas:{' '}
-              <Text style={[styles.filterValue, { color: colors.textPrimary }]}>
-                {classFilterShortLabel}
-              </Text>
-            </Text>
-            <ChevronDown size={14} color={colors.baltic} strokeWidth={2.2} />
-          </Pressable>
         </View>
 
-        {activeDropdown === 'cohort' ? (
+        {cohortDropdownOpen ? (
           <View
             style={[
               styles.inlineDropdown,
@@ -465,7 +402,7 @@ function ClassMembersContent({
                     key={cohort}
                     onPress={() => {
                       setCohortFilter(cohort);
-                      setActiveDropdown(null);
+                      setCohortDropdownOpen(false);
                     }}
                     style={[
                       styles.dropChip,
@@ -487,48 +424,6 @@ function ClassMembersContent({
                 );
               })}
             </View>
-          </View>
-        ) : null}
-
-        {activeDropdown === 'class' ? (
-          <View
-            style={[
-              styles.inlineDropdown,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <ScrollView style={{ maxHeight: 160 }} nestedScrollEnabled>
-              {classFilterOptions.map((opt) => {
-                const selected = opt.value === classFilter;
-                return (
-                  <Pressable
-                    key={opt.value}
-                    onPress={() => {
-                      setClassFilter(opt.value);
-                      setActiveDropdown(null);
-                    }}
-                    style={[
-                      styles.dropOptionRow,
-                      {
-                        backgroundColor: selected ? colors.pacificSoft : 'transparent',
-                        borderBottomColor: colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.dropOptionText,
-                        { color: selected ? colors.pacificDark : colors.textPrimary },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {opt.label}
-                    </Text>
-                    {selected ? <Check size={14} color={colors.pacific} strokeWidth={2.5} /> : null}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
           </View>
         ) : null}
 
@@ -1119,19 +1014,6 @@ const styles = StyleSheet.create({
   dropChipText: {
     fontFamily: FontFamily.sansSemiBold,
     fontSize: 12,
-  },
-  dropOptionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 9,
-    paddingHorizontal: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  dropOptionText: {
-    fontFamily: FontFamily.sansMedium,
-    fontSize: 12.5,
-    flex: 1,
   },
   countHeader: {
     flexDirection: 'row',

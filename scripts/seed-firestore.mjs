@@ -281,22 +281,9 @@ const SEED_ACCOUNTS = [...SEED_ASLAB, ...SEED_ASPRAK, ...SEED_STUDENTS];
 
 const GLOBAL_ATTENDANCE_RADIUS_METERS = 50;
 const GLOBAL_GRACE_PERIOD_MINUTES = 15;
+const GLOBAL_FINE_PER_MINUTE = 1000;
 
 const SEED_LABS = [
-  {
-    id: 'lab-informatika-a',
-    name: 'Lab Informatika A',
-    building: 'Gedung E FSM UNDIP',
-    floor: 2,
-    capacity: 32,
-    roomCode: 'E201',
-    latitude: -7.0482375,
-    longitude: 110.440765625,
-    radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
-    defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
-    defaultFineAmount: 5000,
-    isActive: true,
-  },
   {
     id: 'lab-informatika-b',
     name: 'Lab Informatika B',
@@ -308,7 +295,7 @@ const SEED_LABS = [
     longitude: 110.440765625,
     radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
     defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
-    defaultFineAmount: 5000,
+    defaultFineAmount: GLOBAL_FINE_PER_MINUTE,
     isActive: true,
   },
   {
@@ -322,7 +309,7 @@ const SEED_LABS = [
     longitude: 110.440765625,
     radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
     defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
-    defaultFineAmount: 5000,
+    defaultFineAmount: GLOBAL_FINE_PER_MINUTE,
     isActive: true,
   },
   {
@@ -336,7 +323,7 @@ const SEED_LABS = [
     longitude: 110.440765625,
     radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
     defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
-    defaultFineAmount: 5000,
+    defaultFineAmount: GLOBAL_FINE_PER_MINUTE,
     isActive: true,
   },
   {
@@ -350,13 +337,14 @@ const SEED_LABS = [
     longitude: 110.441484375,
     radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
     defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
-    defaultFineAmount: 5000,
+    defaultFineAmount: GLOBAL_FINE_PER_MINUTE,
     isActive: true,
   },
 ];
 
-// Distribusi 5 lab praktikum (tanpa gabungan angkatan praktikan & pasangan asprak seangkatan):
-// - Setiap lab memiliki tepat 2 asprak dengan angkatan SAMA & 18 praktikan dari 1 angkatan yang sama
+// Distribusi 5 kelas di 4 lab praktikum (Lab AP, Lab B, Lab C, Lab D)
+// tanpa gabungan angkatan praktikan & pasangan asprak seangkatan:
+// - Setiap kelas memiliki tepat 2 asprak dengan angkatan SAMA & 18 praktikan dari 1 angkatan yang sama
 // - Pasangan Asprak Angkatan 22: (Al & Qila), (Al & Galang), (Qila & Galang)
 // - Pasangan Asprak Angkatan 23: (Abhi & Raka), (Abhi & Nadia)
 // - Daspro A1 (Al, Qila) dan Daspro A2 (Abhi, Raka) tidak memiliki asprak yang sama
@@ -392,7 +380,7 @@ const SEED_PRACTICUM_COURSES = [
   {
     courseName: 'Sistem Operasi',
     className: 'A1',
-    defaultLabId: 'lab-informatika-a',
+    defaultLabId: 'lab-informatika-b',
     asprakKeys: ['abhi', 'nadia'], // keduanya angkatan 23
     studentRange: [72, 90], // 18 praktikan murni angkatan 25
   },
@@ -827,6 +815,13 @@ async function main() {
         });
         classId = docRef.id;
         classState = 'created';
+      } else if (existing?.defaultLabId === 'lab-informatika-a') {
+        const defaultLab = course.defaultLabId ? labById.get(course.defaultLabId) : undefined;
+        await updateDoc(doc(db, 'classes', classId), {
+          defaultLabId: course.defaultLabId ?? null,
+          defaultLabName: defaultLab?.name ?? null,
+          updatedAt: serverTimestamp(),
+        });
       }
 
       const memberBatch = writeBatch(db);

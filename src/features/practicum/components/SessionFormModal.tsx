@@ -135,7 +135,6 @@ function SessionFormContent({
       : labs[0]?.id;
   const activeLabId = selectedLabId || automaticLabId;
   const selectedLab = labs.find((lab) => lab.id === activeLabId) ?? null;
-  const labPolicy = resolveSessionPolicy(undefined, selectedLab ?? undefined);
 
   const shiftCalendarMonth = (delta: number) => {
     setCalendarCursor((prev) => {
@@ -286,7 +285,7 @@ function SessionFormContent({
 
         <View style={styles.fieldGroup}>
           <Text style={[styles.label, { color: colors.textSecondary }]}>
-            Master Lab & Radius Presensi
+            Master Lab
           </Text>
           {labsLoading && storedLabs.length === 0 ? (
             <ActivityIndicator size="small" color={colors.baltic} />
@@ -329,11 +328,6 @@ function SessionFormContent({
             <View style={[styles.labHint, { backgroundColor: colors.balticSoft }]}>
               <Text style={[styles.labHintTitle, { color: colors.baltic }]}>
                 {selectedLab.building}
-              </Text>
-              <Text style={[styles.labHintText, { color: colors.textSecondary }]}>
-                {initialSession?.labId === selectedLab.id
-                  ? 'Pengaturan sesi dipertahankan selama lab tidak diganti.'
-                  : `Radius ${selectedLab.radiusMeters} m, toleransi ${labPolicy.gracePeriodMinutes} menit, denda Rp${labPolicy.fineAmount.toLocaleString('id-ID')}`}
               </Text>
             </View>
           ) : null}

@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   buildFineDocId,
   buildFineRecordPayload,
+  calculateLateFineAmount,
   DEFAULT_FINE_AMOUNT,
   DEFAULT_GRACE_PERIOD_MINUTES,
   evaluateAttendanceLateness,
@@ -86,7 +87,12 @@ test('evaluateAttendanceLateness prioritizes startsAt over openedAt and uses def
   const defaultDeadline = startsMs + DEFAULT_GRACE_PERIOD_MINUTES * 60_000;
 
   assert.equal(DEFAULT_GRACE_PERIOD_MINUTES, 15);
-  assert.equal(DEFAULT_FINE_AMOUNT, 5000);
+  assert.equal(DEFAULT_FINE_AMOUNT, 1000);
+  assert.equal(calculateLateFineAmount(0, 1000), 0);
+  assert.equal(calculateLateFineAmount(1, 1000), 1000);
+  assert.equal(calculateLateFineAmount(4, 1000), 4000);
+  assert.equal(calculateLateFineAmount(3, 1500), 4500);
+  assert.equal(calculateLateFineAmount(5, 0), 0);
 
   const lateResult = evaluateAttendanceLateness({
     attendedAt: defaultDeadline + 2 * 60_000,
@@ -111,7 +117,7 @@ test('buildFineRecordPayload and shouldWaiveFine enforce idempotent billing and 
   });
 
   assert.equal(payload.id, 'fine_sesi-10_stu-1');
-  assert.equal(payload.amount, DEFAULT_FINE_AMOUNT);
+  assert.equal(payload.amount, 4 * DEFAULT_FINE_AMOUNT);
   assert.equal(payload.status, 'unpaid');
   assert.equal(payload.isWaived, false);
   assert.equal(payload.minutesLate, 4);

@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { ChevronDown } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -17,7 +18,7 @@ import { PickerBottomSheet } from '@/components/ui/picker-bottom-sheet';
 import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { FSM_UNDIP_LABS } from '@/features/labs/fsm-undip-labs';
-import { saveLab, setLabActive, useLabs } from '@/features/labs/firestore-labs';
+import { saveLab, setLabActive, useLabs, type StoredLab } from '@/features/labs/firestore-labs';
 import { LabCoordinatePicker } from '@/features/maps/lab-coordinate-picker';
 import { APP_ROUTES } from '@/features/navigation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -31,41 +32,83 @@ import {
   type LabDraft,
 } from './lab-form';
 
+const NEW_LAB_OPTION_VALUE = '__new_lab__';
+
 type Field = {
   key: keyof LabDraft;
   label: string;
+  placeholder?: string;
   keyboardType?: TextInputProps['keyboardType'];
 };
 
 const DETAILS: Field[] = [
-  { key: 'name', label: 'Nama laboratorium' },
-  { key: 'building', label: 'Gedung' },
-  { key: 'floor', label: 'Lantai (opsional)', keyboardType: 'number-pad' },
-  { key: 'capacity', label: 'Kapasitas (kursi)', keyboardType: 'number-pad' },
-  { key: 'roomCode', label: 'Kode ruang' },
-  { key: 'courseId', label: 'Kode mata kuliah' },
-  { key: 'courseName', label: 'Nama mata kuliah' },
+  { key: 'name', label: 'Nama laboratorium', placeholder: 'Contoh: Lab Jaringan Komputer' },
+  { key: 'building', label: 'Gedung', placeholder: 'Contoh: Gedung E FSM' },
+  { key: 'floor', label: 'Lantai (opsional)', placeholder: 'Contoh: 2', keyboardType: 'number-pad' },
+  { key: 'capacity', label: 'Kapasitas (kursi)', placeholder: 'Contoh: 32', keyboardType: 'number-pad' },
+  { key: 'roomCode', label: 'Kode ruang', placeholder: 'Contoh: E202' },
 ];
 
 const LOCATION: Field[] = [
-  { key: 'latitude', label: 'Latitude', keyboardType: 'numbers-and-punctuation' },
-  { key: 'longitude', label: 'Longitude', keyboardType: 'numbers-and-punctuation' },
-];
-
-const ATTENDANCE: Field[] = [
-  { key: 'defaultFineAmount', label: 'Denda keterlambatan default (Rp)', keyboardType: 'number-pad' },
+  { key: 'latitude', label: 'Latitude', placeholder: 'Contoh: -7.048900', keyboardType: 'numbers-and-punctuation' },
+  { key: 'longitude', label: 'Longitude', placeholder: 'Contoh: 110.440800', keyboardType: 'numbers-and-punctuation' },
 ];
 
 export default function LabEditorScreen() {
   const { user } = useAuth();
   if (user?.role !== 'aslab') return null;
-  return <LabEditorContent key={user.uid} userId={user.uid} />;
+  return <LabEditorRouteContent key={user.uid} userId={user.uid} />;
 }
 
-function LabEditorContent({ userId }: { userId: string }) {
+function LabEditorRouteContent({ userId }: { userId: string }) {
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { labs, loading, error, retry } = useLabs();
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <SubScreenHeader
+        backLabel="Master Lab"
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace(APP_ROUTES.MASTER_LAB as never)
+        }
+        title="Editor Laboratorium"
+        subtitle="Tambah, ubah detail, titik lokasi, atau status ruang laboratorium."
+      />
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+      >
+        <View style={styles.body}>
+          <LabEditorPanel
+            userId={userId}
+            labs={labs}
+            loading={loading}
+            error={error}
+            retry={retry}
+          />
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+export function LabEditorPanel({
+  userId,
+  labs,
+  loading,
+  error,
+  retry,
+}: {
+  userId: string;
+  labs: readonly StoredLab[];
+  loading: boolean;
+  error: string | null;
+  retry: () => void;
+}) {
+  const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const globalPolicy = useMemo(() => resolveGlobalAttendancePolicy(labs), [labs]);
   const [selection, setSelection] = useState<string | null>(null);
   const selectedLab = labs.find((lab) => lab.id === selection);
@@ -88,6 +131,7 @@ function LabEditorContent({ userId }: { userId: string }) {
       ...draft,
       radiusMeters: String(globalPolicy.radiusMeters),
       defaultGracePeriodMinutes: String(globalPolicy.defaultGracePeriodMinutes),
+      defaultFineAmount: String(globalPolicy.defaultFineAmount),
     });
     if ('error' in result) {
       setFormError(result.error);
@@ -135,13 +179,15 @@ function LabEditorContent({ userId }: { userId: string }) {
     });
   }
 
-  function renderField({ key, label, keyboardType }: Field) {
+  function renderField({ key, label, placeholder, keyboardType }: Field) {
     return (
       <View key={key} style={styles.field}>
         <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
         <TextInput
           accessibilityLabel={label}
           value={draft[key]}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textSubtle}
           onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
           keyboardType={keyboardType}
           editable={!busy}
@@ -167,133 +213,133 @@ function LabEditorContent({ userId }: { userId: string }) {
     });
   }
 
-  const options = labs.map((lab) => ({
-    value: lab.id,
-    label: lab.name,
-    subtitle: `${lab.building} · ${lab.isActive ? 'Aktif' : 'Nonaktif'}`,
-  }));
+  const options = useMemo(
+    () => [
+      {
+        value: NEW_LAB_OPTION_VALUE,
+        label: 'Tambah lab baru',
+        subtitle: 'Isi data laboratorium baru dari awal',
+      },
+      ...labs.map((lab) => ({
+        value: lab.id,
+        label: lab.name,
+        subtitle: `${lab.building} · ${lab.isActive ? 'Aktif' : 'Nonaktif'}`,
+      })),
+    ],
+    [labs],
+  );
   const actionsDisabled = busy || loading || Boolean(error);
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <SubScreenHeader
-        backLabel="Master Lab"
-        onBack={() =>
-          router.canGoBack()
-            ? router.back()
-            : router.replace(APP_ROUTES.MASTER_LAB as never)
-        }
-        title="Editor Laboratorium"
-        subtitle="Tambah, ubah detail, titik lokasi, atau status ruang laboratorium."
-      />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.content}
-      >
-        <View style={styles.body}>
-          {loading ? (
-            <ActivityIndicator accessibilityLabel="Memuat data laboratorium" color={colors.baltic} />
-          ) : error ? (
-            <View style={styles.field}>
-              <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{error}</Text>
-              <Pressable accessibilityRole="button" onPress={retry} style={styles.button}>
-                <Text style={[styles.label, { color: colors.pacificDark }]}>Coba lagi</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <>
-              {labs.length === 0 ? (
-                <Text style={{ color: colors.textSecondary }}>
-                  Belum ada lab. Tambahkan lab pertama di bawah.
-                </Text>
-              ) : (
-                <View style={styles.actions}>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={actionsDisabled}
-                    onPress={() => setPickerVisible(true)}
-                    style={[styles.button, { backgroundColor: colors.pacificSoft }]}
-                  >
-                    <Text style={[styles.label, { color: colors.pacificDark }]} numberOfLines={1}>
-                      {selectedLab?.name ?? 'Pilih laboratorium'}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={actionsDisabled}
-                    onPress={() => selectLab(null)}
-                    style={[styles.button, { backgroundColor: colors.pacificSoft }]}
-                  >
-                    <Text style={[styles.label, { color: colors.pacificDark }]}>Tambah lab</Text>
-                  </Pressable>
-                </View>
-              )}
-              <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-                <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
-                  {selection ? 'Detail laboratorium' : 'Laboratorium baru'}
-                </Text>
-                {selectedLab ? (
-                  <Text style={{ color: colors.textSecondary }}>
-                    Status: {selectedLab.isActive ? 'Aktif' : 'Nonaktif'}
-                  </Text>
-                ) : null}
-                {DETAILS.map(renderField)}
-                <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
-                  Lokasi dan presensi
-                </Text>
-                <Text style={[styles.helperText, { color: colors.textSecondary }]}>
-                  Mengikuti pengaturan global: cakupan {globalPolicy.radiusMeters} m · batas keterlambatan{' '}
-                  {globalPolicy.defaultGracePeriodMinutes} menit.
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={actionsDisabled}
-                  onPress={openMap}
-                  style={[styles.button, { backgroundColor: colors.pacificSoft }]}
-                >
-                  <Text style={[styles.label, { color: colors.pacificDark }]}>Pilih titik dari peta</Text>
-                </Pressable>
-                {LOCATION.map(renderField)}
-                {ATTENDANCE.map(renderField)}
-                {formError ? (
-                  <Text accessibilityRole="alert" style={{ color: colors.rosyDark }}>
-                    {formError}
-                  </Text>
-                ) : null}
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={actionsDisabled || Boolean(selection && !selectedLab)}
-                  onPress={() => void save()}
-                  style={[styles.button, { backgroundColor: colors.baltic, opacity: busy ? 0.6 : 1 }]}
-                >
-                  <Text style={[styles.label, { color: '#fff' }]}>
-                    {busy ? 'Memproses…' : 'Simpan lab'}
-                  </Text>
-                </Pressable>
-                {selectedLab ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={actionsDisabled}
-                    onPress={confirmStatusChange}
-                    style={[styles.button, { backgroundColor: colors.rosySoft }]}
-                  >
-                    <Text style={[styles.label, { color: colors.rosyDark }]}>
-                      {selectedLab.isActive ? 'Nonaktifkan lab' : 'Aktifkan kembali lab'}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            </>
-          )}
+    <>
+      {loading ? (
+        <ActivityIndicator accessibilityLabel="Memuat data laboratorium" color={colors.baltic} />
+      ) : error ? (
+        <View style={styles.field}>
+          <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{error}</Text>
+          <Pressable accessibilityRole="button" onPress={retry} style={styles.button}>
+            <Text style={[styles.label, { color: colors.pacificDark }]}>Coba lagi</Text>
+          </Pressable>
         </View>
-      </ScrollView>
+      ) : (
+        <>
+          <View style={styles.field}>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              Pilih laboratorium
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Pilih laboratorium"
+              disabled={actionsDisabled}
+              onPress={() => setPickerVisible(true)}
+              style={({ pressed }) => [
+                styles.dropdown,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.dropdownTextWrap}>
+                <Text
+                  style={[styles.dropdownLabel, { color: colors.textPrimary }]}
+                  numberOfLines={1}
+                >
+                  {selectedLab?.name ?? 'Tambah lab baru'}
+                </Text>
+                <Text
+                  style={[styles.dropdownSubtitle, { color: colors.textSecondary }]}
+                  numberOfLines={1}
+                >
+                  {selectedLab
+                    ? `${selectedLab.building} · ${selectedLab.isActive ? 'Aktif' : 'Nonaktif'}`
+                    : 'Isi data laboratorium baru dari awal'}
+                </Text>
+              </View>
+              <ChevronDown size={18} color={colors.textSubtle} strokeWidth={2} />
+            </Pressable>
+          </View>
+          <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
+              {selection ? 'Detail laboratorium' : 'Tambah lab baru'}
+            </Text>
+            {selectedLab ? (
+              <Text style={{ color: colors.textSecondary }}>
+                Status: {selectedLab.isActive ? 'Aktif' : 'Nonaktif'}
+              </Text>
+            ) : null}
+            {DETAILS.map(renderField)}
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.textPrimary }]}>
+              Lokasi dan presensi
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              disabled={actionsDisabled}
+              onPress={openMap}
+              style={[styles.button, { backgroundColor: colors.pacificSoft }]}
+            >
+              <Text style={[styles.label, { color: colors.pacificDark }]}>Pilih titik dari peta</Text>
+            </Pressable>
+            {LOCATION.map(renderField)}
+            {formError ? (
+              <Text accessibilityRole="alert" style={{ color: colors.rosyDark }}>
+                {formError}
+              </Text>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              disabled={actionsDisabled || Boolean(selection && !selectedLab)}
+              onPress={() => void save()}
+              style={[styles.button, { backgroundColor: colors.baltic, opacity: busy ? 0.6 : 1 }]}
+            >
+              <Text style={[styles.label, { color: '#fff' }]}>
+                {busy ? 'Memproses…' : 'Simpan lab'}
+              </Text>
+            </Pressable>
+            {selectedLab ? (
+              <Pressable
+                accessibilityRole="button"
+                disabled={actionsDisabled}
+                onPress={confirmStatusChange}
+                style={[styles.button, { backgroundColor: colors.rosySoft }]}
+              >
+                <Text style={[styles.label, { color: colors.rosyDark }]}>
+                  {selectedLab.isActive ? 'Nonaktifkan lab' : 'Aktifkan kembali lab'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </>
+      )}
       <PickerBottomSheet
         visible={pickerVisible}
         onClose={() => setPickerVisible(false)}
         title="Pilih laboratorium"
+        subtitle="Pilih lab untuk diedit atau tambah lab baru dari awal"
         options={options}
-        selectedValue={selection ?? ''}
-        onSelect={selectLab}
+        selectedValue={selection ?? NEW_LAB_OPTION_VALUE}
+        onSelect={(value) => selectLab(value === NEW_LAB_OPTION_VALUE ? null : value)}
       />
       <FlyAwayBottomSheet
         visible={mapSelection !== null}
@@ -328,7 +374,7 @@ function LabEditorContent({ userId }: { userId: string }) {
           </View>
         ) : null}
       </FlyAwayBottomSheet>
-    </View>
+    </>
   );
 }
 
@@ -337,12 +383,25 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 40 },
   body: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 16, gap: 14 },
   card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 14 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  dropdown: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  dropdownTextWrap: { flex: 1, gap: 2 },
+  dropdownLabel: { fontFamily: FontFamily.sansSemiBold, fontSize: 14 },
+  dropdownSubtitle: { fontFamily: FontFamily.sansRegular, fontSize: 12 },
   button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: 12, maxWidth: '100%' },
   field: { gap: 5 },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontFamily: FontFamily.sansRegular },
   label: { fontFamily: FontFamily.sansMedium, fontSize: 14 },
+  sectionTitle: { fontFamily: FontFamily.sansBold, fontSize: 14 },
   title: { fontFamily: FontFamily.displayBold, fontSize: 18 },
-  helperText: { fontFamily: FontFamily.sansRegular, fontSize: 13, lineHeight: 18 },
+  pressed: { opacity: 0.72 },
   mapBody: { padding: 16, gap: 12 },
 });
