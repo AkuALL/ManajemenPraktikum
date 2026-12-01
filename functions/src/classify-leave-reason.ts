@@ -7,7 +7,13 @@ import { logger } from 'firebase-functions';
 import { onRequest } from 'firebase-functions/v2/https';
 
 import { db, region } from './firebase-admin.js';
-import { analysisSchema, fallbackAnalysis, parseCompletedAnalysis, readCompletedAnalysis } from './leave-analysis.js';
+import {
+  analysisSchema,
+  fallbackAnalysis,
+  parseCompletedAnalysis,
+  readCompletedAnalysis,
+  resolveGeminiClientConfig,
+} from './leave-analysis.js';
 
 const maxReasonLength = 1000;
 
@@ -96,16 +102,23 @@ async function requestGemini(
   schema: typeof categorySchema | typeof sentimentSchema | typeof analysisSchema,
 ): Promise<unknown> {
   const { GoogleGenAI } = await import('@google/genai');
-  const ai = new GoogleGenAI({ apiKey });
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash-lite';
-  const interaction = await ai.interactions.create({
+  const { model, clientOptions } = resolveGeminiClientConfig(
+    apiKey,
+    process.env.GEMINI_MODEL,
+    process.env.GEMINI_USE_VERTEXAI,
+  );
+  const ai = new GoogleGenAI(clientOptions);
+  const result = await ai.models.generateContent({
     model,
-    system_instruction: instruction,
-    input: reason,
-    store: false,
-    response_format: { type: 'text', mime_type: 'application/json', schema },
-  }, { timeout_ms: 10_000 });
-  return interaction.output_text ? JSON.parse(interaction.output_text) : null;
+    contents: reason,
+    config: {
+      systemInstruction: instruction,
+      responseMimeType: 'application/json',
+      responseJsonSchema: schema,
+      abortSignal: AbortSignal.timeout(15_000),
+    },
+  });
+  return result.text ? JSON.parse(result.text) : null;
 }
 
 async function isClassAssistant(classId: unknown, uid: string): Promise<boolean> {

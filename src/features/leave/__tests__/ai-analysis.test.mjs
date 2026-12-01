@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { fallbackAnalysis, parseCompletedAnalysis, readCompletedAnalysis } from '../../../../functions/src/leave-analysis.ts';
+import {
+  DEFAULT_GEMINI_MODEL,
+  fallbackAnalysis,
+  parseCompletedAnalysis,
+  readCompletedAnalysis,
+  resolveGeminiClientConfig,
+} from '../../../../functions/src/leave-analysis.ts';
 import { MANUAL_LEAVE_ANALYSIS, parseLeaveAnalysis } from '../ai-analysis.ts';
 
 test('initial manual review data matches the server fallback and remains readable by the client', () => {
@@ -44,4 +50,22 @@ test('rules bind an excused write and a leave approval to the same transaction',
   assert.match(excused, /leave\.reviewedAt == request\.time/);
   assert.match(excused, /entry\.attendedAt == null/);
   assert.match(excused, /hasOnly\(\['attendanceStatus', 'leaveRequestId', 'excusedAt', 'excusedBy'\]\)/);
+});
+
+test('resolveGeminiClientConfig picks balanced Gemini 3 Flash model and respects overrides', () => {
+  const studio = resolveGeminiClientConfig('  AQ.Ab8RN6ExampleKey  ');
+  assert.equal(studio.isVertexExpress, false);
+  assert.equal(studio.model, DEFAULT_GEMINI_MODEL);
+  assert.equal(DEFAULT_GEMINI_MODEL, 'gemini-3-flash-preview');
+  assert.deepEqual(studio.clientOptions, { apiKey: 'AQ.Ab8RN6ExampleKey' });
+
+  const vertex = resolveGeminiClientConfig('AQ.Ab8RN6ExampleKey', undefined, 'true');
+  assert.equal(vertex.isVertexExpress, true);
+  assert.equal(vertex.model, DEFAULT_GEMINI_MODEL);
+  assert.deepEqual(vertex.clientOptions, { vertexai: true, apiKey: 'AQ.Ab8RN6ExampleKey' });
+
+  const overridden = resolveGeminiClientConfig('AIzaSyExampleKey123', ' gemini-2.5-flash ');
+  assert.equal(overridden.isVertexExpress, false);
+  assert.equal(overridden.model, 'gemini-2.5-flash');
+  assert.deepEqual(overridden.clientOptions, { apiKey: 'AIzaSyExampleKey123' });
 });

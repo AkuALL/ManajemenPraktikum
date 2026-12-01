@@ -38,6 +38,7 @@ export type IssueFineInput = {
   startsAt?: unknown;
   gracePeriodMinutes?: number | null;
   fineAmount?: number | null;
+  skipExistingCheck?: boolean;
 };
 
 export type IssueFineResult = {
@@ -113,14 +114,16 @@ export async function issueFineIfLate(input: IssueFineInput): Promise<IssueFineR
 
   const fineId = buildFineDocId(input.sessionId, input.studentId);
   const fineRef = doc(db, 'fines', fineId);
-  const existing = await getDoc(fineRef);
+  if (!input.skipExistingCheck) {
+    const existing = await getDoc(fineRef);
 
-  if (existing.exists()) {
-    return {
-      evaluation,
-      fine: normalizeFineDoc(existing.id, existing.data()) ?? null,
-      created: false,
-    };
+    if (existing.exists()) {
+      return {
+        evaluation,
+        fine: normalizeFineDoc(existing.id, existing.data()) ?? null,
+        created: false,
+      };
+    }
   }
 
   const payload = buildFineRecordPayload({
@@ -230,15 +233,19 @@ export async function syncLateAttendanceFines(student: {
   if (!student.uid) return;
   try {
     const q = query(collection(db, 'attendance'), where('studentId', '==', student.uid));
-    const snap = await getDocs(q);
+    const [snap, finesSnap] = await Promise.all([
+      getDocs(q),
+      getDocs(query(collection(db, 'fines'), where('studentId', '==', student.uid))),
+    ]);
+    const existingFineIds = new Set(finesSnap.docs.map((docSnap) => docSnap.id));
+
     for (const d of snap.docs) {
       const att = d.data();
       if (att.attendanceStatus === 'excused') continue;
       const sessionId = typeof att.sessionId === 'string' ? att.sessionId : '';
       if (!sessionId) continue;
       const fineId = buildFineDocId(sessionId, student.uid);
-      const fineSnap = await getDoc(doc(db, 'fines', fineId));
-      if (fineSnap.exists()) continue;
+      if (existingFineIds.has(fineId)) continue;
 
       const sessionSnap = await getDoc(doc(db, 'sessions', sessionId));
       if (!sessionSnap.exists()) continue;
@@ -248,7 +255,7 @@ export async function syncLateAttendanceFines(student: {
         && !session.labId.includes('/')
         ? (await getDoc(doc(db, 'labs', session.labId))).data() : undefined;
 
-      await issueFineIfLate({
+      const result = await issueFineIfLate({
         sessionId,
         sessionTitle: typeof session.title === 'string' ? session.title : 'Sesi Praktikum',
         studentId: student.uid,
@@ -260,8 +267,12 @@ export async function syncLateAttendanceFines(student: {
         attendedAt: att.attendedAt,
         openedAt: session.openedAt,
         startsAt: session.startsAt,
+        skipExistingCheck: true,
         ...resolveSessionPolicy(session, lab),
       });
+      if (result.created) {
+        existingFineIds.add(fineId);
+      }
     }
   } catch (error) {
     console.warn('Gagal sinkronisasi denda keterlambatan:', error);

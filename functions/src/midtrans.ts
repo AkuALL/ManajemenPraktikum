@@ -6,6 +6,7 @@ import { onRequest } from 'firebase-functions/v2/https';
 import { db, region } from './firebase-admin.js';
 import {
   buildMidtransOrderId,
+  formatMidtransItemId,
   getMidtransEndpoints,
   mapMidtransStatus,
   truncateMidtransItemName,
@@ -249,7 +250,7 @@ export const createMidtransSnapTransaction = onRequest(
         },
         item_details: [
           {
-            id: fineId,
+            id: formatMidtransItemId(fineId),
             price: grossAmount,
             quantity: 1,
             name: truncateMidtransItemName(`Denda: ${sessionTitle}`),
