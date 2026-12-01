@@ -2,13 +2,18 @@ import { useEffect, useState } from 'react';
 import {
   collection,
   doc,
+  getDocs,
   onSnapshot,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
+  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
 
+import { DEFAULT_FINE_AMOUNT } from '@/features/fines/grace-period';
 import { db } from '@/lib/firebase';
 import { DEFAULT_LAB_RADIUS_METERS } from './fsm-undip-labs';
 
@@ -142,4 +147,82 @@ export function newLabDocument(id: string, input: LabInput, userId: string) {
 
 export async function setLabActive(labId: string, isActive: boolean): Promise<void> {
   await updateDoc(doc(db, 'labs', labId), { isActive, updatedAt: serverTimestamp() });
+}
+
+const MAX_BATCH_SIZE = 450;
+
+function isPermissionDeniedError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = 'code' in error ? String((error as { code?: unknown }).code) : '';
+  return code === 'permission-denied' || code.endsWith('/permission-denied');
+}
+
+export async function applyGlobalAttendancePolicy(
+  policy: { radiusMeters: number; defaultGracePeriodMinutes: number },
+  labs: readonly StoredLab[],
+  userId: string,
+): Promise<{ updatedLabsCount: number; updatedSessionsCount: number; sessionsSyncSkipped: boolean }> {
+  for (let start = 0; start < labs.length; start += MAX_BATCH_SIZE) {
+    const chunk = labs.slice(start, start + MAX_BATCH_SIZE);
+    const batch = writeBatch(db);
+    for (const lab of chunk) {
+      batch.update(doc(db, 'labs', lab.id), {
+        id: lab.id,
+        name: lab.name,
+        building: lab.building,
+        floor: lab.floor ?? null,
+        capacity: lab.capacity > 0 ? lab.capacity : 32,
+        roomCode: lab.roomCode?.trim() || lab.id.toUpperCase(),
+        courseId: lab.courseId?.trim() || '-',
+        courseName: lab.courseName?.trim() || lab.name,
+        latitude: lab.latitude,
+        longitude: lab.longitude,
+        radiusMeters: policy.radiusMeters,
+        defaultGracePeriodMinutes: policy.defaultGracePeriodMinutes,
+        defaultFineAmount:
+          typeof lab.defaultFineAmount === 'number'
+          && Number.isSafeInteger(lab.defaultFineAmount)
+          && lab.defaultFineAmount >= 0
+            ? lab.defaultFineAmount
+            : DEFAULT_FINE_AMOUNT,
+        managedBy: lab.managedBy ?? userId,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  }
+
+  let updatedSessionsCount = 0;
+  let sessionsSyncSkipped = false;
+
+  try {
+    const sessionsSnap = await getDocs(
+      query(collection(db, 'sessions'), where('status', 'in', ['scheduled', 'open'])),
+    );
+    const sessionDocs = sessionsSnap.docs;
+    for (let start = 0; start < sessionDocs.length; start += MAX_BATCH_SIZE) {
+      const chunk = sessionDocs.slice(start, start + MAX_BATCH_SIZE);
+      const batch = writeBatch(db);
+      for (const sessionDoc of chunk) {
+        batch.update(sessionDoc.ref, {
+          radiusMeters: policy.radiusMeters,
+          gracePeriodMinutes: policy.defaultGracePeriodMinutes,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+    updatedSessionsCount = sessionDocs.length;
+  } catch (error) {
+    if (!isPermissionDeniedError(error)) {
+      throw error;
+    }
+    sessionsSyncSkipped = true;
+  }
+
+  return {
+    updatedLabsCount: labs.length,
+    updatedSessionsCount,
+    sessionsSyncSkipped,
+  };
 }

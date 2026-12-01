@@ -504,6 +504,22 @@ service cloud.firestore {
         && validSessionStatusTransition();
     }
 
+    function validAslabGlobalPolicySessionUpdate() {
+      return ['scheduled', 'open'].hasAny([resource.data.status])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'radiusMeters',
+          'gracePeriodMinutes',
+          'updatedAt'
+        ])
+        && request.resource.data.radiusMeters is number
+        && request.resource.data.radiusMeters >= 10
+        && request.resource.data.radiusMeters <= 500
+        && request.resource.data.gracePeriodMinutes is int
+        && request.resource.data.gracePeriodMinutes >= 0
+        && request.resource.data.gracePeriodMinutes <= 9007199254740991
+        && request.resource.data.updatedAt == request.time;
+    }
+
     function isOpenStudentSession(sessionId, classId) {
       return isStudentMember(classId)
         && exists(sessionPath(sessionId))
@@ -1053,6 +1069,8 @@ service cloud.firestore {
       allow update: if hasRole('assistant')
         && isClassAssistant(resource.data.classId)
         && validSessionUpdate();
+      allow update: if hasRole('aslab')
+        && validAslabGlobalPolicySessionUpdate();
       allow delete: if false;
     }
 

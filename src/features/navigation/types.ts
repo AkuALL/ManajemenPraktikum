@@ -22,6 +22,7 @@ export const APP_ROUTES = {
   PROFIL: '/profil',
   CLASSES: '/classes',
   MASTER_LAB: '/aslab/master-lab',
+  LAB_EDITOR: '/aslab/lab-editor',
   BULK_INSERT: '/aslab/bulk-insert',
   LAB_MEMBER_TRANSFER: '/aslab/lab-member-transfer',
   PAYMENT_HISTORY: '/payments/history',

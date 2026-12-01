@@ -57,6 +57,7 @@ test('shouldShowRoleTabBar shows footer only on relevant top-level tab routes pe
   assert.equal(shouldShowRoleTabBar('aslab', '/profil'), true);
 
   // Aslab sub-screens hide footer
+  assert.equal(shouldShowRoleTabBar('aslab', '/aslab/lab-editor'), false);
   assert.equal(shouldShowRoleTabBar('aslab', '/aslab/lab-member-transfer'), false);
   assert.equal(shouldShowRoleTabBar('aslab', '/classes'), false);
   assert.equal(shouldShowRoleTabBar('aslab', '/payments/history'), false);
@@ -102,6 +103,7 @@ test('canAccessRoute enforces RBAC boundaries across all roles', () => {
   // Aslab RBAC
   assert.equal(canAccessRoute('aslab', '/dashboard'), true);
   assert.equal(canAccessRoute('aslab', '/aslab/master-lab'), true);
+  assert.equal(canAccessRoute('aslab', '/aslab/lab-editor'), true);
   assert.equal(canAccessRoute('aslab', '/master-lab'), false);
   assert.equal(canAccessRoute('aslab', '/aslab/bulk-insert'), true);
   assert.equal(canAccessRoute('aslab', '/aslab/lab-member-transfer'), true);

@@ -19,7 +19,7 @@ test('initial manual review data matches the server fallback and remains readabl
 
 test('structured analysis round trips and rejects invalid model output', () => {
   const valid = {
-    sentiment: 'academic',
+    sentiment: 'akademik',
     confidenceScore: 0.8,
     summary: '  Mengikuti kegiatan akademik.  ',
     recommendation: 'needs_verification',
@@ -31,7 +31,8 @@ test('structured analysis round trips and rejects invalid model output', () => {
   assert.deepEqual(readCompletedAnalysis(completed), completed);
   for (const changed of [
     { confidenceScore: NaN }, { confidenceScore: 1.01 }, { summary: ' ' },
-    { sentiment: 'unknown' }, { recommendation: 'approve_automatically' },
+    { sentiment: 'urgent_medical' }, { sentiment: 'weak_reason' }, { sentiment: 'unknown' },
+    { recommendation: 'approve_automatically' },
   ]) {
     assert.equal(parseCompletedAnalysis({ ...valid, ...changed }), null);
   }
@@ -56,7 +57,7 @@ test('resolveGeminiClientConfig picks balanced Gemini 3 Flash model and respects
   const studio = resolveGeminiClientConfig('  AQ.Ab8RN6ExampleKey  ');
   assert.equal(studio.isVertexExpress, false);
   assert.equal(studio.model, DEFAULT_GEMINI_MODEL);
-  assert.equal(DEFAULT_GEMINI_MODEL, 'gemini-3-flash-preview');
+  assert.equal(DEFAULT_GEMINI_MODEL, 'gemini-3.5-flash-lite');
   assert.deepEqual(studio.clientOptions, { apiKey: 'AQ.Ab8RN6ExampleKey' });
 
   const vertex = resolveGeminiClientConfig('AQ.Ab8RN6ExampleKey', undefined, 'true');
