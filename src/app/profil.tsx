@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, getFirstName, SubScreenHeader } from '@/components/ui/app-header';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { APP_ROUTES } from '@/features/navigation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     paddingHorizontal: 16,
   },
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   },
   logoutBtn: {
     height: 48,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',

@@ -5,7 +5,7 @@ import { FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from
 
 import { SubScreenHeader } from '@/components/ui/app-header';
 import { PickerBottomSheet, type PickerOption } from '@/components/ui/picker-bottom-sheet';
-import { BottomTabInset, Colors, FontFamily, MaxContentWidth, type ThemeColors } from '@/constants/theme';
+import { BottomTabInset, Colors, FontFamily, MaxContentWidth, Radius, type ThemeColors } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { useLabs } from '@/features/labs/firestore-labs';
 import { APP_ROUTES } from '@/features/navigation';
@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
   section: { gap: 14 },
   group: { gap: 8, marginHorizontal: 14 },
   heading: { fontFamily: FontFamily.displayBold, fontSize: 18, lineHeight: 23 },
-  dropdown: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
+  dropdown: { borderWidth: 1, borderRadius: Radius.md, overflow: 'hidden' },
   dropdownRow: {
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, gap: 10, minHeight: 46,
   },
@@ -713,18 +713,18 @@ const styles = StyleSheet.create({
   modeHeading: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6,
   },
-  segments: { flexDirection: 'row', borderWidth: 1, borderRadius: 12, overflow: 'hidden', padding: 2 },
+  segments: { flexDirection: 'row', borderWidth: 1, borderRadius: Radius.lg, overflow: 'hidden', padding: 2 },
   segment: {
     flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    borderRadius: 10, gap: 8, paddingVertical: 7,
+    borderRadius: Radius.sm, gap: 8, paddingVertical: 7,
   },
   segmentLabel: { fontFamily: FontFamily.sansSemiBold, fontSize: 14 },
-  panel: { borderWidth: 1, borderRadius: 18, overflow: 'hidden', marginHorizontal: 14 },
+  panel: { borderWidth: 1, borderRadius: Radius.xl, overflow: 'hidden', marginHorizontal: 14 },
   panelHeading: { paddingHorizontal: 16, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   panelTitle: { fontFamily: FontFamily.displayBold, fontSize: 18, lineHeight: 23, flex: 1 },
   panelBody: { padding: 16, gap: 14 },
   dropZone: {
-    borderWidth: 1, borderStyle: 'dashed', borderRadius: 12, padding: 16, alignItems: 'center', gap: 8,
+    borderWidth: 1, borderStyle: 'dashed', borderRadius: Radius.lg, padding: 16, alignItems: 'center', gap: 8,
   },
   dropCopy: { gap: 3, maxWidth: '100%' },
   uploadTitle: { fontFamily: FontFamily.sansSemiBold, fontSize: 14, lineHeight: 19 },
@@ -733,22 +733,22 @@ const styles = StyleSheet.create({
   fieldIcon: { marginTop: 3 },
   field: { flex: 1, gap: 4 },
   input: {
-    minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7,
+    minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 7,
     fontFamily: FontFamily.sansRegular, fontSize: 14,
   },
   pickerTrigger: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pickerValue: { flex: 1, fontFamily: FontFamily.sansRegular, fontSize: 14 },
-  reviewCard: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 8, marginHorizontal: 14 },
+  reviewCard: { borderWidth: 1, borderRadius: Radius.xl, padding: 14, gap: 8, marginHorizontal: 14 },
   reviewHeading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   reviewName: { flex: 1 },
-  reviewStatus: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, maxWidth: '45%' },
+  reviewStatus: { borderRadius: Radius.sm, paddingHorizontal: 8, paddingVertical: 4, maxWidth: '45%' },
   statusLabel: { fontFamily: FontFamily.sansSemiBold, fontSize: 11, lineHeight: 15 },
   reviewFooter: { gap: 8, marginHorizontal: 14 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   label: { fontFamily: FontFamily.sansMedium, fontSize: 14 },
   body: { fontFamily: FontFamily.sansRegular, fontSize: 12.5, lineHeight: 18 },
   button: {
-    minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7,
+    minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 7,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
   },
   primary: { alignSelf: 'stretch' },

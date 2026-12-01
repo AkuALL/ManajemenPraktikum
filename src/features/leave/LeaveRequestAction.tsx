@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CheckCircle2 } from 'lucide-react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { APP_ROUTES } from '@/features/navigation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import type { SessionSummary } from '@/types';
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   leaveBtn: {
     flex: 1,
     minHeight: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   statusBtn: {
     flex: 1,
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   disabledBtn: {
     flex: 1,
     minHeight: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

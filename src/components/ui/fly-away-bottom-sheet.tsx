@@ -15,7 +15,7 @@ import {
 import { X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export type FlyAwayBottomSheetProps = {
@@ -234,8 +234,8 @@ const styles = StyleSheet.create({
   sheet: {
     width: '100%',
     maxWidth: MaxContentWidth,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
     borderWidth: 1,
     borderBottomWidth: 0,
     paddingHorizontal: 18,
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   handle: {
     width: 38,
     height: 4,
-    borderRadius: 99,
+    borderRadius: Radius.xs,
     alignSelf: 'center',
     marginBottom: 12,
   },

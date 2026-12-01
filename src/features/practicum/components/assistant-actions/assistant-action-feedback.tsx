@@ -7,6 +7,8 @@ import {
   useColorScheme,
 } from 'react-native';
 
+import { Radius } from '@/constants/theme';
+
 export interface ActionFeedbackMessage {
   type: 'success' | 'info' | 'error';
   message: string;
@@ -103,7 +105,7 @@ export function AssistantActionFeedback({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     paddingVertical: 12,
     paddingHorizontal: 14,
     marginVertical: 10,

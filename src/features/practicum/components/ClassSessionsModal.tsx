@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CalendarClock, ChevronRight, Plus } from 'lucide-react-native';
 
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { formatSessionDate, formatSessionTime } from '../port';
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   },
   addBtn: {
     height: 36,
-    borderRadius: 18,
+    borderRadius: Radius.sm,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   emptyCard: {
-    borderRadius: 16,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 20,
     alignItems: 'center',
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   sessionCard: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 12,
     gap: 6,
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   statusBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   rescheduleBtn: {
     flex: 1,
     minHeight: 36,
-    borderRadius: 10,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 10,
     flexDirection: 'row',
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   },
   detailBtn: {
     minHeight: 36,
-    borderRadius: 10,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 12,
     flexDirection: 'row',

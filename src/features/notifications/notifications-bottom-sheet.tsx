@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { subscribeAllFines, subscribeStudentFines } from '@/features/fines';
 import { useAssistantLeaveRequests, useLeave } from '@/features/leave';
@@ -543,7 +543,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   row: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -584,7 +584,7 @@ const styles = StyleSheet.create({
   markBtn: {
     flex: 1,
     minHeight: 44,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 10,

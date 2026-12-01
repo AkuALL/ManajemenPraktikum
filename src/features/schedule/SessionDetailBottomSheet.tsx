@@ -2,7 +2,7 @@ import React, { type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import type { LabSession } from '@/types';
 
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   classChip: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     paddingHorizontal: 11,
     paddingVertical: 5,
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   statusChip: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     paddingHorizontal: 11,
     paddingVertical: 5,

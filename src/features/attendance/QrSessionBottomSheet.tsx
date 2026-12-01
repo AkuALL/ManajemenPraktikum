@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import QRCode from 'react-native-qrcode-svg';
 
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { confirmAction } from '@/lib/cross-platform-alert';
@@ -160,9 +160,9 @@ export function QrSessionBottomSheet({
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 12, paddingBottom: 8 }, qrPanel: { borderWidth: 1, borderRadius: 20, padding: 18, alignItems: 'center', gap: 9 },
-  qrFrame: { backgroundColor: '#FCFCFA', padding: 12, borderRadius: 18, borderWidth: 1 }, codeLabel: { fontFamily: FontFamily.sansBold, fontSize: 14, textAlign: 'center' },
+  content: { gap: 12, paddingBottom: 8 }, qrPanel: { borderWidth: 1, borderRadius: Radius.xl, padding: 18, alignItems: 'center', gap: 9 },
+  qrFrame: { backgroundColor: '#FCFCFA', padding: 12, borderRadius: Radius.lg, borderWidth: 1 }, codeLabel: { fontFamily: FontFamily.sansBold, fontSize: 14, textAlign: 'center' },
   timer: { fontFamily: FontFamily.monoMedium, fontSize: 15, fontVariant: ['tabular-nums'] }, hint: { fontFamily: FontFamily.sansRegular, fontSize: 12, textAlign: 'center', lineHeight: 17 },
-  notice: { fontFamily: FontFamily.sansSemiBold, fontSize: 13, textAlign: 'center', padding: 12 }, primaryButton: { minHeight: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  notice: { fontFamily: FontFamily.sansSemiBold, fontSize: 13, textAlign: 'center', padding: 12 }, primaryButton: { minHeight: 48, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   primaryText: { color: '#FCFCFA', fontFamily: FontFamily.sansBold, fontSize: 13.5 }, error: { fontFamily: FontFamily.sansSemiBold, fontSize: 12, textAlign: 'center' }, pressed: { opacity: 0.78 },
 });

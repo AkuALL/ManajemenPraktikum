@@ -11,7 +11,7 @@ import {
 } from 'maplibre-gl';
 import { LocateFixed, RefreshCw } from 'lucide-react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import {
   createLabRadiusFeatureCollection,
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   },
   mapBox: {
     height: 270,
-    borderRadius: 18,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     overflow: 'hidden',
     position: 'relative',
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     top: 10,
     right: 10,
     zIndex: 10,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 7,

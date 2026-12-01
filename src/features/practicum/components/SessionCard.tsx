@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { formatSessionDate, formatSessionTime } from '../port';
@@ -141,7 +141,7 @@ export const SessionCard = React.memo(function SessionCard({
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     padding: 15,
     marginBottom: 10,
     gap: 10,
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   statusBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 5,
     flexDirection: 'row',
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   metaStrip: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     paddingHorizontal: 12,
     paddingVertical: 9,
     flexDirection: 'row',
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   smallBtn: {
     height: 36,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     justifyContent: 'center',
   },
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   detailBtn: {
     height: 36,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,

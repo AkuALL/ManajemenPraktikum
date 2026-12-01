@@ -13,7 +13,7 @@ import { AppHeader } from '@/components/ui/app-header';
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
 import { PickerBottomSheet, type PickerOption } from '@/components/ui/picker-bottom-sheet';
 import { SearchFilterBar } from '@/components/ui/search-filter-bar';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useLabs } from '@/features/labs/firestore-labs';
 import { LabNativeMap } from '@/features/maps/lab-native-map';
 import {
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   selectedCard: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 15,
     gap: 10,
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   statusBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 5,
     flexDirection: 'row',
@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
   },
   selectedStrip: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     paddingHorizontal: 12,
     paddingVertical: 9,
     flexDirection: 'row',
@@ -560,7 +560,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   capBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 11,
     paddingVertical: 5,
   },
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   bsDetailBox: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 13,
     gap: 8,
@@ -596,7 +596,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.7,
   },
   liveChip: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 8,
     paddingVertical: 3,
     flexDirection: 'row',
@@ -630,7 +630,7 @@ const styles = StyleSheet.create({
   },
   directionsBtn: {
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

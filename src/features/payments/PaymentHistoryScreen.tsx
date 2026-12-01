@@ -13,7 +13,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { SubScreenHeader } from '@/components/ui/app-header';
 import { CardListSkeleton } from '@/components/ui/skeleton';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { APP_ROUTES } from '@/features/navigation';
 import { formatSessionDate, formatSessionTime } from '@/features/practicum';
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     flex: 1,
-    borderRadius: 18,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 14,
     gap: 4,
@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
   },
   filterBar: {
     flexDirection: 'row',
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 4,
     gap: 4,
@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
   filterChip: {
     flex: 1,
     height: 34,
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -566,7 +566,7 @@ const styles = StyleSheet.create({
   },
   stack: { gap: 9 },
   card: {
-    borderRadius: 18,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 14,
     gap: 10,
@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   badge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 4,
     flexDirection: 'row',
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   detailGrid: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     padding: 10,
     gap: 5,
   },
@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    borderRadius: 10,
+    borderRadius: Radius.sm,
     paddingHorizontal: 11,
     paddingVertical: 7,
   },
@@ -662,7 +662,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
   },
   stateCard: {
-    borderRadius: 18,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 16,
     gap: 6,
@@ -682,7 +682,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },

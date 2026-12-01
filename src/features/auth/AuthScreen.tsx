@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { useAuth } from './context';
@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   heroCard: {
-    borderRadius: 26,
+    borderRadius: Radius.xl,
     padding: 18,
     overflow: 'hidden',
     position: 'relative',
@@ -569,7 +569,7 @@ const styles = StyleSheet.create({
   },
   heroPill: {
     backgroundColor: 'rgba(13, 35, 54, 0.28)',
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 11,
     paddingVertical: 4,
     flexDirection: 'row',
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
     color: 'rgba(252, 252, 250, 0.84)',
   },
   roleSegment: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 4,
     flexDirection: 'row',
@@ -616,7 +616,7 @@ const styles = StyleSheet.create({
   roleSegmentBtn: {
     flex: 1,
     minHeight: 44,
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     paddingHorizontal: 8,
     paddingVertical: 8,
     alignItems: 'center',
@@ -629,14 +629,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   formCard: {
-    borderRadius: 22,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 16,
     gap: 12,
   },
   errorBanner: {
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
@@ -660,7 +660,7 @@ const styles = StyleSheet.create({
   input: {
     height: 44,
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     paddingHorizontal: 14,
     fontSize: 13.5,
   },
@@ -669,7 +669,7 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     height: 48,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
@@ -681,7 +681,7 @@ const styles = StyleSheet.create({
   },
   secondaryButton: {
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -706,7 +706,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   simCard: {
-    borderRadius: 22,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 16,
     gap: 10,
@@ -728,7 +728,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   simRow: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 13,
     paddingVertical: 11,
@@ -751,7 +751,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   simBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 11,
     paddingVertical: 5,
   },

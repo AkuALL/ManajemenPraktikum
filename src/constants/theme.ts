@@ -125,5 +125,13 @@ export const Spacing = {
   six: 64,
 } as const;
 
+export const Radius = {
+  xs: 6,
+  sm: 8,
+  md: 10,
+  lg: 12,
+  xl: 16,
+} as const;
+
 export const BottomTabInset = Platform.select({ ios: 104, android: 96, default: 96 }) ?? 96;
 export const MaxContentWidth = 560;

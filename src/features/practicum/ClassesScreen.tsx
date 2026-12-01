@@ -8,7 +8,7 @@ import { PickerBottomSheet, type PickerOption } from '@/components/ui/picker-bot
 import { QrSessionBottomSheet } from '@/features/attendance/QrSessionBottomSheet';
 import { SearchFilterBar } from '@/components/ui/search-filter-bar';
 import { CardListSkeleton } from '@/components/ui/skeleton';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useIdentity } from '@/features/identity';
 import { APP_ROUTES } from '@/features/navigation';
 import {
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
   },
   createPill: {
     height: 36,
-    borderRadius: 18,
+    borderRadius: Radius.sm,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   errorBanner: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 12,
     gap: 6,
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   emptyCard: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 22,
     alignItems: 'center',

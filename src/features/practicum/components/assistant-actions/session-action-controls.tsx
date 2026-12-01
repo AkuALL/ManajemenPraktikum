@@ -6,6 +6,7 @@ import {
   Pressable,
   useColorScheme,
 } from 'react-native';
+import { Radius } from '@/constants/theme';
 import { LabSession, UserRole } from '@/types';
 import { ConfirmSessionModal } from './confirm-session-modal';
 import { AssistantActionFeedback } from './assistant-action-feedback';
@@ -233,7 +234,7 @@ const styles = StyleSheet.create({
     marginVertical: 8,
   },
   actionCard: {
-    borderRadius: 14,
+    borderRadius: Radius.xl,
     padding: 16,
     borderWidth: 1,
   },
@@ -259,7 +260,7 @@ const styles = StyleSheet.create({
   roleBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: Radius.xs,
     borderWidth: 1,
   },
   roleBadgeLight: {
@@ -283,7 +284,7 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     minHeight: 48,
-    borderRadius: 10,
+    borderRadius: Radius.md,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
   },
   secondaryButton: {
     minHeight: 48,
-    borderRadius: 10,
+    borderRadius: Radius.md,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
@@ -356,7 +357,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   nonAssistantCard: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     padding: 12,
     borderWidth: 1,
   },

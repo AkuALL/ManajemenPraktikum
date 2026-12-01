@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import { SubScreenHeader } from '@/components/ui/app-header';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import {
     formatAttachmentSize,
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   card: {
-    borderRadius: 22,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 16,
     gap: 14,
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
   },
   textarea: {
     minHeight: 100,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
   },
   attachRow: {
     minHeight: 46,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 14,
     flexDirection: 'row',
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   errorBox: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
   },
   submitBtn: {
     height: 48,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

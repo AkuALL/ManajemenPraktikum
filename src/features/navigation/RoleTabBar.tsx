@@ -16,7 +16,7 @@ import {
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useIdentity } from '@/features/identity';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 460,
     height: 62,
-    borderRadius: 31,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   scanSquircle: {
     width: 66,
     height: 54,
-    borderRadius: 22,
+    borderRadius: Radius.lg,
     borderWidth: 4,
     marginTop: -20,
     alignItems: 'center',

@@ -15,7 +15,7 @@ import {
 import { SubScreenHeader } from '@/components/ui/app-header';
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
 import { PickerBottomSheet } from '@/components/ui/picker-bottom-sheet';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { FSM_UNDIP_LABS } from '@/features/labs/fsm-undip-labs';
 import { saveLab, setLabActive, useLabs, type StoredLab } from '@/features/labs/firestore-labs';
@@ -382,10 +382,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingBottom: 40 },
   body: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 16, gap: 14 },
-  card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 14 },
+  card: { borderWidth: 1, borderRadius: Radius.xl, padding: 16, gap: 14 },
   dropdown: {
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     paddingHorizontal: 14,
     paddingVertical: 12,
     flexDirection: 'row',
@@ -396,9 +396,9 @@ const styles = StyleSheet.create({
   dropdownTextWrap: { flex: 1, gap: 2 },
   dropdownLabel: { fontFamily: FontFamily.sansSemiBold, fontSize: 14 },
   dropdownSubtitle: { fontFamily: FontFamily.sansRegular, fontSize: 12 },
-  button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: 12, maxWidth: '100%' },
+  button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: Radius.md, maxWidth: '100%' },
   field: { gap: 5 },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontFamily: FontFamily.sansRegular },
+  input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, minHeight: 44, fontFamily: FontFamily.sansRegular },
   label: { fontFamily: FontFamily.sansMedium, fontSize: 14 },
   sectionTitle: { fontFamily: FontFamily.sansBold, fontSize: 14 },
   title: { fontFamily: FontFamily.displayBold, fontSize: 18 },

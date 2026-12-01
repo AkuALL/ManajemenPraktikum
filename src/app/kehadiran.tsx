@@ -8,7 +8,7 @@ import { AppHeader, getFirstName } from '@/components/ui/app-header';
 import { PickerBottomSheet, type PickerOption } from '@/components/ui/picker-bottom-sheet';
 import { SearchFilterBar } from '@/components/ui/search-filter-bar';
 import { CardListSkeleton } from '@/components/ui/skeleton';
-import { Colors, FontFamily, MaxContentWidth, type ThemeColors } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius, type ThemeColors } from '@/constants/theme';
 import { sortAttendanceEntries, useAttendance } from '@/features/attendance';
 import { useAuth } from '@/features/auth';
 import { evaluateAttendanceLateness, subscribeStudentFines } from '@/features/fines';
@@ -520,7 +520,7 @@ export default function AttendanceHistoryScreen() {
                       justifyContent: 'space-between',
                       paddingVertical: 10,
                       paddingHorizontal: 14,
-                      borderRadius: 16,
+                      borderRadius: Radius.lg,
                     },
                     pressed && styles.pressed,
                   ]}
@@ -779,7 +779,7 @@ const styles = StyleSheet.create({
   },
   tabSwitcher: {
     flexDirection: 'row',
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 4,
     gap: 4,
@@ -787,7 +787,7 @@ const styles = StyleSheet.create({
   tabSegment: {
     flex: 1,
     height: 36,
-    borderRadius: 8,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -795,7 +795,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   fineSummaryPanel: {
-    borderRadius: 16,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -842,7 +842,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   fineCard: {
-    borderRadius: 16,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 14,
     gap: 10,
@@ -859,7 +859,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   payNowBtn: {
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
@@ -893,7 +893,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   entryRow: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     paddingHorizontal: 13,
     paddingVertical: 11,
     gap: 8,
@@ -908,7 +908,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   aiPillRow: {
-    borderRadius: 10,
+    borderRadius: Radius.md,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
@@ -917,7 +917,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
   },
   reviewNoteBox: {
-    borderRadius: 10,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -941,7 +941,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   statusBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 5,
     flexDirection: 'row',
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
   },
   emptyCard: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 22,
     alignItems: 'center',
@@ -976,7 +976,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryBtn: {
-    borderRadius: 14,
+    borderRadius: Radius.md,
     paddingHorizontal: 14,
     paddingVertical: 9,
     marginTop: 4,

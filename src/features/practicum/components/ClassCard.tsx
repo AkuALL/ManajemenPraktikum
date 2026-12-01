@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChevronDown, ChevronRight } from 'lucide-react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import type { PracticumClass } from '../types';
@@ -197,7 +197,7 @@ export const ClassCard = React.memo(function ClassCard({
 
 const styles = StyleSheet.create({
   collapsedCard: {
-    borderRadius: 18,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     paddingHorizontal: 15,
     paddingVertical: 13,
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   memberPill: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 9,
     paddingVertical: 3,
   },
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   expandedCard: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 15,
     gap: 12,
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statusPill: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 4,
     flexDirection: 'row',
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   btnMembers: {
     flex: 1,
     height: 38,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   btnEdit: {
     width: 72,
     height: 38,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   btnQr: {
     flex: 1.05,
     height: 38,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 10,

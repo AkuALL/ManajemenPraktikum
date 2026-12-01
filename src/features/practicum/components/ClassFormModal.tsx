@@ -11,7 +11,7 @@ import {
 import { Check, Search } from 'lucide-react-native';
 
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useLabs } from '@/features/labs/firestore-labs';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { confirmAction } from '@/lib/cross-platform-alert';
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   errorBox: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
   input: {
     height: 44,
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     paddingHorizontal: 14,
     fontFamily: FontFamily.sansRegular,
     fontSize: 13.5,
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
   searchBox: {
     height: 40,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
   checklistScroll: {
     maxHeight: 160,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: Radius.lg,
   },
   checklistContent: {
     padding: 6,
@@ -508,14 +508,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: Radius.md,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
   checkbox: {
     width: 20,
     height: 20,
-    borderRadius: 6,
+    borderRadius: Radius.xs,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   labChip: {
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -561,7 +561,7 @@ const styles = StyleSheet.create({
   cancelBtn: {
     flex: 1,
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -573,7 +573,7 @@ const styles = StyleSheet.create({
   submitBtn: {
     flex: 1.4,
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -584,7 +584,7 @@ const styles = StyleSheet.create({
   },
   deleteBtn: {
     height: 42,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

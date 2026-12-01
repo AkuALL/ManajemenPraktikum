@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { PickerBottomSheet } from '@/components/ui/picker-bottom-sheet';
-import { Colors, FontFamily, type ThemeColors } from '@/constants/theme';
+import { Colors, FontFamily, Radius, type ThemeColors } from '@/constants/theme';
 import type { PracticumClass } from '@/features/practicum/types';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
@@ -227,17 +227,17 @@ const styles = StyleSheet.create({
   body: { fontFamily: FontFamily.sansRegular, fontSize: 14 },
   title: { fontFamily: FontFamily.displayBold, fontSize: 18, lineHeight: 23 },
   grow: { flex: 1 },
-  control: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7 },
+  control: { minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 7 },
   dropdown: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pressed: { opacity: 0.82 },
-  options: { borderWidth: 1, borderRadius: 12, padding: 8, gap: 8 },
+  options: { borderWidth: 1, borderRadius: Radius.lg, padding: 8, gap: 8 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filterField: { flexGrow: 1, flexBasis: 136, gap: 4 },
   reset: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   course: {
     minHeight: 44, paddingHorizontal: 12, paddingVertical: 8,
-    flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10,
+    flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Radius.md,
   },
-  checkboxRow: { minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10 },
+  checkboxRow: { minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: Radius.md },
   checkbox: { width: 18, height: 18, borderWidth: 1, borderRadius: 3, alignItems: 'center', justifyContent: 'center' },
 });

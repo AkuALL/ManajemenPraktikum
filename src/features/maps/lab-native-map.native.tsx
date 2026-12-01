@@ -10,7 +10,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import { Crosshair, LocateFixed, MapPin, RefreshCw, Settings } from 'lucide-react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { FSM_UNDIP_MAP_CAMERA } from '@/features/labs/fsm-undip-labs';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import {
@@ -266,7 +266,7 @@ export function LabNativeMap({ labs, selectedLabId, onSelectLab }: LabNativeMapP
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 22, borderWidth: 1, overflow: 'hidden' },
+  card: { borderRadius: Radius.xl, borderWidth: 1, overflow: 'hidden' },
   mapViewport: { height: 310, backgroundColor: '#DCEBF1' },
   labMarker: {
     width: 34,
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
     right: 12,
     width: 38,
     height: 38,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   legendTitle: { fontFamily: FontFamily.sansBold, fontSize: 12.5 },
   legendText: { fontFamily: FontFamily.sansRegular, fontSize: 11.5, lineHeight: 16 },
   liveBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 9,
     paddingVertical: 6,
     flexDirection: 'row',
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
   },
   liveText: { fontFamily: FontFamily.sansBold, fontSize: 11.5 },
   actionButton: {
-    borderRadius: 999,
+    borderRadius: Radius.md,
     paddingHorizontal: 9,
     paddingVertical: 7,
     flexDirection: 'row',

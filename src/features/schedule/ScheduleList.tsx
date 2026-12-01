@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import type { LabSession } from '@/types';
 
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   card: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     gap: 10,
     padding: 15,
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   statusBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   metaStrip: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     paddingHorizontal: 12,
     paddingVertical: 9,
     flexDirection: 'row',
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   },
   emptyState: {
     alignItems: 'center',
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     gap: 6,
     padding: 24,

@@ -15,7 +15,7 @@ import { AppHeader, getFirstName } from '@/components/ui/app-header';
 import { PickerBottomSheet, type PickerOption } from '@/components/ui/picker-bottom-sheet';
 import { SearchFilterBar } from '@/components/ui/search-filter-bar';
 import { CardListSkeleton } from '@/components/ui/skeleton';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import {
   LeaveAttachmentPreview,
@@ -602,7 +602,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   spotlightCard: {
-    borderRadius: 22,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 16,
     gap: 12,
@@ -627,7 +627,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   statusBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 5,
     flexDirection: 'row',
@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
   },
   aiBanner: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     paddingHorizontal: 12,
     paddingVertical: 9,
     flexDirection: 'row',
@@ -659,7 +659,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   aiRetryBtn: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     paddingHorizontal: 9,
     paddingVertical: 3,
@@ -669,7 +669,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   reasonBox: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     padding: 12,
     gap: 8,
   },
@@ -687,7 +687,7 @@ const styles = StyleSheet.create({
   },
   noteInput: {
     minHeight: 72,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -697,7 +697,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   reviewedNoteBox: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
   rejectBtn: {
     flex: 1,
     height: 44,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -731,7 +731,7 @@ const styles = StyleSheet.create({
   approveBtn: {
     flex: 1,
     height: 44,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -741,7 +741,7 @@ const styles = StyleSheet.create({
     color: '#FCFCFA',
   },
   queueRow: {
-    borderRadius: 18,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     paddingHorizontal: 15,
     paddingVertical: 13,
@@ -762,7 +762,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   pendingPill: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 9,
     paddingVertical: 3,
   },
@@ -771,7 +771,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   doneRow: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     paddingHorizontal: 13,
     paddingVertical: 10,
     flexDirection: 'row',
@@ -792,7 +792,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
   },
   donePill: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 9,
     paddingVertical: 4,
   },
@@ -805,7 +805,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   emptyCard: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 22,
     alignItems: 'center',
@@ -823,7 +823,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   retryBtn: {
-    borderRadius: 12,
+    borderRadius: Radius.md,
     paddingHorizontal: 14,
     paddingVertical: 8,
     marginTop: 4,

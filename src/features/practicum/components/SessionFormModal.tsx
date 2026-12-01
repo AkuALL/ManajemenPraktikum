@@ -11,7 +11,7 @@ import {
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react-native';
 
 import { FlyAwayBottomSheet } from '@/components/ui/fly-away-bottom-sheet';
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useLabs } from '@/features/labs/firestore-labs';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   errorBox: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -728,7 +728,7 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: Radius.sm,
     borderWidth: 1,
   },
   chipText: {
@@ -738,13 +738,13 @@ const styles = StyleSheet.create({
   input: {
     height: 44,
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     paddingHorizontal: 14,
     fontFamily: FontFamily.sansRegular,
     fontSize: 13.5,
   },
   labHint: {
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     paddingHorizontal: 12,
     paddingVertical: 9,
     gap: 2,
@@ -759,7 +759,7 @@ const styles = StyleSheet.create({
   },
   selectorButton: {
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
     flexDirection: 'row',
@@ -777,7 +777,7 @@ const styles = StyleSheet.create({
   },
   calendarCard: {
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: Radius.xl,
     padding: 12,
     gap: 10,
   },
@@ -788,7 +788,7 @@ const styles = StyleSheet.create({
   },
   calendarNavBtn: {
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: Radius.sm,
     width: 32,
     height: 32,
     alignItems: 'center',
@@ -815,7 +815,7 @@ const styles = StyleSheet.create({
     width: '14.285%',
     aspectRatio: 1,
     maxHeight: 36,
-    borderRadius: 10,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -824,7 +824,7 @@ const styles = StyleSheet.create({
   },
   dropdownList: {
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     overflow: 'hidden',
   },
   dropdownItem: {
@@ -835,7 +835,7 @@ const styles = StyleSheet.create({
   },
   lockedTimeBanner: {
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     paddingHorizontal: 14,
     paddingVertical: 10,
     flexDirection: 'row',
@@ -859,7 +859,7 @@ const styles = StyleSheet.create({
   cancelBtn: {
     flex: 1,
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -871,7 +871,7 @@ const styles = StyleSheet.create({
   submitBtn: {
     flex: 1.4,
     height: 46,
-    borderRadius: 16,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import { AppHeader, getFirstName } from '@/components/ui/app-header';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { applyGlobalAttendancePolicy, useLabs } from '@/features/labs/firestore-labs';
 import { APP_ROUTES } from '@/features/navigation';
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   body: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 16, gap: 14 },
   viewBar: {
     flexDirection: 'row',
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 4,
     gap: 4,
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   viewSegment: {
     flex: 1,
     height: 36,
-    borderRadius: 8,
+    borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
@@ -302,10 +302,10 @@ const styles = StyleSheet.create({
   viewSegmentText: {
     fontSize: 12,
   },
-  card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 14 },
-  button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: 12, maxWidth: '100%' },
+  card: { borderWidth: 1, borderRadius: Radius.xl, padding: 16, gap: 14 },
+  button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: Radius.md, maxWidth: '100%' },
   field: { gap: 5 },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, fontFamily: FontFamily.sansRegular },
+  input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, minHeight: 44, fontFamily: FontFamily.sansRegular },
   label: { fontFamily: FontFamily.sansMedium, fontSize: 14 },
   sectionTitle: { fontFamily: FontFamily.sansBold, fontSize: 14 },
   noticeText: { fontFamily: FontFamily.sansMedium, fontSize: 12, lineHeight: 17 },

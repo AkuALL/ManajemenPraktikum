@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { showAlert } from '@/lib/cross-platform-alert';
 
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 8,
   },
@@ -180,13 +180,13 @@ const styles = StyleSheet.create({
   thumb: {
     width: 56,
     height: 56,
-    borderRadius: 8,
+    borderRadius: Radius.sm,
     backgroundColor: '#E5E7EB',
   },
   thumbCompact: {
     width: 42,
     height: 42,
-    borderRadius: 8,
+    borderRadius: Radius.sm,
     backgroundColor: '#E5E7EB',
   },
   metaCol: {
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    borderRadius: 12,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: 999,
+    borderRadius: Radius.md,
     backgroundColor: 'rgba(255,255,255,0.18)',
     paddingHorizontal: 16,
     paddingVertical: 10,

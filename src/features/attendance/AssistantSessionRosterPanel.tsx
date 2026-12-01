@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Check, Search, UserCheck, X } from 'lucide-react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { evaluateAttendanceLateness } from '@/features/fines/grace-period';
 import { useLabs } from '@/features/labs/firestore-labs';
@@ -566,7 +566,7 @@ export function AssistantSessionRosterPanel({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     padding: 16,
     gap: 12,
@@ -596,7 +596,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   countBadge: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
   },
   searchBox: {
     height: 42,
-    borderRadius: 14,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 12,
     flexDirection: 'row',
@@ -631,7 +631,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   allPresentBox: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -656,7 +656,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   memberRow: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -679,7 +679,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   actionPill: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
@@ -688,7 +688,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   manualPanel: {
-    borderRadius: 14,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 12,
     gap: 8,
@@ -703,7 +703,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   quickChip: {
-    borderRadius: 999,
+    borderRadius: Radius.sm,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -714,7 +714,7 @@ const styles = StyleSheet.create({
   },
   manualInput: {
     minHeight: 54,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -724,7 +724,7 @@ const styles = StyleSheet.create({
   },
   confirmBtn: {
     height: 42,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

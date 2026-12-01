@@ -4,7 +4,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, Vi
 
 import { SubScreenHeader } from '@/components/ui/app-header';
 import { PickerBottomSheet } from '@/components/ui/picker-bottom-sheet';
-import { Colors, FontFamily, MaxContentWidth } from '@/constants/theme';
+import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { useLabs, type StoredLab } from '@/features/labs/firestore-labs';
 import { APP_ROUTES } from '@/features/navigation';
@@ -514,9 +514,9 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   label: { fontFamily: FontFamily.sansSemiBold, fontSize: 14 },
   helperText: { fontFamily: FontFamily.sansRegular, fontSize: 12, lineHeight: 17 },
-  input: { minHeight: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10 },
-  card: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 3 },
-  button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, borderRadius: 10 },
+  input: { minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 10 },
+  card: { borderWidth: 1, borderRadius: Radius.lg, padding: 12, gap: 3 },
+  button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, borderRadius: Radius.md },
   footer: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 12, borderTopWidth: 1, gap: 8 },
-  embeddedFooter: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 8 },
+  embeddedFooter: { borderWidth: 1, borderRadius: Radius.lg, padding: 12, gap: 8 },
 });

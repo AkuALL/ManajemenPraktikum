@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Check, Search } from 'lucide-react-native';
 
-import { Colors, FontFamily } from '@/constants/theme';
+import { Colors, FontFamily, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { FlyAwayBottomSheet } from './fly-away-bottom-sheet';
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   },
   searchBox: {
     height: 42,
-    borderRadius: 21,
+    borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 14,
     flexDirection: 'row',
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   optionRow: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     paddingHorizontal: 14,
     paddingVertical: 12,
     flexDirection: 'row',
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyBox: {
-    borderRadius: 16,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 18,
     alignItems: 'center',
