@@ -19,6 +19,7 @@ import { resolveClassLabId } from '../class-lab';
 import { resolveSessionPolicy } from '../session-policy';
 import type { CreateSessionInput, PracticumClass, PracticumSession } from '../types';
 import {
+  buildCalendarDays,
   defaultSessionDate,
   detectSessionSlotId,
   formatCalendarDateLabel,
@@ -62,19 +63,6 @@ function parseYearMonth(dateStr: string): { year: number; month: number } {
   }
   const now = new Date();
   return { year: now.getFullYear(), month: now.getMonth() };
-}
-
-function buildCalendarDays(year: number, month: number): (string | null)[] {
-  const firstDayOfWeek = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const cells: (string | null)[] = Array(firstDayOfWeek).fill(null);
-
-  for (let day = 1; day <= daysInMonth; day += 1) {
-    const mm = String(month + 1).padStart(2, '0');
-    const dd = String(day).padStart(2, '0');
-    cells.push(`${year}-${mm}-${dd}`);
-  }
-  return cells;
 }
 
 function SessionFormContent({

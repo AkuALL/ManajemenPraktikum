@@ -272,14 +272,21 @@ export class FirestorePracticumAdapter implements PracticumPort {
 
   async updateClass(classId: string, input: UpdateClassInput): Promise<void> {
     const db = await this.getDb();
-    const { deleteField, doc, serverTimestamp, updateDoc } = await import('firebase/firestore');
+    const { deleteField, doc, getDoc, serverTimestamp, updateDoc } = await import('firebase/firestore');
 
     const updatePayload: Record<string, any> = {
       updatedAt: serverTimestamp(),
     };
     if (input.courseName !== undefined) updatePayload.practicumName = input.courseName;
     if (input.className !== undefined) updatePayload.className = input.className;
-    if (input.lab !== undefined) {
+    if (input.labId) {
+      const lab = (await getDoc(doc(db, 'labs', input.labId))).data();
+      if (lab?.isActive !== true || typeof lab.name !== 'string') {
+        throw new Error('Ruang laboratorium sudah tidak aktif atau tidak ditemukan. Pilih ulang ruang.');
+      }
+      updatePayload.lab = lab.name;
+      updatePayload.labId = input.labId;
+    } else if (input.lab !== undefined) {
       updatePayload.lab = input.lab;
       updatePayload.labId = deleteField();
     }
