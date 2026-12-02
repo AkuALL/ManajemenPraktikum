@@ -36,6 +36,7 @@ export type IssueFineInput = {
   attendedAt: unknown;
   openedAt?: unknown;
   startsAt?: unknown;
+  endsAt?: unknown;
   gracePeriodMinutes?: number | null;
   fineAmount?: number | null;
   skipExistingCheck?: boolean;
@@ -105,6 +106,7 @@ export async function issueFineIfLate(input: IssueFineInput): Promise<IssueFineR
     attendedAt: input.attendedAt,
     openedAt: input.openedAt,
     startsAt: input.startsAt,
+    endsAt: input.endsAt,
     gracePeriodMinutes: input.gracePeriodMinutes,
   });
 
@@ -267,6 +269,7 @@ export async function syncLateAttendanceFines(student: {
         attendedAt: att.attendedAt,
         openedAt: session.openedAt,
         startsAt: session.startsAt,
+        endsAt: session.endsAt,
         skipExistingCheck: true,
         ...resolveSessionPolicy(session, lab),
       });

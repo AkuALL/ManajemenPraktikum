@@ -34,6 +34,7 @@ export type LatenessEvaluationInput = {
   attendedAt: unknown;
   openedAt?: unknown;
   startsAt?: unknown;
+  endsAt?: unknown;
   gracePeriodMinutes?: number | null;
 };
 
@@ -113,6 +114,7 @@ export function evaluateAttendanceLateness(
   const attendedAtMs = parseTimestampToMs(input.attendedAt);
   const openedAtMs = parseTimestampToMs(input.openedAt);
   const startsAtMs = parseTimestampToMs(input.startsAt);
+  const endsAtMs = parseTimestampToMs(input.endsAt);
   const baseTimeMs = startsAtMs ?? openedAtMs;
 
   if (attendedAtMs === null || baseTimeMs === null) {
@@ -133,8 +135,11 @@ export function evaluateAttendanceLateness(
       : DEFAULT_GRACE_PERIOD_MINUTES;
 
   const deadlineMs = baseTimeMs + graceMinutes * 60_000;
+  // Hentikan penghitungan keterlambatan & denda pada jam berakhir sesi (endsAt).
+  const effectiveAttendedMs =
+    endsAtMs !== null && attendedAtMs > endsAtMs ? endsAtMs : attendedAtMs;
 
-  if (attendedAtMs <= deadlineMs) {
+  if (effectiveAttendedMs <= deadlineMs) {
     return {
       attendanceStatus: 'on_time',
       isLate: false,
@@ -145,7 +150,7 @@ export function evaluateAttendanceLateness(
     };
   }
 
-  const minutesLate = Math.max(1, Math.ceil((attendedAtMs - deadlineMs) / 60_000));
+  const minutesLate = Math.max(1, Math.ceil((effectiveAttendedMs - deadlineMs) / 60_000));
   return {
     attendanceStatus: 'late',
     isLate: true,

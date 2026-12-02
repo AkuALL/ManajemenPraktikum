@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -11,6 +12,7 @@ import React, {
 import { useIdentity } from '@/features/identity';
 
 import { getPracticumAdapter, isFirebaseConfigured } from './adapter';
+import { applySessionExpiration, isSessionPastEndTime } from './session-policy';
 import type {
   AddMemberInput,
   AssistantCandidate,
@@ -279,10 +281,59 @@ export function PracticumProvider({ children }: { children: ReactNode }) {
   const openSession = useCallback((sessionId: string) => runOperation(() => adapter.openSession(sessionId, currentUserId), 'Gagal membuka sesi.'), [adapter, currentUserId, runOperation]);
   const closeSession = useCallback((sessionId: string) => runOperation(() => adapter.closeSession(sessionId, currentUserId), 'Gagal menutup sesi.'), [adapter, currentUserId, runOperation]);
 
-  const sessions = useMemo(() => rawSessions.map((session) => {
-    const practicumClass = classes.find((item) => item.id === session.classId);
-    return { ...session, className: session.className ?? practicumClass?.className, courseName: session.courseName ?? practicumClass?.courseName };
-  }), [classes, rawSessions]);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const autoClosingIdsRef = useRef<Set<string>>(new Set());
+
+  const hasNonClosedSessions = useMemo(
+    () => rawSessions.some((session) => session.status !== 'closed'),
+    [rawSessions],
+  );
+
+  useEffect(() => {
+    if (!hasNonClosedSessions) return undefined;
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [hasNonClosedSessions]);
+
+  useEffect(() => {
+    if (currentUserRole !== 'assistant' || !currentUserId) return;
+    const myClassIds = new Set(
+      classes
+        .filter((cls) => cls.assistantIds.includes(currentUserId))
+        .map((cls) => cls.id),
+    );
+    for (const session of rawSessions) {
+      if (
+        session.status === 'open'
+        && myClassIds.has(session.classId)
+        && isSessionPastEndTime(session.endsAt, nowMs)
+        && !autoClosingIdsRef.current.has(session.id)
+      ) {
+        autoClosingIdsRef.current.add(session.id);
+        void adapter.closeSession(session.id, currentUserId).catch(() => {
+          autoClosingIdsRef.current.delete(session.id);
+        });
+      }
+    }
+  }, [adapter, classes, currentUserId, currentUserRole, nowMs, rawSessions]);
+
+  const sessions = useMemo(
+    () =>
+      rawSessions.map((session) => {
+        const practicumClass = classes.find((item) => item.id === session.classId);
+        return applySessionExpiration(
+          {
+            ...session,
+            className: session.className ?? practicumClass?.className,
+            courseName: session.courseName ?? practicumClass?.courseName,
+          },
+          nowMs,
+        );
+      }),
+    [classes, nowMs, rawSessions],
+  );
 
   const value = useMemo<PracticumContextInternal>(() => ({
     classes, sessions, loadingClasses, loadingSessions, classesError, sessionsError,

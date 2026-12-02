@@ -1,5 +1,6 @@
 export { classifyLeaveReason } from './classify-leave-reason.js';
 export {
+  autoCloseExpiredSessions,
   issueFineOnLateAttendance,
   waiveFineOnLeaveApproved,
 } from './fines.js';
