@@ -1,0 +1,46 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 200
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundcorner 8
+
+title Activity Diagram Fitur 2 (AL) — Presensi Anti-Duplikasi, Riwayat & Rekap Real-Time
+
+start
+:Pengguna terautentikasi membuka\nhalaman Kehadiran atau Rekap;
+
+if (Peran pengguna?) then (Praktikan / student)
+  :Praktikan memilih sesi praktikum\ndan menekan tombol Catat Kehadiran;
+  if (Status sesi == 'open'?) then (Gagal / Bukan open)
+    :Tampilkan status sesi belum dibuka / sudah ditutup\n(Tombol presensi dinonaktifkan);
+    stop
+  else (Berhasil / open)
+    :Panggil Cloud Firestore API getDocs()\ncek dokumen attendance/{sessionId}_{studentId};
+    if (Catatan presensi sudah ada?) then (Gagal / Duplikat)
+      :Tolak overwrite &\ntampilkan feedback "Sudah Tercatat";
+    else (Berhasil / Belum ada)
+      :Panggil Cloud Firestore API setDoc()\nsimpan attendance/{sessionId}_{studentId} + serverTimestamp;
+      if (Penyimpanan Firestore berhasil?) then (Berhasil)
+        :Tampilkan feedback presensi berhasil tercatat;
+      else (Gagal / Koneksi)
+        :Tampilkan pesan error & tombol Coba Lagi;
+      endif
+    endif
+  endif
+  :Panggil API onSnapshot(attendance)\nuntuk menampilkan riwayat presensi pribadi real-time\n(loading / empty / offline cache);
+else (Asisten / assistant)
+  :Asisten memilih sesi praktikum pada\nhalaman Rekap Kehadiran;
+  :Panggil Cloud Firestore API onSnapshot(attendance)\nfilter berdasarkan sessionId;
+  if (Listener berhasil memuat data?) then (Berhasil)
+    :Tampilkan jumlah hadir & daftar praktikan\nbeserta waktu hadir secara real-time (atau empty state);
+  else (Gagal)
+    :Tampilkan pesan error listener & tombol Retry;
+  endif
+endif
+
+:Hentikan listener onSnapshot() saat halaman ditutup;
+stop
+@enduml

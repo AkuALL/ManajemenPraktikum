@@ -1,0 +1,52 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 200
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundcorner 8
+
+title Activity Diagram Fitur 7 (AL) — Pembayaran Denda Midtrans Sandbox & Verifikasi Webhook
+
+|Aplikasi Mobile (Praktikan)|
+start
+:Praktikan memilih tagihan denda\ndan menekan tombol "Bayar via Midtrans";
+:Panggil Backend API POST createMidtransSnapTransaction\n(Header: Authorization Bearer Firebase ID Token);
+
+|Backend API (Cloud Functions v2)|
+:Verifikasi Firebase ID Token,\nkepemilikan tagihan, dan status tagihan;
+if (Token & tagihan valid?) then (Gagal)
+  :Kembalikan respons error (401/403/409)\n& tampilkan pesan error di aplikasi;
+  stop
+else (Berhasil)
+  :Panggil Midtrans Sandbox Snap API\nmenggunakan Server Key (terisolasi di server);
+  if (Midtrans Snap API mengembalikan token?) then (Gagal)
+    :Kembalikan respons 502 Bad Gateway &\ntampilkan pesan gagal membuat transaksi;
+    stop
+  else (Berhasil)
+    :Simpan paymentTransactions/{orderId} (pending)\n& update fines.status = 'pending';
+    :Kembalikan snapToken & redirectUrl ke aplikasi;
+  endif
+endif
+
+|Aplikasi Mobile (Praktikan)|
+:Buka layar Checkout Midtrans Snap (/payments/checkout)\ndan Praktikan menyelesaikan pembayaran;
+
+|Midtrans Sandbox & Webhook Backend|
+:Midtrans mengirim POST ke midtransWebhook;
+:Verifikasi signature_key (SHA-512)\nSHA512(order_id + status_code +\ngross_amount + ServerKey);
+if (Signature valid &\nnominal cocok?) then (Gagal)
+  :Tolak callback\n(403 / 400);
+  stop
+else (Berhasil)
+  :Transaksi atomik Firestore\nUpdate paymentTransactions\n& fines (paid / failed);
+endif
+
+|Aplikasi Mobile (Praktikan)|
+if (Pengguna menutup Snap sebelum webhook?) then (Ya)
+  :Panggil fallback API POST syncMidtransTransactionStatus\nuntuk sinkronisasi dari Midtrans Core API;
+endif
+:Tampilkan status pembayaran akhir (Lunas / Pending / Gagal)\npada antarmuka aplikasi Praktikan;
+stop
+@enduml

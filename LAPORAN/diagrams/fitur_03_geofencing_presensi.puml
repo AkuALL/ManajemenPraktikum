@@ -1,0 +1,45 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 200
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundcorner 8
+
+title Activity Diagram Fitur 3 (AL) — Presensi Berbasis Geofencing (Haversine)
+
+start
+:Praktikan membuka halaman Presensi Mandiri (/presensi)\ndan memilih sesi aktif;
+:Panggil API expo-location\nrequestForegroundPermissionsAsync();
+
+if (Izin lokasi diberikan?) then (Gagal / Ditolak)
+  :Tampilkan pesan izin lokasi ditolak,\ntombol Retry & pintasan ke Pengaturan perangkat;
+  stop
+else (Berhasil / Diizinkan)
+  :Panggil sensor GPS via expo-location API\ngetCurrentPositionAsync(High Accuracy);
+  if (Koordinat GPS diperoleh?) then (Gagal / Timeout)
+    :Tampilkan error sinyal GPS lemah/mati\ndan tombol Muat Ulang Lokasi;
+    stop
+  else (Berhasil)
+  endif
+endif
+
+:Hitung jarak ke koordinat lab menggunakan\nFormula Haversine (R = 6.371.000 m, WGS 84);
+:Tampilkan kartu jarak (meter/km) vs radius lab\nserta badge status kelayakan pada layar;
+
+if (isWithinRadius && sesi == 'open'?) then (Gagal / Di luar radius)
+  :Tampilkan status "Di Luar Radius" / "Sesi Belum Dibuka"\n& nonaktifkan tombol Kirim Presensi;
+  stop
+else (Berhasil / Dalam radius)
+  :Aktifkan tombol Kirim Presensi;
+  :Praktikan menekan tombol Kirim Presensi;
+  :Panggil Cloud Firestore API setDoc()\nke attendance/{sessionId}_{studentId} beserta audit lokasi\n(latitude, longitude, accuracy, distanceMeters, isWithinRadius);
+  if (Submit & validasi Security Rules berhasil?) then (Berhasil)
+    :Tampilkan konfirmasi presensi & audit lokasi tercatat;
+  else (Gagal)
+    :Tampilkan pesan penolakan / gangguan jaringan\nbeserta tombol Coba Lagi;
+  endif
+endif
+stop
+@enduml

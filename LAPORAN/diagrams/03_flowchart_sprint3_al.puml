@@ -1,0 +1,53 @@
+@startuml
+!theme plain
+skinparam dpi 200
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundcorner 10
+skinparam shadowing false
+
+skinparam activity {
+  BackgroundColor #F8FAFC
+  BorderColor #1B365D
+  FontColor #111827
+  DiamondBackgroundColor #FFFBEB
+  DiamondBorderColor #B45309
+  StartColor #1B365D
+  EndColor #1B365D
+  ArrowColor #334155
+}
+
+title Flowchart Fitur Sprint 3 (AL) — Presensi Geofencing (Haversine) & Deep Linking Notifikasi
+
+start
+fork
+  partition "Alur 1: Presensi Geofencing (Praktikan)" {
+    :Praktikan membuka halaman\nkhusus Presensi (/presensi);
+    :Minta izin lokasi & akuisisi koordinat GPS\n(expo-location High Accuracy);
+
+    if (Izin lokasi & GPS tersedia?) then (Tidak / Timeout)
+      :Tampilkan pesan error GPS /\nizin ditolak + tombol Retry & Settings; <<#FEF2F2>>
+    else (Ya)
+      :Hitung jarak perangkat ke lab\nmenggunakan Formula Haversine\n(R = 6.371.000 m);
+      :Tampilkan kartu jarak meter\n& badge status kelayakan;
+      if (distance <= radiusMeters\ndan sesi == 'open'?) then (Tidak)
+        :Tampilkan badge Merah\n("Di Luar Radius" / "Sesi Belum Dibuka")\n& nonaktifkan tombol submit; <<#FEF2F2>>
+      else (Ya)
+        :Tampilkan badge Hijau ("Dalam Radius")\n& aktifkan tombol Kirim Presensi; <<#F0FDF4>>
+        :Submit ke attendance/{sessionId}_{studentId}\nAudit: lat, lng, accuracy, distanceMeters, isWithinRadius;
+        :Security Rules validasi keunikan\n& kelengkapan atribut lokasi;
+      endif
+    endif
+  }
+fork again
+  partition "Alur 2: Notifikasi Izin & Deep Linking" {
+    :Asisten menyetujui / menolak izin\n(leaveRequests -> approved / rejected);
+    :Cloud Function notifyLeaveDecision\nmengirim Push via Expo Push & FCM\n(type, route, sessionId, leaveRequestId);
+    :Pengguna mengetuk notifikasi\n(Foreground / Background / Cold Start);
+    :Deep Linking Resolver\n(resolveNotificationTargetRoute)\nvalidasi role & petakan rute target;
+    :Expo Router menavigasi langsung\nke /presensi, /kehadiran, atau /schedule; <<#F0FDF4>>
+  }
+end fork
+stop
+@enduml

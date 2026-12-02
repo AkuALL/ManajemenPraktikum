@@ -1,0 +1,39 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 200
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundcorner 8
+
+title Activity Diagram Fitur 4 (AL) — Push Notification Keputusan Izin & Deep Linking Router
+
+|Asisten & Backend API|
+start
+:Asisten menekan tombol Terima atau Tolak\npada pengajuan izin (leaveRequests);
+:Trigger Cloud Function notifyLeaveDecision\nmembaca pembaruan dokumen leaveRequests/{leaveId};
+
+if (Status berubah dari 'pending'\nke 'approved' atau 'rejected'?) then (Gagal / Tidak berubah)
+  stop
+else (Berhasil)
+  :Panggil Expo Push API (exp.host/push/send)\n& FCM Web dengan payload (type, route, sessionId);
+  if (Pengiriman notifikasi berhasil?) then (Gagal)
+    :Catat log kegagalan push di Cloud Logging;
+  else (Berhasil)
+    :Notifikasi diterima pada system tray perangkat Praktikan;
+  endif
+endif
+
+|Aplikasi Mobile (Praktikan)|
+:Praktikan mengetuk notifikasi yang masuk\n(saat foreground, background, atau cold start);
+:Listener expo-notifications menangkap payload\ndan memanggil resolveNotificationTargetRoute(data, role);
+
+if (Rute target valid & diizinkan untuk role?) then (Gagal)
+  :Abaikan navigasi atau tampilkan layar beranda (/);
+  stop
+else (Berhasil)
+  :Panggil Expo Router (router.push)\n& tampilkan layar tujuan (/kehadiran, /presensi, atau /schedule);
+endif
+stop
+@enduml

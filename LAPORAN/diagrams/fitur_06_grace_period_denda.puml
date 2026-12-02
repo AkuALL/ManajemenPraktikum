@@ -1,0 +1,37 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 200
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundcorner 8
+
+title Activity Diagram Fitur 6 (AL) — Mesin Grace Period, Denda Idempoten & Fine Waiver
+
+start
+:Praktikan mengirimkan presensi dan dokumen\nattendance/{sessionId}_{studentId} tersimpan;
+:Trigger Backend issueFineOnLateAttendance\nmemanggil Firestore API untuk baca konfigurasi sessions & labs\n(gracePeriodMinutes & fineAmount);
+:Hitung batas deadline = (startsAt / openedAt) + gracePeriodMinutes;
+
+if (attendedAt > deadline?) then (Gagal terlambat / Tepat waktu)
+  :Status kehadiran tercatat 'on_time'\n(Tidak diterbitkan tagihan denda);
+  stop
+else (Berhasil terdeteksi terlambat)
+  :Status kehadiran tercatat 'late'\ndan hitung minutesLate serta nominal denda;
+  :Jalankan transaksi Firestore API cek dokumen\nfines/fine_{sessionId}_{studentId} & leaveRequests;
+  if (Tagihan sudah ada atau izin sudah approved?) then (Gagal terbit / Dilewati)
+    :Batalkan penulisan baru (Idempoten — cegah duplikasi);
+    stop
+  else (Berhasil / Belum ada)
+    :Simpan 1 dokumen tagihan pada fines/fine_{sessionId}_{studentId}\n(status: 'unpaid', isWaived: false);
+    if (Asprak menyetujui izin praktikan kemudian?) then (Ya / Disetujui)
+      :Trigger Backend waiveFineOnLeaveApproved\njalankan transaksi Firestore ubah status -> 'waived';
+      :Tampilkan status denda "Dibebaskan" pada aplikasi;
+    else (Tidak)
+      :Tampilkan tagihan denda aktif pada daftar tagihan Praktikan\n(Pelunasan tidak mengubah status hadir 'late');
+    endif
+  endif
+endif
+stop
+@enduml

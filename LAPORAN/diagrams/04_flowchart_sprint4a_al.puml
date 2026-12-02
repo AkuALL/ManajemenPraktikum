@@ -1,0 +1,55 @@
+@startuml
+!theme plain
+skinparam dpi 200
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundcorner 10
+skinparam shadowing false
+
+skinparam activity {
+  BackgroundColor #F8FAFC
+  BorderColor #1B365D
+  FontColor #111827
+  DiamondBackgroundColor #FFFBEB
+  DiamondBorderColor #B45309
+  StartColor #1B365D
+  EndColor #1B365D
+  ArrowColor #334155
+}
+
+title Flowchart Fitur Sprint 4A (AL) — Dashboard Monitoring Aslab, Grace Period & Mesin Denda
+
+start
+fork
+  partition "Alur 1: Dashboard Keberlangsungan Lab (Aslab)" {
+    :Aslab membuka Dashboard (/dashboard);
+    :Subscribe real-time Firestore\n(labs, sessions, classes, fines, paymentTransactions);
+    :Aslab memilih filter periode waktu\n[ Hari Ini | Minggu Ini | Bulan Ini ];
+    :Hitung agregasi (computeDashboardMetrics)\n• Total Lab Aktif & Praktikan Unik\n• Status Lab (ongoing/scheduled/idle/inactive)\n• Jadwal Ongoing, Upcoming, & Riwayat\n• Rekap Kas Denda (Lunas/Pending/Unpaid/Waived);
+    :Render kartu statistik, daftar sesi,\n& ringkasan keuangan secara real-time; <<#F0FDF4>>
+  }
+fork again
+  partition "Alur 2: Mesin Grace Period, Denda & Fine Waiver (Backend)" {
+    :Dokumen presensi baru tercatat\npada koleksi attendance;
+    :Cloud Function issueFineOnLateAttendance\nbandingkan attendedAt terhadap\n(startsAt/openedAt + gracePeriodMinutes);
+
+    if (attendedAt > batas grace period?) then (Tidak)
+      :Status kehadiran: on_time\n(Tidak ada tagihan denda); <<#F0FDF4>>
+    else (Ya)
+      :Status kehadiran: late\nHitung minutesLate & nominal denda;
+      if (Tagihan fine_{sessionId}_{studentId}\nsudah ada atau izin sudah approved?) then (Ya)
+        :Lewati (Idempoten — cegah duplikasi);
+      else (Tidak)
+        :Terbitkan 1 tagihan denda\nfines/fine_{sessionId}_{studentId}\n(status: unpaid) + Push FINE_ISSUED; <<#FEF2F2>>
+        if (Izin praktikan disetujui Asprak\nsetelah denda terbit?) then (Ya)
+          :Cloud Function waiveFineOnLeaveApproved\nubah status denda -> 'waived' (isWaived: true); <<#F0FDFA>>
+        else (Tidak)
+          :Tagihan tetap aktif sampai dibayar\n(Pelunasan tidak mengubah status hadir 'late');
+        endif
+      endif
+    endif
+  }
+end fork
+stop
+@enduml

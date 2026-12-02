@@ -1,0 +1,34 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam dpi 200
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundcorner 8
+
+title Activity Diagram Fitur 8 (AL) — Riwayat Pembayaran Persisten & Push Notification Keuangan
+
+|Backend API & Trigger Notifikasi|
+start
+:Event Firestore terjadi pada koleksi\nfines (created) atau paymentTransactions (written);
+:Trigger Cloud Function notifyFineCreated\natau notifyPaymentTransactionStatus membaca profil penerima;
+:Panggil Expo Push API (exp.host/push/send)\n& FCM Web (FINE_ISSUED / PAYMENT_PENDING / SUCCESS / FAILED);
+
+if (Pengiriman push notification berhasil?) then (Gagal)
+  :Catat error pengiriman pada log server;
+else (Berhasil)
+  :Notifikasi keuangan tampil di perangkat Praktikan & Aslab;
+endif
+
+|Aplikasi Mobile (Praktikan)|
+:Praktikan membuka halaman Riwayat Pembayaran\n(/payments/history) atau mengetuk push notification;
+:Panggil Cloud Firestore API onSnapshot()\npada koleksi fines & paymentTransactions milik studentId\n(didukung Firestore Offline Cache / Local Storage);
+
+if (Data riwayat berhasil dimuat / dari cache?) then (Gagal)
+  :Tampilkan pesan error muat riwayat & tombol Coba Lagi;
+else (Berhasil)
+  :Tampilkan daftar sesi, tanggal tagihan, nominal,\nwaktu transaksi, dan status pembayaran secara persisten\n(tetap tersimpan saat aplikasi ditutup dan dibuka ulang);
+endif
+stop
+@enduml
