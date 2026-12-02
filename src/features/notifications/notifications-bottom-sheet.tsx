@@ -536,7 +536,7 @@ export function NotificationsBottomSheet({
 
 const styles = StyleSheet.create({
   scroll: {
-    maxHeight: 300,
+    flexShrink: 1,
     minHeight: 80,
   },
   list: {

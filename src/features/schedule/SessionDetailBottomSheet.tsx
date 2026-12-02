@@ -59,7 +59,7 @@ export function SessionDetailBottomSheet({
           </View>
         ) : null}
 
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {session ? <SessionDetail session={session} showHeader={false} /> : null}
           {children}
         </ScrollView>
@@ -70,7 +70,11 @@ export function SessionDetailBottomSheet({
 
 const styles = StyleSheet.create({
   container: {
+    flexShrink: 1,
     gap: 10,
+  },
+  scroll: {
+    flexShrink: 1,
   },
   chips: {
     flexDirection: 'row',

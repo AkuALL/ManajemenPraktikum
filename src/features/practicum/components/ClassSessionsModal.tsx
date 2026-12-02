@@ -183,6 +183,7 @@ export function ClassSessionsModal({
 
 const styles = StyleSheet.create({
   container: {
+    flexShrink: 1,
     gap: 12,
     paddingBottom: 6,
   },
@@ -210,7 +211,7 @@ const styles = StyleSheet.create({
     color: '#FCFCFA',
   },
   listScroll: {
-    maxHeight: 420,
+    flexShrink: 1,
   },
   listContent: {
     gap: 10,
