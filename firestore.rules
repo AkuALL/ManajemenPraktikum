@@ -1054,7 +1054,7 @@ service cloud.firestore {
         'createdBy', 'createdAt', 'updatedAt'];
       return data.keys().hasOnly(fields) && data.keys().hasAll(fields)
         && validText(data.practicumName, 2, 120)
-        && validText(data.className, 2, 80)
+        && validText(data.className, 1, 80)
         && classId == 'aslab-' + aslabClassIdPart(data.practicumName) + '~' + aslabClassIdPart(data.className)
         && classLabMatchesMaster(data)
         && data.assistantIds == []
@@ -1099,7 +1099,6 @@ service cloud.firestore {
           || request.auth.uid in resource.data.assistantIds
           || currentUserIdentifier() in resource.data.memberUids
           || request.auth.uid in resource.data.memberUids);
-      allow create: if hasRole('assistant') && validClassCreate();
       allow create: if hasRole('aslab') && validAslabClassCreate(classId);
       allow update: if isClassAssistant(classId) && validClassUpdate();
       allow update: if hasRole('aslab')

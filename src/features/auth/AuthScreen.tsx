@@ -204,7 +204,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={[styles.flex, { backgroundColor: colors.background }]}
     >
       <ScrollView
@@ -341,7 +341,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             editable={!submitting}
             label="Kata sandi"
             onChangeText={setPassword}
-            placeholder="Minimal 6 karakter"
+            placeholder="Isi kata sandi"
             secureTextEntry
             value={password}
           />
