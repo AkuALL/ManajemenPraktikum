@@ -1,6 +1,7 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/v2/firestore';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 import { db, region } from './firebase-admin.js';
 
@@ -62,6 +63,7 @@ export const issueFineOnLateAttendance = onDocumentCreated(
 
     const baseMs = toMillis(session.startsAt) ?? toMillis(session.openedAt);
     if (baseMs === null) return;
+    const endsAtMs = toMillis(session.endsAt);
 
     const rawGrace =
       typeof session.gracePeriodMinutes === 'number'
@@ -69,8 +71,11 @@ export const issueFineOnLateAttendance = onDocumentCreated(
         : labGrace ?? DEFAULT_GRACE_PERIOD_MINUTES;
     const graceMinutes = Number.isFinite(rawGrace) ? Math.max(0, rawGrace) : DEFAULT_GRACE_PERIOD_MINUTES;
     const deadlineMs = baseMs + graceMinutes * 60_000;
+    // Hentikan penghitungan keterlambatan & denda pada jam berakhir sesi (endsAt).
+    const effectiveAttendedMs =
+      endsAtMs !== null && attendedMs > endsAtMs ? endsAtMs : attendedMs;
 
-    if (attendedMs <= deadlineMs) {
+    if (effectiveAttendedMs <= deadlineMs) {
       return;
     }
 
@@ -84,7 +89,7 @@ export const issueFineOnLateAttendance = onDocumentCreated(
     if (rawAmount === 0) return;
     const ratePerMinute =
       Number.isFinite(rawAmount) && rawAmount > 0 ? Math.round(rawAmount) : DEFAULT_FINE_AMOUNT;
-    const minutesLate = Math.max(1, Math.ceil((attendedMs - deadlineMs) / 60_000));
+    const minutesLate = Math.max(1, Math.ceil((effectiveAttendedMs - deadlineMs) / 60_000));
     const amount = minutesLate * ratePerMinute;
     const fineId = `fine_${sessionId}_${studentId}`;
     const fineRef = db.collection('fines').doc(fineId);
@@ -164,5 +169,45 @@ export const waiveFineOnLeaveApproved = onDocumentUpdated(
       });
       throw error;
     }
+  },
+);
+
+/**
+ * Menutup otomatis sesi praktikum yang jam berakhirnya (`endsAt`) sudah terlewati
+ * agar presensi baru tidak lagi diterima dan penghitungan denda berhenti.
+ */
+export const autoCloseExpiredSessions = onSchedule(
+  { schedule: 'every 5 minutes', region },
+  async () => {
+    const nowMs = Date.now();
+    const snapshot = await db
+      .collection('sessions')
+      .where('status', 'in', ['open', 'scheduled'])
+      .get();
+
+    const expiredDocs = snapshot.docs.filter((docSnap) => {
+      const endsAtMs = toMillis(docSnap.data().endsAt);
+      return endsAtMs !== null && nowMs >= endsAtMs;
+    });
+
+    if (expiredDocs.length === 0) return;
+
+    const chunkSize = 400;
+    for (let i = 0; i < expiredDocs.length; i += chunkSize) {
+      const batch = db.batch();
+      for (const docSnap of expiredDocs.slice(i, i + chunkSize)) {
+        batch.update(docSnap.ref, {
+          status: 'closed',
+          closedBy: 'system',
+          closedAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+
+    logger.info('Menutup otomatis sesi praktikum yang melewati jam berakhir.', {
+      closedCount: expiredDocs.length,
+    });
   },
 );

@@ -1,4 +1,26 @@
-import { DEFAULT_FINE_AMOUNT, DEFAULT_GRACE_PERIOD_MINUTES } from '../fines/grace-period';
+import {
+  DEFAULT_FINE_AMOUNT,
+  DEFAULT_GRACE_PERIOD_MINUTES,
+  parseTimestampToMs,
+} from '../fines/grace-period';
+
+export function isSessionPastEndTime(endsAt: unknown, nowMs = Date.now()): boolean {
+  const endsAtMs = parseTimestampToMs(endsAt);
+  return endsAtMs !== null && nowMs >= endsAtMs;
+}
+
+export function applySessionExpiration<
+  T extends { status: 'scheduled' | 'open' | 'closed'; endsAt: string; closedAt?: string },
+>(session: T, nowMs = Date.now()): T {
+  if (session.status !== 'closed' && isSessionPastEndTime(session.endsAt, nowMs)) {
+    return {
+      ...session,
+      status: 'closed',
+      closedAt: session.closedAt ?? session.endsAt,
+    };
+  }
+  return session;
+}
 
 export function readPolicyAmount(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;

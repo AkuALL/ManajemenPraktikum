@@ -14,6 +14,7 @@ import {
 
 import { db } from '@/lib/firebase';
 import { syncLateAttendanceFines } from '@/features/fines';
+import { isSessionPastEndTime } from '@/features/practicum/session-policy';
 import { buildAttendanceDocId, type AttendanceEntry, type AuthUser } from '@/types';
 import type { PracticumSession } from '@/features/practicum';
 
@@ -146,14 +147,14 @@ export const firestoreAttendanceAdapter: AttendancePort = {
       };
     }
 
-    if (session.status !== 'open') {
+    if (session.status !== 'open' || isSessionPastEndTime(session.endsAt)) {
+      const isClosed = session.status === 'closed' || isSessionPastEndTime(session.endsAt);
       return {
         ok: false,
         reason: 'status',
-        message:
-          session.status === 'closed'
-            ? 'Sesi ini sudah selesai. Presensi baru tidak dapat diterima.'
-            : 'Sesi belum dibuka oleh Asisten.',
+        message: isClosed
+          ? 'Sesi ini sudah berakhir dan ditutup otomatis. Presensi baru tidak dapat diterima.'
+          : 'Sesi belum dibuka oleh Asisten.',
       };
     }
 
@@ -293,7 +294,15 @@ export async function recordAssistantAttendance(input: {
   const { session, assistant, student } = input;
   const reason = input.reason.trim();
   if (assistant.role !== 'assistant') return { ok: false, reason: 'role', message: 'Hanya Asisten yang dapat melakukan presensi bantuan.' };
-  if (session.status !== 'open') return { ok: false, reason: 'status', message: 'Presensi bantuan hanya dapat dilakukan saat sesi dibuka.' };
+  if (session.status !== 'open' || isSessionPastEndTime(session.endsAt)) {
+    return {
+      ok: false,
+      reason: 'status',
+      message: isSessionPastEndTime(session.endsAt)
+        ? 'Sesi ini sudah berakhir dan ditutup otomatis.'
+        : 'Presensi bantuan hanya dapat dilakukan saat sesi dibuka.',
+    };
+  }
   if (typeof session.latitude !== 'number' || typeof session.longitude !== 'number') return { ok: false, reason: 'unknown', message: 'Lokasi sesi belum lengkap.' };
   if (reason.length < 5) return { ok: false, reason: 'unknown', message: 'Tuliskan alasan kendala minimal 5 karakter.' };
 
