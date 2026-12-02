@@ -132,7 +132,7 @@ export default function ScanQrScreen() {
   if (user?.role !== 'student') return <View style={[styles.center, { backgroundColor: colors.background }]}><Text style={[styles.title, { color: colors.textPrimary }]}>Scan QR hanya untuk Praktikan.</Text></View>;
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.top}><Pressable onPress={() => router.back()}><ChevronLeft color="#FCFCFA" size={22} /></Pressable><Text style={styles.topTitle}>Scan QR Presensi</Text><Pressable onPress={() => setFlashOn((value) => !value)}><Zap color={flashOn ? '#F8D36B' : '#BCE8F2'} size={20} /></Pressable></View>
         <View style={styles.cameraWrap}>
