@@ -689,11 +689,12 @@ export function SessionFormModal({
 
 const styles = StyleSheet.create({
   formWrap: {
+    flexShrink: 1,
     gap: 12,
     paddingBottom: 6,
   },
   formScroll: {
-    maxHeight: 410,
+    flexShrink: 1,
   },
   formContent: {
     gap: 12,

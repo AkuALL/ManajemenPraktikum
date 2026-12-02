@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
+import React, { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
@@ -9,8 +9,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type DimensionValue,
+  type GestureResponderHandlers,
 } from 'react-native';
 import { X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,58 +43,255 @@ export function FlyAwayBottomSheet({
 }: FlyAwayBottomSheetProps) {
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const fullHeight = Math.max(320, windowHeight - Math.max(insets.top, 8));
+
+  const resolvedMaxHeight = useMemo(() => {
+    if (typeof maxHeight === 'number') {
+      return Math.min(maxHeight, fullHeight);
+    }
+    if (typeof maxHeight === 'string' && maxHeight.endsWith('%')) {
+      const pct = parseFloat(maxHeight);
+      if (Number.isFinite(pct) && pct > 0) {
+        return Math.min(Math.round((pct / 100) * windowHeight), fullHeight);
+      }
+    }
+    return Math.min(Math.round(windowHeight * 0.86), fullHeight);
+  }, [fullHeight, maxHeight, windowHeight]);
 
   const [prevVisible, setPrevVisible] = useState(visible);
   const [mounted, setMounted] = useState(visible);
+  const [useCustomHeight, setUseCustomHeight] = useState(false);
+  const [panHandlers, setPanHandlers] = useState<GestureResponderHandlers>({});
+
+  const [translateY] = useState(() => new Animated.Value(visible ? 0 : 440));
+  const [backdropOpacity] = useState(() => new Animated.Value(visible ? 1 : 0));
+  const [animatedHeight] = useState(() => new Animated.Value(0));
+  const useNativeDriver = Platform.OS !== 'web';
+
+  const isExpandedRef = useRef(false);
+  const useCustomHeightRef = useRef(false);
+  const currentSheetHeightRef = useRef(0);
+  const naturalHeightRef = useRef(0);
+  const dragStartHeightRef = useRef(0);
+  const dragModeRef = useRef<'none' | 'resize' | 'dismiss'>('none');
+  const onCloseRef = useRef(onClose);
+  const fullHeightRef = useRef(fullHeight);
+  const resolvedMaxHeightRef = useRef(resolvedMaxHeight);
+  const dismissDisabledRef = useRef(dismissDisabled);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    fullHeightRef.current = fullHeight;
+    resolvedMaxHeightRef.current = resolvedMaxHeight;
+    dismissDisabledRef.current = dismissDisabled;
+  }, [dismissDisabled, fullHeight, onClose, resolvedMaxHeight]);
+
   if (visible !== prevVisible) {
     setPrevVisible(visible);
     if (visible) {
       setMounted(true);
+      setUseCustomHeight(false);
     }
   }
 
-  const [translateY] = useState(() => new Animated.Value(visible ? 0 : 440));
-  const [backdropOpacity] = useState(() => new Animated.Value(visible ? 1 : 0));
-  const useNativeDriver = Platform.OS !== 'web';
+  useEffect(() => {
+    const responder = PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gesture) => {
+        if (Math.abs(gesture.dy) <= 6 || Math.abs(gesture.dy) <= Math.abs(gesture.dx)) {
+          return false;
+        }
+        if (dismissDisabledRef.current && !isExpandedRef.current && gesture.dy > 0) {
+          return false;
+        }
+        return true;
+      },
+      onPanResponderGrant: () => {
+        dragModeRef.current = 'none';
+        dragStartHeightRef.current =
+          currentSheetHeightRef.current || resolvedMaxHeightRef.current;
+      },
+      onPanResponderMove: (_, gesture) => {
+        const targetFullHeight = fullHeightRef.current;
+        const targetMaxHeight = resolvedMaxHeightRef.current;
 
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_, gesture) =>
-          !dismissDisabled && gesture.dy > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
-        onPanResponderMove: (_, gesture) => {
-          if (gesture.dy > 0) {
+        if (!isExpandedRef.current) {
+          if (gesture.dy < 0) {
+            dragModeRef.current = 'resize';
+            const startH = dragStartHeightRef.current;
+            const nextH = Math.min(targetFullHeight, Math.max(startH, startH - gesture.dy));
+            animatedHeight.setValue(nextH);
+            if (!useCustomHeightRef.current) {
+              useCustomHeightRef.current = true;
+              setUseCustomHeight(true);
+            }
+            translateY.setValue(0);
+          } else if (gesture.dy > 0) {
+            if (dismissDisabledRef.current) {
+              return;
+            }
+            if (dragModeRef.current === 'resize') {
+              animatedHeight.setValue(dragStartHeightRef.current);
+            }
+            dragModeRef.current = 'dismiss';
             translateY.setValue(gesture.dy);
           }
-        },
-        onPanResponderRelease: (_, gesture) => {
-          if (gesture.dy > 72 || gesture.vy > 0.65) {
-            onClose();
+          return;
+        }
+
+        const collapsedH = Math.min(
+          naturalHeightRef.current || targetMaxHeight,
+          targetMaxHeight,
+        );
+        if (gesture.dy > 0) {
+          dragModeRef.current = 'resize';
+          const rawH = targetFullHeight - gesture.dy;
+          const nextH = Math.max(collapsedH, rawH);
+          animatedHeight.setValue(nextH);
+          if (rawH < collapsedH && !dismissDisabledRef.current) {
+            translateY.setValue((collapsedH - rawH) * 0.65);
+          } else {
+            translateY.setValue(0);
+          }
+        } else {
+          animatedHeight.setValue(targetFullHeight);
+          translateY.setValue(0);
+        }
+      },
+      onPanResponderRelease: (_, gesture) => {
+        const targetFullHeight = fullHeightRef.current;
+        const targetMaxHeight = resolvedMaxHeightRef.current;
+        const mode = dragModeRef.current;
+        dragModeRef.current = 'none';
+
+        if (!isExpandedRef.current) {
+          if (mode === 'resize') {
+            if (-gesture.dy > 60 || gesture.vy < -0.5) {
+              isExpandedRef.current = true;
+              useCustomHeightRef.current = true;
+              setUseCustomHeight(true);
+              Animated.spring(animatedHeight, {
+                toValue: targetFullHeight,
+                damping: 24,
+                stiffness: 240,
+                useNativeDriver: false,
+              }).start();
+              return;
+            }
+            const startH = dragStartHeightRef.current;
+            Animated.spring(animatedHeight, {
+              toValue: startH,
+              damping: 24,
+              stiffness: 240,
+              useNativeDriver: false,
+            }).start(({ finished }) => {
+              if (finished && !isExpandedRef.current) {
+                useCustomHeightRef.current = false;
+                setUseCustomHeight(false);
+              }
+            });
             return;
           }
+
+          if (mode === 'dismiss') {
+            if (!dismissDisabledRef.current && (gesture.dy > 72 || gesture.vy > 0.65)) {
+              onCloseRef.current();
+              return;
+            }
+            Animated.spring(translateY, {
+              toValue: 0,
+              damping: 22,
+              stiffness: 240,
+              useNativeDriver,
+            }).start();
+          }
+          return;
+        }
+
+        const collapsedH = Math.min(
+          naturalHeightRef.current || targetMaxHeight,
+          targetMaxHeight,
+        );
+        if (gesture.dy > 72 || gesture.vy > 0.65) {
+          isExpandedRef.current = false;
+          Animated.parallel([
+            Animated.spring(animatedHeight, {
+              toValue: collapsedH,
+              damping: 24,
+              stiffness: 240,
+              useNativeDriver: false,
+            }),
+            Animated.spring(translateY, {
+              toValue: 0,
+              damping: 22,
+              stiffness: 240,
+              useNativeDriver,
+            }),
+          ]).start(({ finished }) => {
+            if (finished && !isExpandedRef.current) {
+              useCustomHeightRef.current = false;
+              setUseCustomHeight(false);
+            }
+          });
+          return;
+        }
+
+        Animated.parallel([
+          Animated.spring(animatedHeight, {
+            toValue: targetFullHeight,
+            damping: 24,
+            stiffness: 240,
+            useNativeDriver: false,
+          }),
           Animated.spring(translateY, {
             toValue: 0,
             damping: 22,
             stiffness: 240,
             useNativeDriver,
-          }).start();
-        },
-        onPanResponderTerminate: () => {
+          }),
+        ]).start();
+      },
+      onPanResponderTerminate: () => {
+        dragModeRef.current = 'none';
+        if (isExpandedRef.current) {
+          Animated.parallel([
+            Animated.spring(animatedHeight, {
+              toValue: fullHeightRef.current,
+              damping: 24,
+              stiffness: 240,
+              useNativeDriver: false,
+            }),
+            Animated.spring(translateY, {
+              toValue: 0,
+              damping: 22,
+              stiffness: 240,
+              useNativeDriver,
+            }),
+          ]).start();
+        } else {
           Animated.spring(translateY, {
             toValue: 0,
             damping: 22,
             stiffness: 240,
             useNativeDriver,
-          }).start();
-        },
-      }),
-    [dismissDisabled, onClose, translateY, useNativeDriver],
-  );
+          }).start(() => {
+            useCustomHeightRef.current = false;
+            setUseCustomHeight(false);
+          });
+        }
+      },
+    });
+    setPanHandlers(responder.panHandlers);
+  }, [animatedHeight, translateY, useNativeDriver]);
 
   useEffect(() => {
     if (visible) {
-      translateY.setValue(420);
+      isExpandedRef.current = false;
+      useCustomHeightRef.current = false;
+      dragModeRef.current = 'none';
+      naturalHeightRef.current = 0;
+      translateY.setValue(Math.min(420, windowHeight * 0.5));
       backdropOpacity.setValue(0);
       Animated.parallel([
         Animated.spring(translateY, {
@@ -112,7 +311,7 @@ export function FlyAwayBottomSheet({
     } else if (mounted) {
       Animated.parallel([
         Animated.timing(translateY, {
-          toValue: 460,
+          toValue: Math.max(460, windowHeight),
           duration: 200,
           easing: Easing.in(Easing.cubic),
           useNativeDriver,
@@ -129,7 +328,7 @@ export function FlyAwayBottomSheet({
         }
       });
     }
-  }, [backdropOpacity, mounted, translateY, useNativeDriver, visible]);
+  }, [backdropOpacity, mounted, translateY, useNativeDriver, visible, windowHeight]);
 
   if (!mounted) return null;
 
@@ -166,18 +365,26 @@ export function FlyAwayBottomSheet({
         </Animated.View>
 
         <Animated.View
+          onLayout={(event) => {
+            const measuredHeight = event.nativeEvent.layout.height;
+            currentSheetHeightRef.current = measuredHeight;
+            if (!isExpandedRef.current && dragModeRef.current === 'none') {
+              naturalHeightRef.current = measuredHeight;
+            }
+          }}
           style={[
             styles.sheet,
             {
               backgroundColor: colors.surface,
               borderColor: colors.border,
-              maxHeight,
+              maxHeight: useCustomHeight ? fullHeight : resolvedMaxHeight,
               paddingBottom: Math.max(insets.bottom, 14),
               transform: [{ translateY }],
             },
+            useCustomHeight ? { height: animatedHeight } : null,
           ]}
         >
-          <View {...panResponder.panHandlers} style={styles.dragZone}>
+          <View {...panHandlers} style={styles.dragZone}>
             <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
             <View style={styles.header}>
               <View style={styles.headerText}>
@@ -206,7 +413,7 @@ export function FlyAwayBottomSheet({
             </View>
           </View>
 
-          <View style={styles.body}>{children}</View>
+          <View style={[styles.body, useCustomHeight && styles.bodyExpanded]}>{children}</View>
 
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </Animated.View>
@@ -285,6 +492,9 @@ const styles = StyleSheet.create({
   },
   body: {
     flexShrink: 1,
+  },
+  bodyExpanded: {
+    flex: 1,
   },
   footer: {
     paddingTop: 12,
