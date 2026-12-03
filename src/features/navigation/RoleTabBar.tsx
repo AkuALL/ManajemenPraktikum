@@ -31,6 +31,12 @@ type DockTab = {
   disabled?: boolean;
 };
 
+export function useRoleTabBarBottomPadding(extra = 24): number {
+  const insets = useSafeAreaInsets();
+  // 62px dock capsule + 20px scan button protrusion + safe area bottom + breathing room
+  return 82 + Math.max(insets.bottom, 10) + extra;
+}
+
 export function RoleTabBar() {
   const { activeIdentity } = useIdentity();
   const router = useRouter();

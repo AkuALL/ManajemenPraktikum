@@ -25,6 +25,7 @@ import {
 } from '@/features/leave';
 import { AI_RECOMMENDATION_LABELS, AI_SENTIMENT_LABELS } from '@/features/leave/ai-analysis';
 import { formatLeaveSentiment } from '@/features/leave/sentiment';
+import { useRoleTabBarBottomPadding } from '@/features/navigation';
 import {
   formatSessionTime,
   type StudentCandidate,
@@ -43,6 +44,7 @@ const FILTER_OPTIONS: PickerOption[] = [
 
 export default function LeaveReviewScreen() {
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
+  const dockBottomPadding = useRoleTabBarBottomPadding();
   const { user } = useAuth();
   const { classes, sessions, loadingClasses, getRegisteredStudents } = usePracticum();
   const classIds = useMemo(() => classes.map((item) => item.id), [classes]);
@@ -416,7 +418,10 @@ export default function LeaveReviewScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: dockBottomPadding }]}
+        showsVerticalScrollIndicator={false}
+      >
         <AppHeader
           eyebrow={`Review Izin · ${primaryLab}`}
           title={`Hai, ${getFirstName(user?.displayName)}`}

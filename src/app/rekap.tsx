@@ -18,6 +18,7 @@ import { useSessionAttendance } from '@/features/attendance';
 import { useAuth } from '@/features/auth';
 import { evaluateAttendanceLateness } from '@/features/fines';
 import { useAssistantLeaveRequests } from '@/features/leave';
+import { useRoleTabBarBottomPadding } from '@/features/navigation';
 import {
   type ClassMember,
   formatSessionDate,
@@ -59,6 +60,7 @@ function leaveStatusLabel(status: LeaveStatus): string {
 
 export default function RecapScreen() {
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
+  const dockBottomPadding = useRoleTabBarBottomPadding();
   const { user } = useAuth();
   const { classes, sessions, loadingSessions, getClassMembers, getRegisteredStudents } =
     usePracticum();
@@ -324,11 +326,14 @@ export default function RecapScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: dockBottomPadding }]}
+        showsVerticalScrollIndicator={false}
+      >
         <AppHeader
           eyebrow={`Rekap Sesi · ${activeSession?.className ?? 'Asisten'}`}
           title={`Hai, ${getFirstName(user.displayName)}`}
-          monoBadge={activeSession ? activeSession.title.toUpperCase().slice(0, 18) : 'BELUM ADA SESI'}
+          monoBadge={activeSession ? activeSession.title.toUpperCase() : 'BELUM ADA SESI'}
           statusBadge={`${records.length} / ${totalEnrolled} Masuk`}
         />
 

@@ -26,7 +26,8 @@ function toMillis(value: unknown): number | null {
 }
 
 /**
- * Mengevaluasi keterlambatan presensi dari waktu mulai sesi dan masa toleransi
+ * Mengevaluasi keterlambatan presensi dari waktu aktual sesi dibuka (`openedAt`)
+ * saat dibuka pada/setelah jadwal mulai (`startsAt`) ditambah masa toleransi,
  * dan menerbitkan tepat 1 tagihan denda idempoten (`fine_{sessionId}_{studentId}`).
  */
 export const issueFineOnLateAttendance = onDocumentCreated(
@@ -58,7 +59,12 @@ export const issueFineOnLateAttendance = onDocumentCreated(
       }
     }
 
-    const baseMs = toMillis(session.startsAt) ?? toMillis(session.openedAt);
+    const startsAtMs = toMillis(session.startsAt);
+    const openedAtMs = toMillis(session.openedAt);
+    const baseMs =
+      openedAtMs !== null && startsAtMs !== null
+        ? Math.max(openedAtMs, startsAtMs)
+        : (openedAtMs ?? startsAtMs);
     if (baseMs === null) return;
     const endsAtMs = toMillis(session.endsAt);
 

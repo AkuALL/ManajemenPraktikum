@@ -21,6 +21,7 @@ import {
   useLabDetailSessions,
   useOpenLabSessions,
 } from '@/features/maps/use-lab-sessions';
+import { useRoleTabBarBottomPadding } from '@/features/navigation';
 import { formatSessionDate, formatSessionTime, usePracticum } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { showAlert } from '@/lib/cross-platform-alert';
@@ -60,6 +61,7 @@ function getRoomDirections(room: Pick<LabRoomItem, 'id' | 'name'>): string {
 export default function MapsLabScreen() {
   const { labId, location } = useLocalSearchParams<{ labId?: string; location?: string }>();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
+  const dockBottomPadding = useRoleTabBarBottomPadding();
   const { sessions: userSessions } = usePracticum({ classes: false, sessions: true });
   const { openSessions } = useOpenLabSessions();
   const { labs: storedLabs, loading: labsLoading } = useLabs();
@@ -69,6 +71,7 @@ export default function MapsLabScreen() {
   const [floorSheetVisible, setFloorSheetVisible] = useState(false);
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [detailSheetRoom, setDetailSheetRoom] = useState<LabRoomItem | null>(null);
+  const [showAllUpcoming, setShowAllUpcoming] = useState(false);
 
   const userSessionById = useMemo(
     () => new Map(userSessions.map((item) => [item.id, item])),
@@ -190,7 +193,10 @@ export default function MapsLabScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: dockBottomPadding }]}
+        showsVerticalScrollIndicator={false}
+      >
         <AppHeader
           eyebrow="Peta Interaktif · Gedung Lab"
           title="Peta Laboratorium"
@@ -215,7 +221,10 @@ export default function MapsLabScreen() {
             onSelectLab={(labId) => {
               const selected = rooms.find((room) => room.id === labId);
               setSelectedRoomId(labId);
-              if (selected) setDetailSheetRoom(selected);
+              if (selected) {
+                setShowAllUpcoming(false);
+                setDetailSheetRoom(selected);
+              }
             }}
           />
 
@@ -228,7 +237,10 @@ export default function MapsLabScreen() {
           {focusedRoom ? (
             <Pressable
               accessibilityRole="button"
-              onPress={() => setDetailSheetRoom(focusedRoom)}
+              onPress={() => {
+                setShowAllUpcoming(false);
+                setDetailSheetRoom(focusedRoom);
+              }}
               style={({ pressed }) => [
                 styles.selectedCard,
                 { backgroundColor: colors.surface, borderColor: colors.border },
@@ -310,7 +322,10 @@ export default function MapsLabScreen() {
 
       <FlyAwayBottomSheet
         visible={Boolean(detailSheetRoom)}
-        onClose={() => setDetailSheetRoom(null)}
+        onClose={() => {
+          setShowAllUpcoming(false);
+          setDetailSheetRoom(null);
+        }}
         title={detailSheetRoom?.name ?? 'Detail Ruang'}
         subtitle={
           detailSheetRoom
@@ -320,7 +335,7 @@ export default function MapsLabScreen() {
         maxHeight="76%"
       >
         {detailSheetRoom ? (
-          <View style={styles.bsContent}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.bsContent}>
             <View style={styles.bsBadgeRow}>
               <View
                 style={[
@@ -438,7 +453,7 @@ export default function MapsLabScreen() {
                 </Text>
               ) : (
                 <View style={styles.sessionList}>
-                  {detailUpcomingSessions.slice(0, 2).map((sessionItem) => (
+                  {(showAllUpcoming ? detailUpcomingSessions : detailUpcomingSessions.slice(0, 2)).map((sessionItem) => (
                     <View key={sessionItem.id} style={styles.sessionItemRow}>
                       <Text style={[styles.bsDetailTitle, { color: colors.textPrimary }]}>
                         {sessionItem.courseName
@@ -452,6 +467,19 @@ export default function MapsLabScreen() {
                       </Text>
                     </View>
                   ))}
+                  {detailUpcomingSessions.length > 2 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setShowAllUpcoming((prev) => !prev)}
+                      style={({ pressed }) => [styles.expandSessionsBtn, pressed && styles.pressed]}
+                    >
+                      <Text style={[styles.expandSessionsText, { color: colors.baltic }]}>
+                        {showAllUpcoming
+                          ? 'Tampilkan lebih ringkas'
+                          : `+${detailUpcomingSessions.length - 2} sesi terjadwal lainnya`}
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               )}
             </View>
@@ -467,7 +495,7 @@ export default function MapsLabScreen() {
             >
               <Text style={styles.directionsBtnText}>Petunjuk Arah ke Lab</Text>
             </Pressable>
-          </View>
+          </ScrollView>
         ) : null}
       </FlyAwayBottomSheet>
     </View>
@@ -612,6 +640,14 @@ const styles = StyleSheet.create({
   },
   sessionItemRow: {
     gap: 2,
+  },
+  expandSessionsBtn: {
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
+  expandSessionsText: {
+    fontFamily: FontFamily.sansSemiBold,
+    fontSize: 12.5,
   },
   sectionEmptyText: {
     fontFamily: FontFamily.sansRegular,

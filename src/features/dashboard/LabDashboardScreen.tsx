@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Colors, FontFamily, MaxContentWidth, Radius, type ThemeColors } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
-import { APP_ROUTES } from '@/features/navigation';
+import { APP_ROUTES, useRoleTabBarBottomPadding } from '@/features/navigation';
 import {
   NotificationsBottomSheet,
   useUnreadNotificationsCount,
@@ -86,6 +86,7 @@ function getFineStatusMeta(
 export function LabDashboardScreen() {
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
+  const dockBottomPadding = useRoleTabBarBottomPadding();
   const { user } = useAuth();
   const { period, setPeriod, metrics, loading, error, retry } = useLabDashboard();
   const unreadCount = useUnreadNotificationsCount();
@@ -116,7 +117,7 @@ export function LabDashboardScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: dockBottomPadding }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.bodyContainer}>
@@ -350,7 +351,7 @@ export function LabDashboardScreen() {
                             <View style={styles.rowMain}>
                               <Text
                                 style={[styles.rowTitle, { color: colors.textPrimary }]}
-                                numberOfLines={1}
+                                numberOfLines={2}
                               >
                                 {lab.labName}
                               </Text>
@@ -358,9 +359,22 @@ export function LabDashboardScreen() {
                                 style={[styles.rowMeta, { color: colors.textSecondary }]}
                                 numberOfLines={1}
                               >
+                                {lab.building}
+                              </Text>
+                              <Text
+                                style={[
+                                  styles.rowMeta,
+                                  {
+                                    color: lab.activeSessionTitle
+                                      ? colors.textPrimary
+                                      : colors.textSubtle,
+                                  },
+                                ]}
+                                numberOfLines={2}
+                              >
                                 {lab.activeSessionTitle
-                                  ? `${lab.building} · ${lab.activeSessionTitle} (${lab.activeSessionTime ?? '-'})`
-                                  : `${lab.building} · Tidak ada sesi aktif`}
+                                  ? `${lab.activeSessionTitle} (${lab.activeSessionTime ?? '-'})`
+                                  : 'Tidak ada sesi aktif'}
                               </Text>
                             </View>
                             <Text style={[styles.rowStatusText, { color: statusMeta.textColor }]}>
@@ -644,13 +658,13 @@ export function LabDashboardScreen() {
                                 style={[styles.rowTitle, { color: colors.textPrimary }]}
                                 numberOfLines={1}
                               >
-                                {fine.studentName} · {fine.studentIdentifier}
+                                {fine.studentName}
                               </Text>
                               <Text
                                 style={[styles.rowMeta, { color: colors.textSecondary }]}
-                                numberOfLines={1}
+                                numberOfLines={2}
                               >
-                                {fine.sessionTitle} · {fine.minutesLate} mnt
+                                {fine.studentIdentifier} · {fine.sessionTitle}
                               </Text>
                             </View>
                             <View style={styles.rowRightStack}>
@@ -658,7 +672,7 @@ export function LabDashboardScreen() {
                                 {formatRupiah(fine.amount)}
                               </Text>
                               <Text style={[styles.rowStatusSub, { color: fineMeta.textColor }]}>
-                                {fineMeta.label}
+                                {fineMeta.label} · {fine.minutesLate} mnt
                               </Text>
                             </View>
                           </View>
@@ -1145,6 +1159,7 @@ const styles = StyleSheet.create({
   rowStatusText: {
     fontFamily: FontFamily.sansSemiBold,
     fontSize: 12,
+    flexShrink: 0,
   },
   rowRightCluster: {
     flexDirection: 'row',

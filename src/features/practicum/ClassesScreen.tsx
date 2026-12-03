@@ -10,13 +10,14 @@ import { SearchFilterBar } from '@/components/ui/search-filter-bar';
 import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useIdentity } from '@/features/identity';
-import { APP_ROUTES } from '@/features/navigation';
+import { APP_ROUTES, useRoleTabBarBottomPadding } from '@/features/navigation';
 import {
   ClassCard,
   ClassFormModal,
   ClassMembersModal,
   type CreateClassInput,
   type CreateSessionInput,
+  formatSessionDate,
   formatSessionTime,
   type PracticumClass,
   type PracticumSession,
@@ -41,6 +42,7 @@ function matchesClassSearch(cls: Pick<PracticumClass, 'courseName' | 'className'
 export default function ClassesScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
+  const dockBottomPadding = useRoleTabBarBottomPadding();
   const { activeIdentity } = useIdentity();
   const isAssistant = activeIdentity?.role === 'assistant';
   const isAslab = activeIdentity?.role === 'aslab';
@@ -311,13 +313,19 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
       ) : (
         <View style={styles.list}>
           {filteredClasses.map((cls, index) => {
+            const classSessions = sessionsByClassId.get(cls.id) ?? [];
             const linkedSession = sessionByClassId.get(cls.id);
             const hasLiveSession = linkedSession?.status === 'open';
             const defaultExpanded = hasLiveSession || index === 0;
             const expanded =
               expandedMap[cls.id] !== undefined ? expandedMap[cls.id] : defaultExpanded;
-            const scheduleSummary = linkedSession
-              ? `${formatSessionTime(linkedSession.startsAt)}–${formatSessionTime(linkedSession.endsAt)}`
+            const baseScheduleSummary = linkedSession
+              ? `${formatSessionDate(linkedSession.date, linkedSession.startsAt)} · ${formatSessionTime(linkedSession.startsAt)}–${formatSessionTime(linkedSession.endsAt)}`
+              : undefined;
+            const scheduleSummary = baseScheduleSummary
+              ? classSessions.length > 1
+                ? `${baseScheduleSummary} (+${classSessions.length - 1} sesi)`
+                : baseScheduleSummary
               : undefined;
 
             return (
@@ -334,7 +342,8 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
                 }
                 hasLiveSession={hasLiveSession}
                 scheduleSummary={scheduleSummary}
-                sessionCount={sessionsByClassId.get(cls.id)?.length ?? 0}
+                sessionCount={classSessions.length}
+                assistantCount={cls.assistantIds.length}
                 onShowQr={handleShowQr}
                 onManageSessions={canManageClasses ? handleOpenSessions : undefined}
                 onManageMembers={handleOpenMembers}
@@ -456,7 +465,10 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: dockBottomPadding }]}
+        showsVerticalScrollIndicator={false}
+      >
         <AppHeader
           eyebrow={`${isAslab ? 'Asisten Laboratorium' : 'Asisten Praktikum'} · ${primaryLab}`}
           title={`Hai, ${getFirstName(activeIdentity?.displayName)}`}

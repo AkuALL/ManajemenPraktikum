@@ -89,7 +89,8 @@ export function parseTimestampToMs(value: unknown): number | null {
 
 /**
  * Mengevaluasi apakah presensi tepat waktu atau terlambat terhadap batas grace period.
- * Basis waktu menggunakan jadwal mulai (`startsAt`) sesi bila tersedia, atau fallback ke `openedAt`.
+ * Basis waktu menggunakan waktu aktual sesi dibuka (`openedAt`) bila dibuka pada/setelah jadwal mulai (`startsAt`),
+ * atau fallback ke `startsAt` bila `openedAt` belum tersedia atau lebih awal dari jadwal.
  */
 export function evaluateAttendanceLateness(
   input: LatenessEvaluationInput,
@@ -98,7 +99,10 @@ export function evaluateAttendanceLateness(
   const openedAtMs = parseTimestampToMs(input.openedAt);
   const startsAtMs = parseTimestampToMs(input.startsAt);
   const endsAtMs = parseTimestampToMs(input.endsAt);
-  const baseTimeMs = startsAtMs ?? openedAtMs;
+  const baseTimeMs =
+    openedAtMs !== null && startsAtMs !== null
+      ? Math.max(openedAtMs, startsAtMs)
+      : (openedAtMs ?? startsAtMs);
 
   if (attendedAtMs === null || baseTimeMs === null) {
     return {

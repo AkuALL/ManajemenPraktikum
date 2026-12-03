@@ -3,6 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Sc
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, MapPin, RefreshCw, Zap } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { parseQrPayload } from '@/features/attendance/qr-service';
 import { useAttendance } from '@/features/attendance';
@@ -19,6 +20,7 @@ import { evaluateGeofence, formatDistanceMeters } from '@/features/attendance/ge
 
 export default function ScanQrScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { sessionId: paramSessionId } = useLocalSearchParams<{ sessionId?: string }>();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { user } = useAuth();
@@ -113,7 +115,12 @@ export default function ScanQrScreen() {
     setSubmitting(true); setFeedback(null);
     try {
       const result = await submitAttendance(
-        { id: targetSession.id, classId: targetSession.classId, status: targetSession.status },
+        {
+          id: targetSession.id,
+          classId: targetSession.classId,
+          status: targetSession.status,
+          endsAt: targetSession.endsAt,
+        },
         {
           latitude: targetGeofence.userCoords.latitude, longitude: targetGeofence.userCoords.longitude,
           accuracy: targetGeofence.userCoords.accuracy ?? 0, distanceMeters: targetGeofence.distanceMeters,
@@ -133,7 +140,13 @@ export default function ScanQrScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: Math.max(insets.bottom, 16) + 24 },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.top}><Pressable onPress={() => router.back()}><ChevronLeft color="#FCFCFA" size={22} /></Pressable><Text style={styles.topTitle}>Scan QR Presensi</Text><Pressable onPress={() => setFlashOn((value) => !value)}><Zap color={flashOn ? '#F8D36B' : '#BCE8F2'} size={20} /></Pressable></View>
         <View style={styles.cameraWrap}>
           {excused ? (
@@ -254,9 +267,9 @@ const styles = StyleSheet.create({
   cameraButton: { backgroundColor: '#1FA7C1', borderRadius: Radius.md, paddingHorizontal: 16, paddingVertical: 11 }, cameraButtonText: { color: '#FCFCFA', fontFamily: FontFamily.sansBold },
   prompt: { color: '#BCE8F2', textAlign: 'center', fontFamily: FontFamily.sansRegular, fontSize: 12.5 },
   radiusCard: { backgroundColor: '#122E46', borderRadius: Radius.xl, padding: 14, gap: 10, borderWidth: 1, borderColor: '#1E4668' },
-  radiusHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  radiusTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  radiusTitle: { color: '#FCFCFA', fontFamily: FontFamily.sansBold, fontSize: 13.5 },
+  radiusHeader: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  radiusTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  radiusTitle: { color: '#FCFCFA', fontFamily: FontFamily.sansBold, fontSize: 13.5, flexShrink: 1 },
   radiusBadge: { borderRadius: Radius.sm, paddingHorizontal: 10, paddingVertical: 4 },
   badgeOk: { backgroundColor: 'rgba(59, 210, 162, 0.18)' },
   badgeWarn: { backgroundColor: 'rgba(213, 80, 54, 0.24)' },

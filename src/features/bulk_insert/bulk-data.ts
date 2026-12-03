@@ -56,7 +56,7 @@ const TEMPLATE_EXAMPLES = {
     displayName: 'Contoh Praktikan',
   },
   asprak: {
-    classLabel: 'Dasar Pemrograman · A1',
+    classLabel: 'Dasar Pemrograman - A3',
     assistantCode: '24060122120099',
     displayName: 'Contoh Asisten Praktikum',
   },
@@ -67,7 +67,7 @@ export function getBulkRowFields(type: BulkInsertType, data: BulkData): Record<s
 }
 
 export function assistantClassLabel(cls: ClassSummary): string {
-  return `${cls.courseName} · ${cls.className}`;
+  return `${cls.courseName} - ${cls.className}`;
 }
 
 export function getTemplate(type: BulkInsertType) {
@@ -189,7 +189,7 @@ export function parseBulkFile(type: BulkInsertType, input: string): BulkRow[] {
 }
 
 function normalizeClassLabel(value: string): string {
-  return value.trim().replace(/\s*·\s*/g, ' · ').replace(/\s+/g, ' ').toLowerCase();
+  return value.trim().replace(/\s*[·\-–]\s*/g, ' - ').replace(/\s+/g, ' ').toLowerCase();
 }
 
 export function validateBulkRow(
@@ -264,7 +264,7 @@ export function validateBulkRow(
       || value === normalizeClassLabel(assistantClassLabel(cls)));
     if (!matches.length) return { error: 'Kelas praktikum tidak ditemukan. Gunakan nama kelas yang terdaftar.' };
     if (matches.length > 1) {
-      return { error: 'Kode kelas dipakai di lebih dari satu kelas. Isi dengan format Mata Kuliah · Kode Kelas.' };
+      return { error: 'Kode kelas dipakai di lebih dari satu kelas. Isi dengan format Mata Kuliah - Kode Kelas.' };
     }
     return { record: { kind: type, id, identifier, displayName, classId: matches[0].id } };
   }

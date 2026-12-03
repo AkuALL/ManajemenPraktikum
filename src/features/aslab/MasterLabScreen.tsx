@@ -15,7 +15,7 @@ import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { LATE_FINE_AMOUNT } from '@/features/fines/grace-period';
 import { applyGlobalAttendancePolicy, useLabs } from '@/features/labs/firestore-labs';
-import { APP_ROUTES } from '@/features/navigation';
+import { APP_ROUTES, useRoleTabBarBottomPadding } from '@/features/navigation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { showAlert } from '@/lib/cross-platform-alert';
 
@@ -47,6 +47,7 @@ export default function MasterLabScreen() {
 function MasterLabHub({ userId, displayName }: { userId: string; displayName: string }) {
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
+  const dockBottomPadding = useRoleTabBarBottomPadding();
   const { labs, loading, error, retry } = useLabs();
   const [activeTab, setActiveTab] = useState<MasterLabTab>('global');
   const globalPolicy = useMemo(() => resolveGlobalAttendancePolicy(labs), [labs]);
@@ -101,7 +102,7 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
     <ScrollView
       keyboardShouldPersistTaps="handled"
       style={{ backgroundColor: colors.background }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: dockBottomPadding }]}
     >
       <AppHeader
         eyebrow="Master Data Laboratorium"
@@ -122,35 +123,41 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
-          {MENU_TABS.map((option) => {
-            const active = activeTab === option.value;
-            return (
-              <Pressable
-                key={option.value}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                onPress={() => handleSelectTab(option.value)}
-                style={({ pressed }) => [
-                  styles.viewSegment,
-                  active && { backgroundColor: colors.baltic },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    styles.viewSegmentText,
-                    {
-                      color: active ? '#FCFCFA' : colors.textSecondary,
-                      fontFamily: active ? FontFamily.sansBold : FontFamily.sansMedium,
-                    },
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.viewBarContent}
+          >
+            {MENU_TABS.map((option) => {
+              const active = activeTab === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => handleSelectTab(option.value)}
+                  style={({ pressed }) => [
+                    styles.viewSegment,
+                    active && { backgroundColor: colors.baltic },
+                    pressed && styles.pressed,
                   ]}
                 >
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.viewSegmentText,
+                      {
+                        color: active ? '#FCFCFA' : colors.textSecondary,
+                        fontFamily: active ? FontFamily.sansBold : FontFamily.sansMedium,
+                      },
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
 
         {activeTab === 'global' ? (
@@ -272,19 +279,23 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 112 },
   body: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: 16, gap: 14 },
   viewBar: {
-    flexDirection: 'row',
     borderRadius: Radius.lg,
     borderWidth: 1,
     padding: 4,
+  },
+  viewBarContent: {
+    flexGrow: 1,
+    flexDirection: 'row',
     gap: 4,
   },
   viewSegment: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 0,
     height: 36,
     borderRadius: Radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 14,
   },
   viewSegmentText: {
     fontSize: 12,

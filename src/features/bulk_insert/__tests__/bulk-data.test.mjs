@@ -49,9 +49,12 @@ test('Laboratorium template defaults to 12 sessions and imports a schedule into 
   assert.equal(template.name, 'template-lab.csv');
   assert.equal(template.mimeType, 'text/csv');
   const header = '\uFEFFMatakuliah,Kelas Praktikum,ID ruang,Periode Sesi,Jumlah Sesi\r\n';
-  assert.equal(template.content, header + ',,,,12\r\n');
-  assert.throws(() => parseBulkFile('lab', template.content), /belum berisi baris data/);
-  const [byCode] = parseBulkFile('lab', template.content + 'dasar pemrograman,A3,e202,2099-01-05 13:00-15:00,');
+  assert.equal(
+    template.content,
+    header + '"Dasar Pemrograman","A3","E202","2026-12-07 08:00-10:00","12"\r\n',
+  );
+  assert.throws(() => parseBulkFile('lab', header + ',,,,12\r\n'), /belum berisi baris data/);
+  const [byCode] = parseBulkFile('lab', header + 'dasar pemrograman,A3,e202,2099-01-05 13:00-15:00,');
   assert.deepEqual(validateBulkRow('lab', byCode, classes, labs).record, {
     kind: 'class', id: 'aslab-dasar pemrograman~a3',
     courseName: 'Dasar Pemrograman', className: 'A3', labId: 'lab-informatika-b',
@@ -98,10 +101,16 @@ test('Asprak template contains only the requested headers and can be filled for 
   const template = getTemplate('asprak');
   assert.equal(template.name, 'template-asprak.csv');
   assert.equal(template.mimeType, 'text/csv');
-  assert.equal(template.content, '\uFEFFKelas Praktikum,ID Asprak,Nama\r\n');
-  assert.throws(() => parseBulkFile('asprak', template.content), /belum berisi baris data/);
-  const [example] = parseBulkFile('asprak', template.content + 'Dasar Pemrograman · A1,ASPR-01,Maya');
-  assert.equal(validateBulkRow('asprak', example, classes).record.classId, 'daspro-a1');
+  const header = '\uFEFFKelas Praktikum,ID Asprak,Nama\r\n';
+  assert.equal(
+    template.content,
+    header + '"Dasar Pemrograman - A3","24060122120099","Contoh Asisten Praktikum"\r\n',
+  );
+  assert.throws(() => parseBulkFile('asprak', header), /belum berisi baris data/);
+  const [dashSep] = parseBulkFile('asprak', header + 'Dasar Pemrograman - A1,ASPR-01,Maya');
+  assert.equal(validateBulkRow('asprak', dashSep, classes).record.classId, 'daspro-a1');
+  const [legacySep] = parseBulkFile('asprak', header + 'Dasar Pemrograman · A1,ASPR-04,Budi');
+  assert.equal(validateBulkRow('asprak', legacySep, classes).record.classId, 'daspro-a1');
 
   const [shortCode] = parseBulkFile('asprak', 'kelas praktikum;ID  ASPRAK;nama\nc1;0012;Sari');
   const { record } = validateBulkRow('asprak', shortCode, classes);
@@ -121,8 +130,9 @@ test('Asprak CSV validates missing, unknown, and ambiguous class values', () => 
 });
 
 test('Asprak CSV resolves a shared class code within the selected course', () => {
-  const [sharedCode, otherCourse] = parseBulkFile('asprak', getTemplate('asprak').content
-    + 'A1,ASP-01,Maya\nDasar Pemrograman · A1,ASP-02,Rani');
+  const header = '\uFEFFKelas Praktikum,ID Asprak,Nama\r\n';
+  const [sharedCode, otherCourse] = parseBulkFile('asprak', header
+    + 'A1,ASP-01,Maya\nDasar Pemrograman - A1,ASP-02,Rani');
   const groups = groupClasses(classes);
   assert.equal(validateBulkRow('asprak', sharedCode, groups.get('Struktur Data')).record.classId, 'struktur-data-a1');
   assert.equal(validateBulkRow('asprak', sharedCode, groups.get('Dasar Pemrograman')).record.classId, 'daspro-a1');

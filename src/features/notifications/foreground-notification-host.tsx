@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { Bell, X } from 'lucide-react-native';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuth } from '@/features/auth';
 import { subscribeAllFines, subscribeStudentFines } from '@/features/fines';
 import { useAssistantLeaveRequests, useLeave } from '@/features/leave';
+import { shouldShowRoleTabBar } from '@/features/navigation';
 import { normalizeTransactionDoc } from '@/features/payments/payment-history-service';
 import { usePracticum } from '@/features/practicum';
 import type { PracticumSession } from '@/features/practicum/types';
@@ -27,7 +29,9 @@ import {
 } from './foreground-events';
 
 export function ForegroundNotificationHost({ role }: { role: UserRole }) {
+  const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const router = useRouter();
+  const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { classes, sessions, loadingClasses, loadingSessions, classesError, sessionsError } = usePracticum({
@@ -133,17 +137,43 @@ export function ForegroundNotificationHost({ role }: { role: UserRole }) {
 
   if (!event) return null;
   const dismiss = () => setQueue((current) => dismissForegroundEvent(current, event));
+  const dockVisible = shouldShowRoleTabBar(role, pathname);
+  const bottomOffset = dockVisible ? Math.max(insets.bottom, 10) + 86 : Math.max(insets.bottom, 16);
   return (
-    <View pointerEvents="box-none" style={[styles.container, { top: insets.top + 8 }]}>
-      <View style={styles.card} accessibilityRole="alert">
-        <Bell size={20} color={Colors.light.baltic} />
-        <Pressable accessibilityRole="button" onPress={() => { dismiss(); if (event.sessionId) router.push({ pathname: event.route, params: { sessionId: event.sessionId } } as never); else router.push(event.route as never); }} style={styles.content}>
-          <Text style={styles.title}>{event.title}</Text>
-          <Text style={styles.message}>{event.body}</Text>
-          <Text style={styles.link}>Ketuk untuk melihat</Text>
+    <View pointerEvents="box-none" style={[styles.container, { bottom: bottomOffset }]}>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+        accessibilityRole="alert"
+      >
+        <View
+          style={[
+            styles.iconBadge,
+            { backgroundColor: colors.balticSoft, borderColor: colors.border },
+          ]}
+        >
+          <Bell size={18} color={colors.baltic} strokeWidth={2.2} />
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            dismiss();
+            if (event.sessionId) {
+              router.push({ pathname: event.route, params: { sessionId: event.sessionId } } as never);
+            } else {
+              router.push(event.route as never);
+            }
+          }}
+          style={styles.content}
+        >
+          <Text style={[styles.title, { color: colors.textPrimary }]}>{event.title}</Text>
+          <Text style={[styles.message, { color: colors.textSecondary }]}>{event.body}</Text>
+          <Text style={[styles.link, { color: colors.pacificDark }]}>Ketuk untuk melihat</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Tutup notifikasi" onPress={dismiss} hitSlop={10}>
-          <X size={20} color={Colors.light.textSecondary} />
+          <X size={18} color={colors.textSecondary} strokeWidth={2.1} />
         </Pressable>
       </View>
     </View>
@@ -152,9 +182,10 @@ export function ForegroundNotificationHost({ role }: { role: UserRole }) {
 
 const styles = StyleSheet.create({
   container: { position: 'absolute', left: 12, right: 12, zIndex: 100, alignItems: 'center' },
-  card: { width: '100%', maxWidth: MaxContentWidth, flexDirection: 'row', gap: 10, padding: 14, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.light.border, backgroundColor: Colors.light.surface, elevation: 8, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  card: { width: '100%', maxWidth: MaxContentWidth, flexDirection: 'row', alignItems: 'flex-start', gap: 11, padding: 14, borderRadius: Radius.xl, borderWidth: 1, elevation: 8, shadowColor: '#0D2336', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  iconBadge: { width: 36, height: 36, borderRadius: Radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   content: { flex: 1, gap: 3 },
-  title: { fontFamily: FontFamily.sansBold, color: Colors.light.textPrimary, fontSize: 14 },
-  message: { fontFamily: FontFamily.sansRegular, color: Colors.light.textSecondary, fontSize: 12.5, lineHeight: 18 },
-  link: { fontFamily: FontFamily.sansSemiBold, color: Colors.light.baltic, fontSize: 11.5 },
+  title: { fontFamily: FontFamily.displayBold, fontSize: 14.5, lineHeight: 19 },
+  message: { fontFamily: FontFamily.sansRegular, fontSize: 12.5, lineHeight: 18 },
+  link: { fontFamily: FontFamily.sansSemiBold, fontSize: 11.5, marginTop: 1 },
 });

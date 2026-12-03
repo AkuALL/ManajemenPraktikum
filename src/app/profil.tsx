@@ -6,7 +6,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { AppHeader, getFirstName, SubScreenHeader } from '@/components/ui/app-header';
 import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
-import { APP_ROUTES } from '@/features/navigation';
+import { APP_ROUTES, useRoleTabBarBottomPadding } from '@/features/navigation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { confirmAction, showAlert } from '@/lib/cross-platform-alert';
 import { subscribeWebPush } from '@/features/notifications/web-push';
@@ -14,6 +14,7 @@ import { subscribeWebPush } from '@/features/notifications/web-push';
 export default function ProfilScreen() {
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
+  const dockBottomPadding = useRoleTabBarBottomPadding();
   const { user, logout } = useAuth();
   const [isEnablingPush, setIsEnablingPush] = useState(false);
 
@@ -42,7 +43,10 @@ export default function ProfilScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: dockBottomPadding }]}
+        showsVerticalScrollIndicator={false}
+      >
         {isAssistant ? (
           <SubScreenHeader
             backLabel="Kembali"
@@ -165,7 +169,7 @@ function ProfileRow({
           { color: colors.textPrimary },
           mono && styles.monoValue,
         ]}
-        numberOfLines={1}
+        numberOfLines={2}
       >
         {value}
       </Text>

@@ -18,6 +18,7 @@ import {
   createLabRadiusFeatureCollection,
   createUserLocationFeatureCollection,
 } from './lab-map-geojson';
+import { spreadOverlappingLabMarkers } from './lab-map-markers';
 import { useMapLocation } from './use-map-location';
 
 export type MappedLab = {
@@ -250,7 +251,8 @@ export function LabNativeMap({ labs, selectedLabId, onSelectLab }: LabNativeMapP
     if (!map) return;
 
     markersRef.current.forEach((marker) => marker.remove());
-    markersRef.current = orderedLabs.map((lab) => {
+    markersRef.current = spreadOverlappingLabMarkers(orderedLabs).map((item) => {
+      const { lab, displayLatitude, displayLongitude, shortLabel } = item;
       const selected = lab.id === selectedLabId;
       const markerColor = selected ? colors.pacific : lab.isActiveNow ? colors.rosy : colors.baltic;
 
@@ -258,18 +260,36 @@ export function LabNativeMap({ labs, selectedLabId, onSelectLab }: LabNativeMapP
       el.type = 'button';
       el.title = lab.name;
       el.setAttribute('aria-label', lab.name);
-      el.style.width = '34px';
-      el.style.height = '34px';
+      el.style.minWidth = '34px';
+      el.style.height = shortLabel ? '32px' : '34px';
       el.style.borderRadius = '17px';
       el.style.border = '2px solid #FCFCFA';
       el.style.backgroundColor = markerColor;
       el.style.display = 'flex';
       el.style.alignItems = 'center';
       el.style.justifyContent = 'center';
+      el.style.gap = shortLabel ? '4px' : '0';
       el.style.cursor = 'pointer';
-      el.style.padding = '0';
+      el.style.padding = shortLabel ? '0 8px' : '0';
       el.style.boxShadow = '0 2px 6px rgba(13, 35, 54, 0.25)';
-      el.innerHTML = PIN_SVG;
+
+      const iconWrap = document.createElement('span');
+      iconWrap.style.display = 'inline-flex';
+      iconWrap.style.alignItems = 'center';
+      iconWrap.style.justifyContent = 'center';
+      iconWrap.innerHTML = PIN_SVG;
+      el.appendChild(iconWrap);
+
+      if (shortLabel) {
+        const badgeText = document.createElement('span');
+        badgeText.textContent = shortLabel;
+        badgeText.style.color = '#FCFCFA';
+        badgeText.style.fontSize = '11px';
+        badgeText.style.fontWeight = '700';
+        badgeText.style.lineHeight = '1';
+        badgeText.style.fontFamily = 'sans-serif';
+        el.appendChild(badgeText);
+      }
 
       el.addEventListener('click', (event) => {
         event.stopPropagation();
@@ -277,7 +297,7 @@ export function LabNativeMap({ labs, selectedLabId, onSelectLab }: LabNativeMapP
       });
 
       return new Marker({ element: el })
-        .setLngLat([lab.longitude, lab.latitude])
+        .setLngLat([displayLongitude, displayLatitude])
         .addTo(map);
     });
   }, [colors.baltic, colors.pacific, colors.rosy, orderedLabs, selectedLabId]);

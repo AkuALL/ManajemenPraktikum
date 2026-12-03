@@ -20,7 +20,7 @@ import {
   type LeaveAttachmentMeta,
 } from '@/features/leave';
 import { formatLeaveSentiment } from '@/features/leave/sentiment';
-import { APP_ROUTES } from '@/features/navigation';
+import { APP_ROUTES, useRoleTabBarBottomPadding } from '@/features/navigation';
 import { formatRupiah } from '@/features/payments/payment-history-service';
 import { formatSessionDate, formatSessionTime, usePracticum } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -91,6 +91,7 @@ function formatLeaveDate(value: number | null, fallbackTime?: string): string {
 export default function AttendanceHistoryScreen() {
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
+  const dockBottomPadding = useRoleTabBarBottomPadding();
   const { user } = useAuth();
   const { records, loading: loadingAttendance, error: attendanceError, retry: retryAttendance } =
     useAttendance();
@@ -300,7 +301,7 @@ export default function AttendanceHistoryScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: dockBottomPadding }]}
         showsVerticalScrollIndicator={false}
       >
         <AppHeader
