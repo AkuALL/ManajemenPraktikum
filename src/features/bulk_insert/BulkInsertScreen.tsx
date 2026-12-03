@@ -11,6 +11,7 @@ import { useLabs } from '@/features/labs/firestore-labs';
 import { APP_ROUTES } from '@/features/navigation';
 import { usePracticum } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { saveCsv } from '@/lib/save-csv';
 import type { BulkInsertType, BulkReviewStatus } from '@/types';
 
 import {
@@ -21,7 +22,7 @@ import { BULK_SAVE_LIMIT, createClassInLab, saveBulkRecords, saveStudentEnrollme
 import { ClassLabForm } from './ClassLabForm';
 import { SessionPeriodField } from './SessionPeriodField';
 import { FileDropArea, type BulkFile } from './FileDropArea';
-import { downloadTemplate, pickBulkFile } from './files';
+import { pickBulkFile } from './files';
 import { StudentBulkClassPicker, StudentClassDropdowns } from './StudentClassPicker';
 import { compareClassLabels, groupClasses } from './student-class-filters';
 import { DEFAULT_SESSION_COUNT, type WeeklySchedule } from './weekly-schedule';
@@ -159,10 +160,14 @@ function BulkEditor({ userId }: { userId: string }) {
     if (!startOperation()) return;
     try {
       const template = getTemplate(type);
-      await downloadTemplate(template.name, template.content, template.mimeType);
-      setNotice({ feedback: 'Template CSV siap digunakan.' });
-    } catch {
-      setNotice({ error: 'Template belum tersimpan. Pilih folder yang bisa ditulis atau coba lagi.' });
+      const destination = await saveCsv(template.name, template.content);
+      if (destination) {
+        setNotice({ feedback: destination === 'downloads'
+          ? 'Template CSV tersimpan di folder Downloads.'
+          : 'Template CSV siap digunakan.' });
+      }
+    } catch (error) {
+      setNotice({ error: error instanceof Error ? error.message : 'Template CSV gagal disimpan. Coba lagi.' });
     } finally {
       endOperation();
     }

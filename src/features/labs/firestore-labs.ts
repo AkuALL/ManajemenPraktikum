@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
+import { LATE_FINE_AMOUNT } from '@/features/fines/grace-period';
 import { db, firebaseApp } from '@/lib/firebase';
 import { DEFAULT_LAB_RADIUS_METERS } from './fsm-undip-labs';
 
@@ -173,7 +174,7 @@ function isPermissionDeniedError(error: unknown): boolean {
 }
 
 export async function applyGlobalAttendancePolicy(
-  policy: { radiusMeters: number; defaultGracePeriodMinutes: number; defaultFineAmount: number },
+  policy: { radiusMeters: number; defaultGracePeriodMinutes: number },
   labs: readonly StoredLab[],
   userId: string,
 ): Promise<{ updatedLabsCount: number; updatedSessionsCount: number; sessionsSyncSkipped: boolean }> {
@@ -194,7 +195,7 @@ export async function applyGlobalAttendancePolicy(
         longitude: lab.longitude,
         radiusMeters: policy.radiusMeters,
         defaultGracePeriodMinutes: policy.defaultGracePeriodMinutes,
-        defaultFineAmount: policy.defaultFineAmount,
+        defaultFineAmount: LATE_FINE_AMOUNT,
         managedBy: lab.managedBy ?? userId,
         updatedAt: serverTimestamp(),
       });
@@ -217,7 +218,6 @@ export async function applyGlobalAttendancePolicy(
         batch.update(sessionDoc.ref, {
           radiusMeters: policy.radiusMeters,
           gracePeriodMinutes: policy.defaultGracePeriodMinutes,
-          fineAmount: policy.defaultFineAmount,
           updatedAt: serverTimestamp(),
         });
       }
