@@ -9,6 +9,7 @@ import { usePracticum } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { hasClassName } from './class-creation';
+import { SessionPeriodField } from './SessionPeriodField';
 import { DEFAULT_SESSION_COUNT, validateWeeklySchedule, type WeeklySchedule } from './weekly-schedule';
 
 type Props = {
@@ -123,13 +124,7 @@ export function ClassLabForm({ labs, labsLoaded, busy, onCreate }: Props) {
           <ChevronDown size={18} color={colors.pacificDark} />
         </Pressable>
       </View>
-      <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.textPrimary }]}>Periode Sesi Pertama (WIB)</Text>
-        <TextInput accessibilityLabel="Periode sesi pertama dalam WIB"
-          placeholder="YYYY-MM-DD HH:mm-HH:mm" placeholderTextColor={colors.textSubtle}
-          editable={!busy} autoCorrect={false} value={sessionPeriod} onChangeText={setSessionPeriod}
-          style={[styles.input, styles.value, inputColors]} />
-      </View>
+      <SessionPeriodField value={sessionPeriod} onChange={setSessionPeriod} disabled={busy} />
       <View style={styles.field}>
         <Text style={[styles.label, { color: colors.textPrimary }]}>Jumlah Sesi</Text>
         <TextInput accessibilityLabel="Jumlah sesi" keyboardType="number-pad"

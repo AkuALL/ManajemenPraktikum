@@ -19,6 +19,7 @@ import {
 } from './bulk-data';
 import { BULK_SAVE_LIMIT, createClassInLab, saveBulkRecords, saveStudentEnrollment } from './bulk-store';
 import { ClassLabForm } from './ClassLabForm';
+import { SessionPeriodField } from './SessionPeriodField';
 import { FileDropArea, type BulkFile } from './FileDropArea';
 import { downloadTemplate, pickBulkFile } from './files';
 import { StudentBulkClassPicker, StudentClassDropdowns } from './StudentClassPicker';
@@ -32,7 +33,6 @@ const FIELD_PLACEHOLDERS: Record<string, string> = {
   courseName: 'Contoh Dasar Pemrograman',
   className: 'Contoh A3',
   roomId: 'Contoh E202',
-  sessionPeriod: 'YYYY-MM-DD HH:mm-HH:mm (WIB)',
   sessionCount: String(DEFAULT_SESSION_COUNT),
   latitude: 'Contoh -7.048237',
   longitude: 'Contoh 110.440766',
@@ -301,6 +301,9 @@ function BulkEditor({ userId }: { userId: string }) {
   }
 
   function input(key: string, label: string, value: string, onChangeText: (value: string) => void) {
+    if (key === 'sessionPeriod') {
+      return <SessionPeriodField key={key} value={value} onChange={onChangeText} disabled={busy} />;
+    }
     const identifier = key === 'nim' || key === 'assistantCode' || key === 'roomCode' || key === 'roomId';
     return (
       <View key={key} style={styles.fieldRow}>
@@ -469,11 +472,6 @@ function BulkEditor({ userId }: { userId: string }) {
                   </>
                 ) : (
                   <>
-                    {isLab ? (
-                      <Text style={[styles.body, { color: colors.textSecondary }]}>
-                        Isi periode sesi pertama dengan format YYYY-MM-DD HH:mm-HH:mm (WIB). Jumlah sesi default {DEFAULT_SESSION_COUNT}.
-                      </Text>
-                    ) : null}
                     {isStudent ? (
                       <StudentBulkClassPicker classes={classes} selectedIds={classIds}
                         disabled={busy || classesUnavailable} onChange={selectStudentClasses} />

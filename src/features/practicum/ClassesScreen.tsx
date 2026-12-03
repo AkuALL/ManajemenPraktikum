@@ -34,6 +34,10 @@ const FILTER_OPTIONS: PickerOption[] = [
   { value: 'live', label: 'Live', subtitle: 'Hanya kelas yang sedang memiliki sesi berlangsung' },
 ];
 
+function matchesClassSearch(cls: Pick<PracticumClass, 'courseName' | 'className' | 'lab'>, query: string) {
+  return [cls.courseName, cls.className, cls.lab].some((value) => value?.toLowerCase().includes(query));
+}
+
 export default function ClassesScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
@@ -69,6 +73,7 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
 
   const [formModalVisible, setFormModalVisible] = useState(false);
+  const [classFormVersion, setClassFormVersion] = useState(0);
   const [editingClass, setEditingClass] = useState<PracticumClass | null>(null);
 
   const [membersModalVisible, setMembersModalVisible] = useState(false);
@@ -120,21 +125,19 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
         return false;
       }
       if (!q) return true;
-      return (
-        cls.courseName.toLowerCase().includes(q) ||
-        cls.className.toLowerCase().includes(q) ||
-        (cls.lab?.toLowerCase().includes(q) ?? false)
-      );
+      return matchesClassSearch(cls, q);
     });
   }, [classes, filterMode, searchQuery, sessionByClassId]);
 
   const handleOpenCreate = useCallback(() => {
     setEditingClass(null);
+    setClassFormVersion((current) => current + 1);
     setFormModalVisible(true);
   }, []);
 
   const handleOpenEdit = useCallback((cls: PracticumClass) => {
     setEditingClass(cls);
+    setClassFormVersion((current) => current + 1);
     setFormModalVisible(true);
   }, []);
 
@@ -194,6 +197,8 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
     }
     if (editingClass) {
       await updateClass(editingClass.id, input);
+      setExpandedMap((current) => ({ ...current, [editingClass.id]: true }));
+      setSearchQuery((current) => matchesClassSearch(input, current.trim().toLowerCase()) ? current : '');
       return;
     }
 
@@ -369,6 +374,7 @@ export default function ClassesScreen({ embedded = false }: { embedded?: boolean
       />
 
       <ClassFormModal
+        key={classFormVersion}
         visible={formModalVisible}
         initialClass={editingClass}
         onClose={() => setFormModalVisible(false)}

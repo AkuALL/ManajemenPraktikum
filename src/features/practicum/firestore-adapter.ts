@@ -40,12 +40,15 @@ function parseSessionDate(value: unknown): Date {
 }
 
 function mapClassDoc(id: string, data: Record<string, any>): PracticumClass {
+  const currentLabId = typeof data.labId === 'string' && data.labId ? data.labId : undefined;
+  const currentLabName = typeof data.lab === 'string' && data.lab.trim() ? data.lab : undefined;
+  const useDefaultLab = !currentLabId && !currentLabName;
   return {
     id,
     courseName: data.practicumName ?? '',
     className: data.className ?? '',
-    lab: data.lab,
-    labId: typeof data.labId === 'string' ? data.labId : undefined,
+    lab: useDefaultLab && typeof data.defaultLabName === 'string' ? data.defaultLabName : currentLabName,
+    labId: useDefaultLab && typeof data.defaultLabId === 'string' ? data.defaultLabId : currentLabId,
     assistantIds: Array.isArray(data.assistantIds) ? data.assistantIds : [],
     memberUids: Array.isArray(data.memberUids) ? data.memberUids : [],
     createdBy: data.createdBy ?? '',
@@ -284,14 +287,21 @@ export class FirestorePracticumAdapter implements PracticumPort {
 
   async updateClass(classId: string, input: UpdateClassInput): Promise<void> {
     const db = await this.getDb();
-    const { deleteField, doc, serverTimestamp, updateDoc } = await import('firebase/firestore');
+    const { deleteField, doc, getDoc, serverTimestamp, updateDoc } = await import('firebase/firestore');
 
     const updatePayload: Record<string, any> = {
       updatedAt: serverTimestamp(),
     };
     if (input.courseName !== undefined) updatePayload.practicumName = input.courseName;
     if (input.className !== undefined) updatePayload.className = input.className;
-    if (input.lab !== undefined) {
+    if (input.labId) {
+      const lab = (await getDoc(doc(db, 'labs', input.labId))).data();
+      if (lab?.isActive !== true || typeof lab.name !== 'string') {
+        throw new Error('Ruang laboratorium sudah tidak aktif atau tidak ditemukan. Pilih ulang ruang.');
+      }
+      updatePayload.lab = lab.name;
+      updatePayload.labId = input.labId;
+    } else if (input.lab !== undefined) {
       updatePayload.lab = input.lab;
       updatePayload.labId = deleteField();
     }

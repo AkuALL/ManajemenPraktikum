@@ -214,8 +214,9 @@ service cloud.firestore {
         && validText(request.resource.data.className, 1, 80)
         && (!request.resource.data.keys().hasAll(['lab'])
           || validText(request.resource.data.lab, 2, 120))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['labId'])
-          || !('labId' in request.resource.data))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lab', 'labId'])
+          || !('labId' in request.resource.data)
+          || classLabMatchesMaster(request.resource.data))
         && (!request.resource.data.keys().hasAll(['memberUids'])
           || (request.resource.data.memberUids is list
             && request.resource.data.memberUids.size() <= 1000))
@@ -1100,6 +1101,11 @@ service cloud.firestore {
           || request.auth.uid in resource.data.memberUids);
       allow create: if hasRole('aslab') && validAslabClassCreate(classId);
       allow update: if isClassAssistant(classId) && validClassUpdate();
+      allow update: if hasRole('aslab')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'practicumName', 'className', 'lab', 'labId', 'assistantIds', 'updatedAt'
+        ])
+        && validClassUpdate();
       allow update: if hasRole('aslab') && validClassLabAssignment();
       allow update: if hasRole('aslab') && validAslabEnrollmentIndex(classId);
       allow delete: if false;

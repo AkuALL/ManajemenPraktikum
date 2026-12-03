@@ -18,7 +18,7 @@ import { PickerBottomSheet } from '@/components/ui/picker-bottom-sheet';
 import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { FSM_UNDIP_LABS } from '@/features/labs/fsm-undip-labs';
-import { saveLab, setLabActive, useLabs, type StoredLab } from '@/features/labs/firestore-labs';
+import { deleteUnusedLab, saveLab, setLabActive, useLabs, type StoredLab } from '@/features/labs/firestore-labs';
 import { LabCoordinatePicker } from '@/features/maps/lab-coordinate-picker';
 import { APP_ROUTES } from '@/features/navigation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -33,6 +33,25 @@ import {
 } from './lab-form';
 
 const NEW_LAB_OPTION_VALUE = '__new_lab__';
+
+function labDeletionErrorMessage(error: unknown): string {
+  const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
+  switch (code) {
+    case 'functions/failed-precondition':
+      return 'Lab ini tidak dapat dihapus karena masih terhubung dengan kelas praktikum. Pindahkan kelas ke lab lain terlebih dahulu.';
+    case 'functions/not-found':
+      return 'Layanan hapus lab belum tersedia di Firebase. Fungsi deleteUnusedLab perlu di-deploy.';
+    case 'functions/unauthenticated':
+      return 'Sesi login sudah tidak berlaku. Masuk kembali lalu coba hapus lab.';
+    case 'functions/permission-denied':
+      return 'Hanya akun Aslab yang dapat menghapus laboratorium.';
+    case 'functions/unavailable':
+    case 'functions/deadline-exceeded':
+      return 'Layanan hapus lab belum merespons. Periksa koneksi lalu coba lagi.';
+    default:
+      return 'Penghapusan lab gagal. Coba lagi.';
+  }
+}
 
 type Field = {
   key: keyof LabDraft;
@@ -171,6 +190,33 @@ export function LabEditorPanel({
           await setLabActive(id, !isActive);
         } catch {
           showAlert('Status lab gagal diubah', 'Periksa koneksi dan coba lagi.');
+        } finally {
+          writing.current = false;
+          setBusy(false);
+        }
+      },
+    });
+  }
+
+  function confirmLabDeletion() {
+    if (!selectedLab || writing.current) return;
+    const { id, name } = selectedLab;
+    confirmAction({
+      title: 'Hapus laboratorium?',
+      message: `${name} akan dihapus secara permanen jika sudah tidak terhubung dengan kelas praktikum.`,
+      confirmText: 'Hapus lab',
+      destructive: true,
+      onConfirm: async () => {
+        if (writing.current) return;
+        writing.current = true;
+        setBusy(true);
+        setFormError(null);
+        try {
+          await deleteUnusedLab(id);
+          selectLab(null);
+          showAlert('Lab dihapus', `${name} berhasil dihapus.`);
+        } catch (error) {
+          showAlert('Lab tidak dapat dihapus', labDeletionErrorMessage(error));
         } finally {
           writing.current = false;
           setBusy(false);
@@ -318,16 +364,26 @@ export function LabEditorPanel({
               </Text>
             </Pressable>
             {selectedLab ? (
-              <Pressable
-                accessibilityRole="button"
-                disabled={actionsDisabled}
-                onPress={confirmStatusChange}
-                style={[styles.button, { backgroundColor: colors.rosySoft }]}
-              >
-                <Text style={[styles.label, { color: colors.rosyDark }]}>
-                  {selectedLab.isActive ? 'Nonaktifkan lab' : 'Aktifkan kembali lab'}
-                </Text>
-              </Pressable>
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={actionsDisabled}
+                  onPress={confirmStatusChange}
+                  style={[styles.button, { backgroundColor: colors.rosySoft }]}
+                >
+                  <Text style={[styles.label, { color: colors.rosyDark }]}>
+                    {selectedLab.isActive ? 'Nonaktifkan lab' : 'Aktifkan kembali lab'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={actionsDisabled}
+                  onPress={confirmLabDeletion}
+                  style={[styles.button, styles.deleteButton, { borderColor: colors.rosyBorder, opacity: busy ? 0.6 : 1 }]}
+                >
+                  <Text style={[styles.label, { color: colors.rosyDark }]}>Hapus lab</Text>
+                </Pressable>
+              </>
             ) : null}
           </View>
         </>
@@ -397,6 +453,7 @@ const styles = StyleSheet.create({
   dropdownLabel: { fontFamily: FontFamily.sansSemiBold, fontSize: 14 },
   dropdownSubtitle: { fontFamily: FontFamily.sansRegular, fontSize: 12 },
   button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: Radius.md, maxWidth: '100%' },
+  deleteButton: { borderWidth: 1 },
   field: { gap: 5 },
   input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: 12, minHeight: 44, fontFamily: FontFamily.sansRegular },
   label: { fontFamily: FontFamily.sansMedium, fontSize: 14 },

@@ -1,4 +1,5 @@
 export { classifyLeaveReason } from './classify-leave-reason.js';
+export { deleteUnusedLab } from './labs.js';
 export {
   autoCloseExpiredSessions,
   issueFineOnLateAttendance,

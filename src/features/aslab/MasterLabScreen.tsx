@@ -31,7 +31,7 @@ import {
 type MasterLabTab = 'global' | 'editor' | 'classes' | 'transfer';
 
 const MENU_TABS: readonly { value: MasterLabTab; label: string }[] = [
-  { value: 'global', label: 'Konfigurasi Global' },
+  { value: 'global', label: 'Konfigurasi' },
   { value: 'editor', label: 'Kelola Lab' },
   { value: 'classes', label: 'Kelola Kelas' },
   { value: 'transfer', label: 'Pindah Mahasiswa' },
