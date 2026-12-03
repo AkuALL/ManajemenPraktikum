@@ -80,22 +80,63 @@ test('evaluateAttendanceLateness handles exact grace period boundary and 1ms lat
   assert.equal(sixMinLate.minutesLate, 6);
 });
 
-test('evaluateAttendanceLateness prioritizes startsAt over openedAt and uses default grace period', () => {
+test('evaluateAttendanceLateness shifts grace period to openedAt when opened late and falls back to startsAt', () => {
   const startsAt = '2026-11-28T10:00:00.000Z';
-  const openedAtLate = '2026-11-28T10:10:00.000Z';
+  const openedAtLate = '2026-11-28T10:02:00.000Z';
+  const openedAtEarly = '2026-11-28T09:55:00.000Z';
   const startsMs = Date.parse(startsAt);
-  const defaultDeadline = startsMs + DEFAULT_GRACE_PERIOD_MINUTES * 60_000;
+  const openedLateMs = Date.parse(openedAtLate);
+  const lateOpenDeadline = openedLateMs + DEFAULT_GRACE_PERIOD_MINUTES * 60_000;
 
   assert.equal(DEFAULT_GRACE_PERIOD_MINUTES, 15);
 
+  // Asprak opens 2m late (10:02) -> deadline is 10:17; 10:16 & 10:17 are on_time
+  const beforeShiftedDeadline = evaluateAttendanceLateness({
+    attendedAt: startsMs + 16 * 60_000,
+    startsAt,
+    openedAt: openedAtLate,
+  });
+  assert.equal(beforeShiftedDeadline.attendanceStatus, 'on_time');
+  assert.equal(beforeShiftedDeadline.isLate, false);
+  assert.equal(beforeShiftedDeadline.minutesLate, 0);
+
+  const onShiftedBoundary = evaluateAttendanceLateness({
+    attendedAt: lateOpenDeadline,
+    startsAt,
+    openedAt: openedAtLate,
+  });
+  assert.equal(onShiftedBoundary.attendanceStatus, 'on_time');
+  assert.equal(onShiftedBoundary.isLate, false);
+  assert.equal(onShiftedBoundary.minutesLate, 0);
+
+  // Attending at 10:19 -> 2 minutes late relative to 10:17
   const lateResult = evaluateAttendanceLateness({
-    attendedAt: defaultDeadline + 2 * 60_000,
+    attendedAt: lateOpenDeadline + 2 * 60_000,
     startsAt,
     openedAt: openedAtLate,
   });
   assert.equal(lateResult.attendanceStatus, 'late');
   assert.equal(lateResult.isLate, true);
   assert.equal(lateResult.minutesLate, 2);
+
+  // When openedAt is omitted -> falls back to startsAt (10:17 is 2m late)
+  const fallbackResult = evaluateAttendanceLateness({
+    attendedAt: startsMs + 17 * 60_000,
+    startsAt,
+  });
+  assert.equal(fallbackResult.attendanceStatus, 'late');
+  assert.equal(fallbackResult.isLate, true);
+  assert.equal(fallbackResult.minutesLate, 2);
+
+  // When openedAt is earlier than startsAt -> uses startsAt (10:15 is on_time)
+  const earlyOpenResult = evaluateAttendanceLateness({
+    attendedAt: startsMs + 15 * 60_000,
+    startsAt,
+    openedAt: openedAtEarly,
+  });
+  assert.equal(earlyOpenResult.attendanceStatus, 'on_time');
+  assert.equal(earlyOpenResult.isLate, false);
+  assert.equal(earlyOpenResult.minutesLate, 0);
 });
 
 test('calculateLateFineAmount charges Rp5.000 once for a late session', () => {

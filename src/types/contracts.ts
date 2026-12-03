@@ -33,6 +33,7 @@ export type SessionSummary = {
   id: string;
   classId: string;
   status: SessionStatusV2;
+  endsAt?: string;
 };
 
 export type AttendanceEntry = {

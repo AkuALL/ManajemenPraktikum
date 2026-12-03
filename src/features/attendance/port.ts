@@ -101,6 +101,7 @@ export function toSessionSummary(
     id: session.id,
     classId: session.classId ?? session.courseClass ?? session.id,
     status: session.status === 'upcoming' ? 'scheduled' : session.status,
+    ...(session.endsAt ? { endsAt: session.endsAt } : {}),
   };
 }
 

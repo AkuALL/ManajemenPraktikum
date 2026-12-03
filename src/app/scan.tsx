@@ -115,7 +115,12 @@ export default function ScanQrScreen() {
     setSubmitting(true); setFeedback(null);
     try {
       const result = await submitAttendance(
-        { id: targetSession.id, classId: targetSession.classId, status: targetSession.status },
+        {
+          id: targetSession.id,
+          classId: targetSession.classId,
+          status: targetSession.status,
+          endsAt: targetSession.endsAt,
+        },
         {
           latitude: targetGeofence.userCoords.latitude, longitude: targetGeofence.userCoords.longitude,
           accuracy: targetGeofence.userCoords.accuracy ?? 0, distanceMeters: targetGeofence.distanceMeters,

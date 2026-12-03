@@ -28,6 +28,7 @@ test('toSessionSummary maps both Sprint 1 LabSession and Sprint 2 SessionSummary
     id: 'sesi-1',
     classId: 'B1',
     status: 'scheduled',
+    endsAt: '15.00',
   });
 
   const withFirestoreClassId = toSessionSummary({
@@ -38,6 +39,7 @@ test('toSessionSummary maps both Sprint 1 LabSession and Sprint 2 SessionSummary
     id: 'sesi-1',
     classId: 'cls-firestore-01',
     status: 'scheduled',
+    endsAt: '15.00',
   });
 
   const direct = { id: 'sesi-2', classId: 'cls-2', status: 'open' };
