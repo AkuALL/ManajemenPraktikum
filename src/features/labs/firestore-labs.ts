@@ -12,8 +12,9 @@ import {
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 
-import { db } from '@/lib/firebase';
+import { db, firebaseApp } from '@/lib/firebase';
 import { DEFAULT_LAB_RADIUS_METERS } from './fsm-undip-labs';
 
 export type StoredLab = {
@@ -156,6 +157,11 @@ export function newLabDocument(id: string, input: LabInput, userId: string) {
 
 export async function setLabActive(labId: string, isActive: boolean): Promise<void> {
   await updateDoc(doc(db, 'labs', labId), { isActive, updatedAt: serverTimestamp() });
+}
+
+export async function deleteUnusedLab(labId: string): Promise<void> {
+  const functions = getFunctions(firebaseApp, 'asia-southeast2');
+  await httpsCallable<{ labId: string }, { deleted: boolean }>(functions, 'deleteUnusedLab')({ labId });
 }
 
 const MAX_BATCH_SIZE = 450;

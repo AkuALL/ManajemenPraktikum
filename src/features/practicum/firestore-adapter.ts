@@ -40,12 +40,15 @@ function parseSessionDate(value: unknown): Date {
 }
 
 function mapClassDoc(id: string, data: Record<string, any>): PracticumClass {
+  const currentLabId = typeof data.labId === 'string' && data.labId ? data.labId : undefined;
+  const currentLabName = typeof data.lab === 'string' && data.lab.trim() ? data.lab : undefined;
+  const useDefaultLab = !currentLabId && !currentLabName;
   return {
     id,
     courseName: data.practicumName ?? '',
     className: data.className ?? '',
-    lab: data.lab,
-    labId: typeof data.labId === 'string' ? data.labId : undefined,
+    lab: useDefaultLab && typeof data.defaultLabName === 'string' ? data.defaultLabName : currentLabName,
+    labId: useDefaultLab && typeof data.defaultLabId === 'string' ? data.defaultLabId : currentLabId,
     assistantIds: Array.isArray(data.assistantIds) ? data.assistantIds : [],
     memberUids: Array.isArray(data.memberUids) ? data.memberUids : [],
     createdBy: data.createdBy ?? '',
