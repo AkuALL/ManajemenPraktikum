@@ -150,6 +150,7 @@ function ClassFormContent({
 
   return (
     <ScrollView
+      style={styles.scroll}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.form}
@@ -440,6 +441,9 @@ export function ClassFormModal({
 }
 
 const styles = StyleSheet.create({
+  scroll: {
+    flexShrink: 1,
+  },
   form: {
     gap: 13,
     paddingBottom: 12,

@@ -115,6 +115,18 @@ export function formatCalendarDateLabel(dateStr: string): string {
   });
 }
 
+export function buildCalendarDays(year: number, month: number): (string | null)[] {
+  const firstDayOfWeek = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells: (string | null)[] = Array(firstDayOfWeek).fill(null);
+  const monthLabel = String(month + 1).padStart(2, '0');
+
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    cells.push(`${year}-${monthLabel}-${String(day).padStart(2, '0')}`);
+  }
+  return cells;
+}
+
 function isValidDate(value: string) {
   const match = DATE_PATTERN.exec(value);
   if (!match) return false;

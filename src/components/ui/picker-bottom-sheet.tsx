@@ -157,6 +157,7 @@ export function PickerBottomSheet({
 
 const styles = StyleSheet.create({
   container: {
+    flexShrink: 1,
     gap: 12,
     paddingBottom: 6,
   },
@@ -176,7 +177,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   listScroll: {
-    maxHeight: 340,
+    flexShrink: 1,
   },
   listContent: {
     gap: 8,

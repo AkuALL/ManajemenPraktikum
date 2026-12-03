@@ -926,6 +926,7 @@ export function ClassMembersModal({
 
 const styles = StyleSheet.create({
   sheetBody: {
+    flexShrink: 1,
     gap: 12,
     paddingBottom: 6,
   },
@@ -1029,7 +1030,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   candidateScroll: {
-    maxHeight: 270,
+    flexShrink: 1,
   },
   candidateList: {
     gap: 8,
@@ -1075,7 +1076,7 @@ const styles = StyleSheet.create({
     color: '#FCFCFA',
   },
   membersScroll: {
-    maxHeight: 280,
+    flexShrink: 1,
   },
   membersList: {
     gap: 8,

@@ -5,12 +5,19 @@ const PERIOD_PATTERN = /^(\d{4}-\d{2}-\d{2})\s+((?:[01]\d|2[0-3]):[0-5]\d)\s*[-â
 
 export type WeeklySchedule = { startsAt: string; endsAt: string; count: number };
 
+export function parseSessionPeriod(period: string) {
+  const match = PERIOD_PATTERN.exec(period.trim());
+  if (!match) return null;
+  const [, date, startTime, endTime] = match;
+  return { date, startTime, endTime };
+}
+
 export function validateWeeklySchedule(period: string, countInput: string, now = Date.now()):
   { schedule: WeeklySchedule } | { error: string } {
-  const match = PERIOD_PATTERN.exec(period.trim());
-  if (!match) return { error: 'Isi Periode Sesi dengan format YYYY-MM-DD HH:mm-HH:mm (WIB).' };
+  const parsed = parseSessionPeriod(period);
+  if (!parsed) return { error: 'Isi Periode Sesi dengan format YYYY-MM-DD HH:mm-HH:mm (WIB).' };
 
-  const [, date, startTime, endTime] = match;
+  const { date, startTime, endTime } = parsed;
   const calendarDate = new Date(`${date}T00:00:00Z`);
   if (!Number.isFinite(calendarDate.getTime()) || calendarDate.toISOString().slice(0, 10) !== date) {
     return { error: 'Tanggal sesi pertama tidak valid.' };

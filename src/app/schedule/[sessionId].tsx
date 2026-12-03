@@ -47,10 +47,18 @@ export default function SessionDetailScreen() {
   } = usePracticum();
 
   const { records } = useAttendance();
+  const [selectedSession, setSelectedSession] = useState<{
+    routeId?: string;
+    id: string;
+  } | null>(null);
+  const activeSessionId =
+    selectedSession && selectedSession.routeId === sessionId
+      ? selectedSession.id
+      : sessionId;
   const [qrVisible, setQrVisible] = useState(false);
   const [rescheduleVisible, setRescheduleVisible] = useState(false);
 
-  const practicumSession = practicumSessions.find((item) => item.id === sessionId
+  const practicumSession = practicumSessions.find((item) => item.id === activeSessionId
     && (!isAssistant || classes.some((cls) =>
       cls.id === item.classId && cls.assistantIds.includes(activeIdentity.userId))));
 
@@ -66,8 +74,8 @@ export default function SessionDetailScreen() {
   }, [classSessions, practicumSession]);
 
   const attendanceEntry = useMemo(
-    () => records.find((item) => item.sessionId === sessionId),
-    [records, sessionId],
+    () => records.find((item) => item.sessionId === activeSessionId),
+    [activeSessionId, records],
   );
 
   const session: LabSession | null = practicumSession
@@ -189,10 +197,7 @@ export default function SessionDetailScreen() {
                       accessibilityRole="button"
                       onPress={() => {
                         if (chip.sessionId && chip.sessionId !== practicumSession.id) {
-                          router.replace({
-                            pathname: '/schedule/[sessionId]',
-                            params: { sessionId: chip.sessionId },
-                          });
+                          setSelectedSession({ routeId: sessionId, id: chip.sessionId });
                         }
                       }}
                       style={({ pressed }) => [

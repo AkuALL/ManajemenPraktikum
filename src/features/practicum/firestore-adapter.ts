@@ -17,6 +17,7 @@ import {
 } from './types';
 import { PracticumPort } from './port';
 import type { Firestore } from 'firebase/firestore';
+import { aslabClassId } from '../bulk_insert/class-creation';
 import { hasSessionPolicy, readPolicyAmount, resolveSessionPolicy } from './session-policy';
 
 function formatTimestamp(ts: any): string {
@@ -39,12 +40,15 @@ function parseSessionDate(value: unknown): Date {
 }
 
 function mapClassDoc(id: string, data: Record<string, any>): PracticumClass {
+  const currentLabId = typeof data.labId === 'string' && data.labId ? data.labId : undefined;
+  const currentLabName = typeof data.lab === 'string' && data.lab.trim() ? data.lab : undefined;
+  const useDefaultLab = !currentLabId && !currentLabName;
   return {
     id,
     courseName: data.practicumName ?? '',
     className: data.className ?? '',
-    lab: data.lab,
-    labId: typeof data.labId === 'string' ? data.labId : undefined,
+    lab: useDefaultLab && typeof data.defaultLabName === 'string' ? data.defaultLabName : currentLabName,
+    labId: useDefaultLab && typeof data.defaultLabId === 'string' ? data.defaultLabId : currentLabId,
     assistantIds: Array.isArray(data.assistantIds) ? data.assistantIds : [],
     memberUids: Array.isArray(data.memberUids) ? data.memberUids : [],
     createdBy: data.createdBy ?? '',
@@ -233,38 +237,49 @@ export class FirestorePracticumAdapter implements PracticumPort {
     };
   }
 
-  async createClass(input: CreateClassInput, assistantId: string): Promise<PracticumClass> {
-    const db = await this.getDb();
-    const { addDoc, collection, serverTimestamp } = await import('firebase/firestore');
+  async createClass(input: CreateClassInput, aslabId: string): Promise<PracticumClass> {
+    if (!input.lab?.trim() || !input.labId?.trim()) {
+      throw new Error('Ruang laboratorium harus dipilih dari daftar lab aktif.');
+    }
 
-    const assistantIds =
-      input.assistantIds !== undefined
-        ? Array.from(new Set(input.assistantIds.filter((id) => id.trim().length > 0)))
-        : [assistantId];
+    const db = await this.getDb();
+    const { doc, getDoc, serverTimestamp, setDoc } = await import('firebase/firestore');
+
+    const courseName = input.courseName.trim();
+    const className = input.className.trim();
+    const lab = input.lab.trim();
+    const labId = input.labId.trim();
+    const classId = aslabClassId(courseName, className);
+    const classRef = doc(db, 'classes', classId);
+    const existing = await getDoc(classRef);
+
+    if (existing.exists()) {
+      throw new Error('Kelas dengan nama praktikum dan kelas ini sudah ada.');
+    }
 
     const payload = {
-      practicumName: input.courseName,
-      className: input.className,
-      ...(input.lab ? { lab: input.lab } : {}),
-      ...(input.labId ? { labId: input.labId } : {}),
-      assistantIds,
+      practicumName: courseName,
+      className,
+      labId,
+      lab,
+      assistantIds: [] as string[],
       memberUids: [] as string[],
-      createdBy: assistantId,
+      createdBy: aslabId,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
 
-    const docRef = await addDoc(collection(db, 'classes'), payload);
+    await setDoc(classRef, payload);
 
     return {
-      id: docRef.id,
-      courseName: input.courseName,
-      className: input.className,
-      lab: input.lab,
-      labId: input.labId,
-      assistantIds,
+      id: classId,
+      courseName,
+      className,
+      lab,
+      labId,
+      assistantIds: [],
       memberUids: [],
-      createdBy: assistantId,
+      createdBy: aslabId,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -272,14 +287,21 @@ export class FirestorePracticumAdapter implements PracticumPort {
 
   async updateClass(classId: string, input: UpdateClassInput): Promise<void> {
     const db = await this.getDb();
-    const { deleteField, doc, serverTimestamp, updateDoc } = await import('firebase/firestore');
+    const { deleteField, doc, getDoc, serverTimestamp, updateDoc } = await import('firebase/firestore');
 
     const updatePayload: Record<string, any> = {
       updatedAt: serverTimestamp(),
     };
     if (input.courseName !== undefined) updatePayload.practicumName = input.courseName;
     if (input.className !== undefined) updatePayload.className = input.className;
-    if (input.lab !== undefined) {
+    if (input.labId) {
+      const lab = (await getDoc(doc(db, 'labs', input.labId))).data();
+      if (lab?.isActive !== true || typeof lab.name !== 'string') {
+        throw new Error('Ruang laboratorium sudah tidak aktif atau tidak ditemukan. Pilih ulang ruang.');
+      }
+      updatePayload.lab = lab.name;
+      updatePayload.labId = input.labId;
+    } else if (input.lab !== undefined) {
       updatePayload.lab = input.lab;
       updatePayload.labId = deleteField();
     }

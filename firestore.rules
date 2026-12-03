@@ -214,8 +214,9 @@ service cloud.firestore {
         && validText(request.resource.data.className, 1, 80)
         && (!request.resource.data.keys().hasAll(['lab'])
           || validText(request.resource.data.lab, 2, 120))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['labId'])
-          || !('labId' in request.resource.data))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lab', 'labId'])
+          || !('labId' in request.resource.data)
+          || classLabMatchesMaster(request.resource.data))
         && (!request.resource.data.keys().hasAll(['memberUids'])
           || (request.resource.data.memberUids is list
             && request.resource.data.memberUids.size() <= 1000))
@@ -1053,7 +1054,7 @@ service cloud.firestore {
         'createdBy', 'createdAt', 'updatedAt'];
       return data.keys().hasOnly(fields) && data.keys().hasAll(fields)
         && validText(data.practicumName, 2, 120)
-        && validText(data.className, 2, 80)
+        && validText(data.className, 1, 80)
         && classId == 'aslab-' + aslabClassIdPart(data.practicumName) + '~' + aslabClassIdPart(data.className)
         && classLabMatchesMaster(data)
         && data.assistantIds == []
@@ -1098,9 +1099,13 @@ service cloud.firestore {
           || request.auth.uid in resource.data.assistantIds
           || currentUserIdentifier() in resource.data.memberUids
           || request.auth.uid in resource.data.memberUids);
-      allow create: if hasRole('assistant') && validClassCreate();
       allow create: if hasRole('aslab') && validAslabClassCreate(classId);
       allow update: if isClassAssistant(classId) && validClassUpdate();
+      allow update: if hasRole('aslab')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'practicumName', 'className', 'lab', 'labId', 'assistantIds', 'updatedAt'
+        ])
+        && validClassUpdate();
       allow update: if hasRole('aslab') && validClassLabAssignment();
       allow update: if hasRole('aslab') && validAslabEnrollmentIndex(classId);
       allow delete: if false;

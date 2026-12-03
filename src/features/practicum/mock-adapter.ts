@@ -256,6 +256,7 @@ export class MockPracticumAdapter implements PracticumPort {
       ...(input.courseName ? { courseName: input.courseName } : {}),
       ...(input.className ? { className: input.className } : {}),
       ...(input.lab !== undefined ? { lab: input.lab } : {}),
+      ...(input.labId !== undefined || input.lab !== undefined ? { labId: input.labId || undefined } : {}),
       ...(input.assistantIds ? { assistantIds: input.assistantIds } : {}),
       updatedAt: new Date().toISOString(),
     };
