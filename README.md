@@ -5,7 +5,7 @@ Aplikasi **Manajemen Praktikum** berbasis **Expo (React Native + Expo Router)**,
 Aplikasi ini menggunakan kontrol akses berbasis peran (**RBAC**) dengan 3 peran utama:
 - **Praktikan (`student`)**: melihat jadwal & peta lab, melakukan presensi QR berbasis geofencing, mengajukan izin dengan lampiran & klasifikasi AI, memantau kehadiran/denda, dan membayar denda via Midtrans Snap.
 - **Asisten Praktikum (`assistant`)**: mengelola kelas dan siklus sesi (`scheduled` → `open` → `closed`), menampilkan QR presensi dinamis, memantau roster kehadiran real-time, meninjau pengajuan izin, dan melihat rekap kehadiran.
-- **Asisten Laboratorium (`aslab`)**: memantau dashboard operasional lab, mengelola master data lab (koordinat, radius geofence, grace period, denda), melakukan bulk insert data (CSV/JSON), serta memindahkan anggota antar kelas.
+- **Asisten Laboratorium (`aslab`)**: memantau dashboard operasional lab, mengelola master data lab (koordinat, radius geofence, grace period), melakukan bulk insert data (CSV/JSON), serta memindahkan anggota antar kelas.
 
 ---
 
@@ -119,7 +119,7 @@ npm run seed
 
 Seeder akan membuat/memverifikasi:
 - **97 akun pengguna** (`1 Aslab`, `6 Asisten Praktikum`, `90 Praktikan`) di Firebase Auth & koleksi `users`.
-- **4 Master Lab** FSM UNDIP (`Lab Informatika B`, `Lab Informatika C`, `Lab Informatika D`, `Lab AP (Dekanat FSM UNDIP)`), masing-masing dengan radius geofence `50m`, grace period `15 menit`, dan denda `Rp 1.000/menit`.
+- **4 Master Lab** FSM UNDIP (`Lab Informatika B`, `Lab Informatika C`, `Lab Informatika D`, `Lab AP (Dekanat FSM UNDIP)`), masing-masing dengan radius geofence `50m` dan grace period `15 menit`. Denda tetap Rp5.000 untuk setiap sesi yang melewati toleransi keterlambatan.
 - **5 Kelas Praktikum** (`Dasar Pemrograman A1`, `Dasar Pemrograman A2`, `Struktur Data B1`, `Basis Data C1`, `Sistem Operasi D1`), masing-masing berisi 2 Asprak & 18 Praktikan.
 - **20 Sesi Praktikum** (4 sesi per kelas):
   - **Pertemuan 1**: status `closed` (sudah memiliki presensi awal).
@@ -185,7 +185,7 @@ Tips testing lokal: buka **2 jendela browser berbeda** (mis. Chrome normal + Chr
    - Verifikasi status lab (`Berlangsung`, `Terjadwal`, `Siaga`, `Nonaktif`) dan metrik kehadiran/denda tampil akurat.
 2. **Master Data Lab (`/aslab/master-lab` & `/aslab/lab-editor`)**:
    - Buka salah satu lab atau buat lab baru.
-   - Uji perubahan nama ruangan, kapasitas, koordinat peta, radius geofence (meter), grace period (menit), nominal denda per menit, serta toggle aktif/nonaktif lab.
+   - Uji perubahan nama ruangan, kapasitas, koordinat peta, radius geofence (meter), grace period (menit), serta toggle aktif/nonaktif lab.
    - Simpan dan pastikan perubahan langsung tersinkron di daftar lab dan `/maps`.
 3. **Bulk Insert Data (`/aslab/bulk-insert`)**:
    - Pilih tipe data (`Lab`, `Praktikan`, atau `Asprak`) dan target lab/kelas (untuk praktikan/asprak).

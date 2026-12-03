@@ -21,6 +21,7 @@ const {
   makeLabDraft,
   resolveGlobalAttendancePolicy,
   validateGlobalPolicyDraft,
+  validateLabDraft,
 } = await import('../lab-form.ts');
 hooks.deregister();
 
@@ -29,7 +30,6 @@ test('resolveGlobalAttendancePolicy prefers active lab and detects inconsistent 
   assert.deepEqual(empty, {
     radiusMeters: 50,
     defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 1000,
     hasInconsistentValues: false,
   });
 
@@ -41,33 +41,29 @@ test('resolveGlobalAttendancePolicy prefers active lab and detects inconsistent 
   assert.deepEqual(consistent, {
     radiusMeters: 75,
     defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 1000,
     hasInconsistentValues: true,
   });
 
   const uniform = resolveGlobalAttendancePolicy([
     { isActive: true, radiusMeters: 60, defaultGracePeriodMinutes: 15, defaultFineAmount: 1000 },
-    { isActive: false, radiusMeters: 60, defaultGracePeriodMinutes: 15, defaultFineAmount: 1000 },
+    { isActive: false, radiusMeters: 60, defaultGracePeriodMinutes: 15, defaultFineAmount: 5000 },
   ]);
   assert.deepEqual(uniform, {
     radiusMeters: 60,
     defaultGracePeriodMinutes: 15,
-    defaultFineAmount: 1000,
     hasInconsistentValues: false,
   });
 });
 
-test('validateGlobalPolicyDraft validates radius, grace period, and per-minute fine', () => {
+test('validateGlobalPolicyDraft validates radius and grace period', () => {
   const valid = validateGlobalPolicyDraft({
     radiusMeters: '120,5',
     defaultGracePeriodMinutes: '15',
-    defaultFineAmount: '1000',
   });
   assert.deepEqual(valid, {
     data: {
       radiusMeters: 120.5,
       defaultGracePeriodMinutes: 15,
-      defaultFineAmount: 1000,
     },
   });
 
@@ -75,7 +71,6 @@ test('validateGlobalPolicyDraft validates radius, grace period, and per-minute f
     validateGlobalPolicyDraft({
       radiusMeters: '9',
       defaultGracePeriodMinutes: '15',
-      defaultFineAmount: '1000',
     }).error ?? '',
     /10 dan 500 meter/,
   );
@@ -83,7 +78,6 @@ test('validateGlobalPolicyDraft validates radius, grace period, and per-minute f
     validateGlobalPolicyDraft({
       radiusMeters: '501',
       defaultGracePeriodMinutes: '15',
-      defaultFineAmount: '1000',
     }).error ?? '',
     /10 dan 500 meter/,
   );
@@ -91,7 +85,6 @@ test('validateGlobalPolicyDraft validates radius, grace period, and per-minute f
     validateGlobalPolicyDraft({
       radiusMeters: '50',
       defaultGracePeriodMinutes: '-1',
-      defaultFineAmount: '1000',
     }).error ?? '',
     /bilangan bulat/,
   );
@@ -99,26 +92,16 @@ test('validateGlobalPolicyDraft validates radius, grace period, and per-minute f
     validateGlobalPolicyDraft({
       radiusMeters: '50',
       defaultGracePeriodMinutes: '12.5',
-      defaultFineAmount: '1000',
-    }).error ?? '',
-    /bilangan bulat/,
-  );
-  assert.match(
-    validateGlobalPolicyDraft({
-      radiusMeters: '50',
-      defaultGracePeriodMinutes: '15',
-      defaultFineAmount: '-500',
     }).error ?? '',
     /bilangan bulat/,
   );
 });
 
 test('makeLabDraft and makeGlobalPolicyDraft apply global policy values', () => {
-  const policy = { radiusMeters: 80, defaultGracePeriodMinutes: 15, defaultFineAmount: 1000 };
+  const policy = { radiusMeters: 80, defaultGracePeriodMinutes: 15 };
   assert.deepEqual(makeGlobalPolicyDraft(policy), {
     radiusMeters: '80',
     defaultGracePeriodMinutes: '15',
-    defaultFineAmount: '1000',
   });
 
   const draft = makeLabDraft(
@@ -139,7 +122,7 @@ test('makeLabDraft and makeGlobalPolicyDraft apply global policy values', () => 
   );
   assert.equal(draft.radiusMeters, '80');
   assert.equal(draft.defaultGracePeriodMinutes, '15');
-  assert.equal(draft.defaultFineAmount, '1000');
+  assert.equal(validateLabDraft(draft).data?.defaultFineAmount, 5000);
 
   const blankDraft = makeLabDraft(undefined, policy);
   assert.equal(blankDraft.name, '');
@@ -151,5 +134,4 @@ test('makeLabDraft and makeGlobalPolicyDraft apply global policy values', () => 
   assert.equal(blankDraft.longitude, '');
   assert.equal(blankDraft.radiusMeters, '80');
   assert.equal(blankDraft.defaultGracePeriodMinutes, '15');
-  assert.equal(blankDraft.defaultFineAmount, '1000');
 });

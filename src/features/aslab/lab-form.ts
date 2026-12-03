@@ -1,8 +1,8 @@
-import { DEFAULT_FINE_AMOUNT, DEFAULT_GRACE_PERIOD_MINUTES } from '@/features/fines/grace-period';
+import { DEFAULT_GRACE_PERIOD_MINUTES, LATE_FINE_AMOUNT } from '@/features/fines/grace-period';
 import type { LabInput, StoredLab } from '@/features/labs/firestore-labs';
 import { DEFAULT_LAB_RADIUS_METERS } from '@/features/labs/fsm-undip-labs';
 
-export type LabDraft = Record<Exclude<keyof LabInput, 'courseId' | 'courseName'>, string> & {
+export type LabDraft = Record<Exclude<keyof LabInput, 'courseId' | 'courseName' | 'defaultFineAmount'>, string> & {
   courseId?: string;
   courseName?: string;
 };
@@ -10,13 +10,11 @@ export type LabDraft = Record<Exclude<keyof LabInput, 'courseId' | 'courseName'>
 export type GlobalAttendancePolicy = {
   radiusMeters: number;
   defaultGracePeriodMinutes: number;
-  defaultFineAmount: number;
 };
 
 export type GlobalAttendancePolicyDraft = {
   radiusMeters: string;
   defaultGracePeriodMinutes: string;
-  defaultFineAmount: string;
 };
 
 function readValidRadius(value: unknown): number {
@@ -31,33 +29,24 @@ function readValidGracePeriod(value: unknown): number {
     : DEFAULT_GRACE_PERIOD_MINUTES;
 }
 
-function readValidFineAmount(value: unknown): number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
-    ? value
-    : DEFAULT_FINE_AMOUNT;
-}
-
 export function resolveGlobalAttendancePolicy(
   labs: readonly Pick<
     StoredLab,
-    'radiusMeters' | 'defaultGracePeriodMinutes' | 'defaultFineAmount' | 'isActive'
+    'radiusMeters' | 'defaultGracePeriodMinutes' | 'isActive'
   >[],
 ): GlobalAttendancePolicy & { hasInconsistentValues: boolean } {
   const baselineLab = labs.find((lab) => lab.isActive) ?? labs[0];
   const radiusMeters = readValidRadius(baselineLab?.radiusMeters);
   const defaultGracePeriodMinutes = readValidGracePeriod(baselineLab?.defaultGracePeriodMinutes);
-  const defaultFineAmount = readValidFineAmount(baselineLab?.defaultFineAmount);
   const hasInconsistentValues = labs.some(
     (lab) =>
       readValidRadius(lab.radiusMeters) !== radiusMeters
-      || readValidGracePeriod(lab.defaultGracePeriodMinutes) !== defaultGracePeriodMinutes
-      || readValidFineAmount(lab.defaultFineAmount) !== defaultFineAmount,
+      || readValidGracePeriod(lab.defaultGracePeriodMinutes) !== defaultGracePeriodMinutes,
   );
 
   return {
     radiusMeters,
     defaultGracePeriodMinutes,
-    defaultFineAmount,
     hasInconsistentValues,
   };
 }
@@ -68,7 +57,6 @@ export function makeGlobalPolicyDraft(
   return {
     radiusMeters: String(policy.radiusMeters),
     defaultGracePeriodMinutes: String(policy.defaultGracePeriodMinutes),
-    defaultFineAmount: String(policy.defaultFineAmount),
   };
 }
 
@@ -77,7 +65,6 @@ export function validateGlobalPolicyDraft(
 ): { data: GlobalAttendancePolicy } | { error: string } {
   const radiusMeters = parseLabNumber(draft.radiusMeters);
   const defaultGracePeriodMinutes = parseLabNumber(draft.defaultGracePeriodMinutes);
-  const defaultFineAmount = parseLabNumber(draft.defaultFineAmount);
 
   if (!Number.isFinite(radiusMeters) || radiusMeters < 10 || radiusMeters > 500) {
     return { error: 'Cakupan lokasi presensi harus antara 10 dan 500 meter.' };
@@ -85,15 +72,10 @@ export function validateGlobalPolicyDraft(
   if (!Number.isSafeInteger(defaultGracePeriodMinutes) || defaultGracePeriodMinutes < 0) {
     return { error: 'Toleransi keterlambatan harus berupa bilangan bulat mulai dari 0 menit.' };
   }
-  if (!Number.isSafeInteger(defaultFineAmount) || defaultFineAmount < 0) {
-    return { error: 'Denda keterlambatan per menit harus berupa bilangan bulat mulai dari Rp0.' };
-  }
-
   return {
     data: {
       radiusMeters,
       defaultGracePeriodMinutes,
-      defaultFineAmount,
     },
   };
 }
@@ -110,9 +92,6 @@ export function makeLabDraft(lab?: StoredLab, globalPolicy?: GlobalAttendancePol
     radiusMeters: String(globalPolicy?.radiusMeters ?? lab?.radiusMeters ?? DEFAULT_LAB_RADIUS_METERS),
     defaultGracePeriodMinutes: String(
       globalPolicy?.defaultGracePeriodMinutes ?? lab?.defaultGracePeriodMinutes ?? DEFAULT_GRACE_PERIOD_MINUTES,
-    ),
-    defaultFineAmount: String(
-      globalPolicy?.defaultFineAmount ?? lab?.defaultFineAmount ?? DEFAULT_FINE_AMOUNT,
     ),
   };
 }
@@ -134,7 +113,6 @@ export function validateLabDraft(draft: LabDraft): { data: LabInput } | { error:
   const longitude = parseLabNumber(draft.longitude);
   const radiusMeters = parseLabNumber(draft.radiusMeters);
   const defaultGracePeriodMinutes = parseLabNumber(draft.defaultGracePeriodMinutes);
-  const defaultFineAmount = parseLabNumber(draft.defaultFineAmount);
 
   if (name.length < 2 || name.length > 120) return { error: 'Nama lab harus 2–120 karakter.' };
   if (building && (building.length < 2 || building.length > 160)) {
@@ -162,14 +140,10 @@ export function validateLabDraft(draft: LabDraft): { data: LabInput } | { error:
   if (!Number.isSafeInteger(defaultGracePeriodMinutes) || defaultGracePeriodMinutes < 0) {
     return { error: 'Isi toleransi keterlambatan dalam menit, sebagai bilangan bulat mulai dari 0.' };
   }
-  if (!Number.isSafeInteger(defaultFineAmount) || defaultFineAmount < 0) {
-    return { error: 'Isi nominal denda dalam rupiah, sebagai bilangan bulat mulai dari 0.' };
-  }
-
   return {
     data: {
       name, building, roomCode, floor, capacity, latitude, longitude,
-      radiusMeters, defaultGracePeriodMinutes, defaultFineAmount,
+      radiusMeters, defaultGracePeriodMinutes, defaultFineAmount: LATE_FINE_AMOUNT,
       ...(courseId ? { courseId } : {}),
       ...(courseName ? { courseName } : {}),
     },

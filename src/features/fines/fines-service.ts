@@ -13,14 +13,14 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '@/lib/firebase';
-import { hasSessionPolicy, resolveSessionPolicy } from '@/features/practicum/session-policy';
+import { readPolicyAmount, resolveSessionPolicy } from '@/features/practicum/session-policy';
 import type { FineRecord, FineStatus } from '@/types';
 
 import {
   buildFineDocId,
   buildFineRecordPayload,
-  DEFAULT_FINE_AMOUNT,
   evaluateAttendanceLateness,
+  LATE_FINE_AMOUNT,
   parseTimestampToMs,
   shouldWaiveFine,
   type LatenessEvaluationResult,
@@ -38,7 +38,6 @@ export type IssueFineInput = {
   startsAt?: unknown;
   endsAt?: unknown;
   gracePeriodMinutes?: number | null;
-  fineAmount?: number | null;
   skipExistingCheck?: boolean;
 };
 
@@ -83,7 +82,7 @@ export function normalizeFineDoc(
     amount:
       typeof data.amount === 'number' && Number.isFinite(data.amount)
         ? data.amount
-        : DEFAULT_FINE_AMOUNT,
+        : LATE_FINE_AMOUNT,
     minutesLate:
       typeof data.minutesLate === 'number' && Number.isFinite(data.minutesLate)
         ? data.minutesLate
@@ -110,7 +109,7 @@ export async function issueFineIfLate(input: IssueFineInput): Promise<IssueFineR
     gracePeriodMinutes: input.gracePeriodMinutes,
   });
 
-  if (!evaluation.isLate || input.fineAmount === 0) {
+  if (!evaluation.isLate) {
     return { evaluation, fine: null, created: false };
   }
 
@@ -135,7 +134,6 @@ export async function issueFineIfLate(input: IssueFineInput): Promise<IssueFineR
     studentName: input.studentName,
     studentIdentifier: input.studentIdentifier,
     attendanceId: input.attendanceId,
-    amount: input.fineAmount,
     minutesLate: evaluation.minutesLate,
   });
 
@@ -253,9 +251,10 @@ export async function syncLateAttendanceFines(student: {
       if (!sessionSnap.exists()) continue;
       const session = sessionSnap.data();
 
-      const lab = !hasSessionPolicy(session) && typeof session.labId === 'string' && session.labId
+      const lab = readPolicyAmount(session.gracePeriodMinutes) === undefined && typeof session.labId === 'string' && session.labId
         && !session.labId.includes('/')
         ? (await getDoc(doc(db, 'labs', session.labId))).data() : undefined;
+      const { gracePeriodMinutes } = resolveSessionPolicy(session, lab);
 
       const result = await issueFineIfLate({
         sessionId,
@@ -271,7 +270,7 @@ export async function syncLateAttendanceFines(student: {
         startsAt: session.startsAt,
         endsAt: session.endsAt,
         skipExistingCheck: true,
-        ...resolveSessionPolicy(session, lab),
+        gracePeriodMinutes,
       });
       if (result.created) {
         existingFineIds.add(fineId);
