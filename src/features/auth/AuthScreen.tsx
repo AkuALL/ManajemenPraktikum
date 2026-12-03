@@ -156,7 +156,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
           <View style={styles.heroTopRow}>
             <View style={styles.heroPill}>
               <View style={[styles.heroDot, { backgroundColor: colors.pacific }]} />
-              <Text style={styles.heroPillText}>PRAKTIKUM</Text>
+              <Text style={styles.heroPillText}>PRAKTIKEUN.</Text>
             </View>
             <Text style={styles.heroYear}>2026/2027</Text>
           </View>
@@ -167,7 +167,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
           <Text style={styles.heroSubtitle}>
             {isRegister
               ? 'Pilih peran dan lengkapi identitas akademik untuk akses jadwal lab.'
-              : 'Lihat jadwal, unduh modul, dan scan QR langsung di lab.'}
+              : 'Lihat jadwal dan scan QR langsung di lab.'}
           </Text>
         </View>
 
