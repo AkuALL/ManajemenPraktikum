@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   gpsSnapBtn: {
     position: 'absolute',
     top: 10,
-    right: 10,
+    left: 10,
     borderRadius: Radius.md,
     borderWidth: 1,
     paddingHorizontal: 10,

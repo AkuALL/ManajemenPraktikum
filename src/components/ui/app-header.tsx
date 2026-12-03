@@ -330,12 +330,15 @@ const styles = StyleSheet.create({
   },
   chipRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
     marginTop: 12,
   },
   monoChip: {
+    flexShrink: 1,
+    maxWidth: '100%',
     backgroundColor: 'rgba(13, 35, 54, 0.28)',
     borderRadius: Radius.sm,
     paddingHorizontal: 11,
@@ -348,6 +351,8 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   statusChip: {
+    flexShrink: 1,
+    maxWidth: '100%',
     backgroundColor: 'rgba(252, 252, 250, 0.14)',
     borderRadius: Radius.sm,
     paddingHorizontal: 11,

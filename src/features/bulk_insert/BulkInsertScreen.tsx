@@ -8,7 +8,7 @@ import { PickerBottomSheet, type PickerOption } from '@/components/ui/picker-bot
 import { BottomTabInset, Colors, FontFamily, MaxContentWidth, Radius, type ThemeColors } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { useLabs } from '@/features/labs/firestore-labs';
-import { APP_ROUTES } from '@/features/navigation';
+import { APP_ROUTES, useRoleTabBarBottomPadding } from '@/features/navigation';
 import { usePracticum } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { saveCsv } from '@/lib/save-csv';
@@ -53,6 +53,7 @@ export default function BulkInsertScreen() {
 function BulkEditor({ userId }: { userId: string }) {
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
+  const dockBottomPadding = useRoleTabBarBottomPadding();
   const accent = colors.pacificDark;
   const { labs, loading, error: labError, retry } = useLabs();
 
@@ -354,7 +355,7 @@ function BulkEditor({ userId }: { userId: string }) {
         data={isSingle ? [] : rows}
         keyExtractor={(row) => row.rowId}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: dockBottomPadding }]}
         ListHeaderComponent={
           <View style={styles.section}>
             <SubScreenHeader

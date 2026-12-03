@@ -18,6 +18,7 @@ interface ClassCardProps {
   hasLiveSession?: boolean;
   scheduleSummary?: string;
   sessionCount?: number;
+  assistantCount?: number;
   onShowQr?: (cls: PracticumClass) => void;
   onManageSessions?: (cls: PracticumClass) => void;
   onManageMembers: (cls: PracticumClass) => void;
@@ -37,6 +38,7 @@ export const ClassCard = React.memo(function ClassCard({
   hasLiveSession = false,
   scheduleSummary,
   sessionCount = 0,
+  assistantCount,
   onShowQr,
   onManageSessions,
   onManageMembers,
@@ -45,6 +47,9 @@ export const ClassCard = React.memo(function ClassCard({
 }: ClassCardProps) {
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const memberCount = practicumClass.memberCount ?? practicumClass.memberUids?.length ?? 0;
+  const resolvedAssistantCount = assistantCount ?? practicumClass.assistantIds?.length ?? 0;
+  const assistantSummary =
+    resolvedAssistantCount > 0 ? `${resolvedAssistantCount} asisten` : 'Belum ada asisten';
   const titleText = `${practicumClass.courseName} · ${practicumClass.className}`;
 
   if (!expanded) {
@@ -89,8 +94,10 @@ export const ClassCard = React.memo(function ClassCard({
           <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
             {titleText}
           </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={1}>
-            {[practicumClass.lab || 'Ruang Lab', scheduleSummary].filter(Boolean).join(' · ')}
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={2}>
+            {[practicumClass.lab || 'Ruang Lab', assistantSummary, scheduleSummary]
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
         </View>
 
@@ -276,10 +283,12 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   btnMembers: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: 96,
     height: 38,
     borderRadius: Radius.md,
     alignItems: 'center',
@@ -292,18 +301,20 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   btnEdit: {
-    width: 72,
+    minWidth: 72,
     height: 38,
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 10,
   },
   btnEditText: {
     fontFamily: FontFamily.sansSemiBold,
     fontSize: 12,
   },
   btnQr: {
-    flex: 1.05,
+    flexGrow: 1,
+    minWidth: 96,
     height: 38,
     borderRadius: Radius.md,
     alignItems: 'center',

@@ -68,7 +68,7 @@ export default function RootLayout() {
         <AttendanceProvider>
           <PracticumProvider>
             <LeaveProvider>
-              <RoleAwareApp backgroundColor={colors.background} />
+              <RoleAwareApp backgroundColor={colors.background} isDark={isDark} />
             </LeaveProvider>
           </PracticumProvider>
         </AttendanceProvider>
@@ -78,7 +78,7 @@ export default function RootLayout() {
   );
 }
 
-function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
+function RoleAwareApp({ backgroundColor, isDark }: { backgroundColor: string; isDark: boolean }) {
   const { status, user } = useAuth();
   const pathname = usePathname();
   const isScanScreen = pathname === '/scan';
@@ -114,7 +114,7 @@ function RoleAwareApp({ backgroundColor }: { backgroundColor: string }) {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: containerBg }]} edges={['top']}>
-      <StatusBar style={isScanScreen ? 'light' : 'dark'} />
+      <StatusBar style={isScanScreen || isDark ? 'light' : 'dark'} />
       <View style={styles.content}>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Protected guard={!isAuthenticated} redirectTo="/">

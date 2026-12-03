@@ -504,7 +504,7 @@ function DetailRow({
           { color: colors.textPrimary },
           mono && styles.monoText,
         ]}
-        numberOfLines={1}
+        numberOfLines={2}
       >
         {value}
       </Text>

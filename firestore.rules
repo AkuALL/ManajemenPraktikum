@@ -1097,6 +1097,11 @@ service cloud.firestore {
           'practicumName', 'className', 'lab', 'labId', 'assistantIds', 'updatedAt'
         ])
         && validClassUpdate();
+      allow update: if hasRole('aslab')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'archived', 'archivedBy', 'archivedAt', 'updatedAt'
+        ])
+        && validClassUpdate();
       allow update: if hasRole('aslab') && validClassLabAssignment();
       allow update: if hasRole('aslab') && validAslabEnrollmentIndex(classId);
       allow delete: if false;
@@ -1141,7 +1146,7 @@ service cloud.firestore {
         && validSessionCreate();
       allow update: if hasRole('aslab')
         && resource.data.status == 'scheduled'
-        && request.resource.data.status == 'scheduled'
+        && ['scheduled', 'cancelled'].hasAny([request.resource.data.status])
         && validSessionUpdate();
       allow update: if hasRole('assistant') && isClassAssistant(resource.data.classId)
         && ((resource.data.status == 'scheduled' && request.resource.data.status == 'open')
@@ -1318,9 +1323,10 @@ service cloud.firestore {
     }
 
     match /leaveRequests/{leaveId} {
-      allow get, list: if signedIn()
-        && (request.auth.uid == resource.data.studentId
-          || isClassAssistant(resource.data.classId));
+      allow get, list: if hasRole('aslab')
+        || (signedIn()
+          && (request.auth.uid == resource.data.studentId
+            || isClassAssistant(resource.data.classId)));
       allow create: if hasRole('student') && validLeaveCreate(leaveId);
       allow update: if hasRole('assistant')
         && isClassAssistant(resource.data.classId)

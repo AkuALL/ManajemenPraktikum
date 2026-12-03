@@ -17,7 +17,7 @@ import { CardListSkeleton } from '@/components/ui/skeleton';
 import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
 import { subscribeStudentFines } from '@/features/fines';
-import { APP_ROUTES } from '@/features/navigation';
+import { APP_ROUTES, useRoleTabBarBottomPadding } from '@/features/navigation';
 import { formatRupiah } from '@/features/payments/payment-history-service';
 import type { FineRecord } from '@/types';
 import {
@@ -108,6 +108,7 @@ function extractModuleTag(title: string, indexFallback: number): string {
 export function BerandaScreen() {
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
+  const dockBottomPadding = useRoleTabBarBottomPadding();
   const { user } = useAuth();
   const {
     classes,
@@ -262,7 +263,7 @@ export function BerandaScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: dockBottomPadding }]}
         showsVerticalScrollIndicator={false}
       >
         <AppHeader
@@ -398,10 +399,10 @@ export function BerandaScreen() {
               ]}
             >
               <View style={styles.compactText}>
-                <Text style={[styles.compactTitle, { color: colors.rosyDark }]} numberOfLines={1}>
+                <Text style={[styles.compactTitle, { color: colors.rosyDark }]} numberOfLines={2}>
                   {activeFines.length} Tagihan Denda Aktif
                 </Text>
-                <Text style={[styles.compactMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                <Text style={[styles.compactMeta, { color: colors.textSecondary }]} numberOfLines={2}>
                   Total {formatRupiah(activeFinesTotal)} · Ketuk untuk bayar via Midtrans
                 </Text>
               </View>

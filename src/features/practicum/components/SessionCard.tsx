@@ -77,11 +77,11 @@ export const SessionCard = React.memo(function SessionCard({
       </View>
 
       <View style={[styles.metaStrip, { backgroundColor: colors.background }]}>
-        <Text style={[styles.metaText, { color: colors.textPrimary }]} numberOfLines={1}>
+        <Text style={[styles.metaText, { color: colors.textPrimary }]}>
           {formatSessionDate(session.date, session.startsAt)} ·{' '}
           {formatSessionTime(session.startsAt)}–{formatSessionTime(session.endsAt)}
         </Text>
-        <Text style={[styles.metaLocation, { color: colors.textSecondary }]} numberOfLines={1}>
+        <Text style={[styles.metaLocation, { color: colors.textSecondary }]} numberOfLines={2}>
           {session.location}
         </Text>
       </View>
@@ -187,20 +187,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 9,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    rowGap: 4,
+    columnGap: 10,
   },
   metaText: {
-    flex: 1,
+    flexShrink: 1,
     fontFamily: FontFamily.monoMedium,
     fontSize: 11.5,
     fontVariant: ['tabular-nums'],
   },
   metaLocation: {
+    flexShrink: 1,
     fontFamily: FontFamily.sansSemiBold,
     fontSize: 11.5,
-    maxWidth: '38%',
   },
   footer: {
     flexDirection: 'row',

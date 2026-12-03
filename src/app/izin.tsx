@@ -12,6 +12,7 @@ import {
     TextInput,
     View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SubScreenHeader } from '@/components/ui/app-header';
 import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
@@ -31,6 +32,7 @@ import { confirmAction } from '@/lib/cross-platform-alert';
 
 export default function LeaveRequestScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
   const { user } = useAuth();
@@ -127,7 +129,10 @@ export default function LeaveRequestScreen() {
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 24 },
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

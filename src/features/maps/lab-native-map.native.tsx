@@ -17,6 +17,7 @@ import {
   createLabRadiusFeatureCollection,
   createUserLocationFeatureCollection,
 } from './lab-map-geojson';
+import { spreadOverlappingLabMarkers } from './lab-map-markers';
 import { useMapLocation } from './use-map-location';
 
 const OPENFREEMAP_STYLES = {
@@ -179,7 +180,8 @@ export function LabNativeMap({ labs, selectedLabId, onSelectLab }: LabNativeMapP
             />
           </GeoJSONSource>
 
-          {orderedLabs.map((lab) => {
+          {spreadOverlappingLabMarkers(orderedLabs).map((item) => {
+            const { lab, displayLatitude, displayLongitude, shortLabel } = item;
             const selected = lab.id === selectedLabId;
             const markerColor = lab.isActiveNow ? colors.rosy : colors.baltic;
 
@@ -187,19 +189,22 @@ export function LabNativeMap({ labs, selectedLabId, onSelectLab }: LabNativeMapP
               <Marker
                 key={lab.id}
                 id={lab.id}
-                lngLat={[lab.longitude, lab.latitude]}
+                lngLat={[displayLongitude, displayLatitude]}
                 onPress={() => onSelectLab(lab.id)}
               >
                 <View
                   style={[
-                    styles.labMarker,
+                    shortLabel ? styles.labMarkerPill : styles.labMarker,
                     {
                       backgroundColor: selected ? colors.pacific : markerColor,
                       borderColor: '#FCFCFA',
                     },
                   ]}
                 >
-                  <MapPin size={18} color="#FCFCFA" strokeWidth={2.8} />
+                  <MapPin size={shortLabel ? 14 : 18} color="#FCFCFA" strokeWidth={2.8} />
+                  {shortLabel ? (
+                    <Text style={styles.labMarkerLabel}>{shortLabel}</Text>
+                  ) : null}
                 </View>
               </Marker>
             );
@@ -276,10 +281,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  labMarkerPill: {
+    minWidth: 34,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
+    paddingHorizontal: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  labMarkerLabel: {
+    fontFamily: FontFamily.sansBold,
+    fontSize: 11,
+    lineHeight: 13,
+    color: '#FCFCFA',
+  },
   recenterButton: {
     position: 'absolute',
     top: 12,
-    right: 12,
+    left: 12,
     width: 38,
     height: 38,
     borderRadius: Radius.md,
