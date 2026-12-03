@@ -25,50 +25,6 @@ import {
 
 type AuthMode = 'login' | 'register';
 
-type QuickProfile = {
-  id: string;
-  role: RegisterInput['role'];
-  displayName: string;
-  subtitle: string;
-  email: string;
-  identifier: string;
-};
-
-const QUICK_PROFILES: readonly QuickProfile[] = [
-  {
-    id: 'student-wawan',
-    role: 'student',
-    displayName: 'Wawan Sumanto',
-    subtitle: '24060124130056 · Praktikan',
-    email: 'praktikan24.056@praktikum.ac.id',
-    identifier: '24060124130056',
-  },
-  {
-    id: 'assistant-galang',
-    role: 'assistant',
-    displayName: 'Galang Bintang',
-    subtitle: '24060122140123 · Asisten Praktikum',
-    email: 'asprak.galang@praktikum.ac.id',
-    identifier: '24060122140123',
-  },
-  {
-    id: 'assistant-al',
-    role: 'assistant',
-    displayName: 'Al Rivaldi',
-    subtitle: '24060122120001 · Asisten Praktikum',
-    email: 'asprak.al@praktikum.ac.id',
-    identifier: '24060122120001',
-  },
-  {
-    id: 'aslab-demo',
-    role: 'aslab',
-    displayName: 'Asisten Laboratorium',
-    subtitle: 'ASLAB-001 · Asisten Laboratorium',
-    email: 'aslab1@praktikum.ac.id',
-    identifier: 'ASLAB-001',
-  },
-];
-
 export function AuthScreen({ mode }: { mode: AuthMode }) {
   const { status, error: contextError, login, register, logout, retryProfileLoad } = useAuth();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
@@ -76,7 +32,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [identifier, setIdentifier] = useState('');
-  const [role, setRole] = useState<RegisterInput['role']>('student');
+  const [role, setRole] = useState<Exclude<RegisterInput['role'], 'aslab'>>('student');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -135,26 +91,9 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   }
 
   const isRegister = mode === 'register';
-  const identifierLabel =
-    role === 'assistant'
-      ? 'Kode asisten praktikum'
-      : role === 'aslab'
-        ? 'Kode asisten laboratorium'
-        : 'NIM';
+  const identifierLabel = role === 'assistant' ? 'Kode asisten praktikum' : 'NIM';
   const identifierPlaceholder =
-    role === 'assistant'
-      ? 'Contoh: 24060122120001'
-      : role === 'aslab'
-        ? 'Contoh: ASLAB-001'
-        : 'Contoh: 24060124130056';
-
-  const applyQuickProfile = (profile: QuickProfile) => {
-    setRole(profile.role);
-    setEmail(profile.email);
-    setIdentifier(profile.identifier);
-    setPassword('');
-    setFormError(null);
-  };
+    role === 'assistant' ? 'Contoh: 24060122120001' : 'Contoh: 24060124130056';
 
   const handleSubmit = async () => {
     if (submitting) return;
@@ -232,47 +171,48 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
           </Text>
         </View>
 
-        <View
-          style={[
-            styles.roleSegment,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          {(
-            [
-              { value: 'student', label: 'Praktikan' },
-              { value: 'assistant', label: 'Asisten Praktikum' },
-              { value: 'aslab', label: 'Asisten Laboratorium' },
-            ] as const
-          ).map((option) => {
-            const selected = role === option.value;
-            return (
-              <Pressable
-                key={option.value}
-                accessibilityRole="radio"
-                accessibilityLabel={`Pilih peran ${option.label}`}
-                accessibilityState={{ selected }}
-                disabled={submitting}
-                onPress={() => setRole(option.value)}
-                style={({ pressed }) => [
-                  styles.roleSegmentBtn,
-                  selected && { backgroundColor: colors.baltic },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text
-                  numberOfLines={2}
-                  style={[
-                    styles.roleSegmentText,
-                    { color: selected ? '#FCFCFA' : colors.textPrimary },
+        {isRegister ? (
+          <View
+            style={[
+              styles.roleSegment,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            {(
+              [
+                { value: 'student', label: 'Praktikan' },
+                { value: 'assistant', label: 'Asisten Praktikum' },
+              ] as const
+            ).map((option) => {
+              const selected = role === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`Pilih peran ${option.label}`}
+                  accessibilityState={{ selected }}
+                  disabled={submitting}
+                  onPress={() => setRole(option.value)}
+                  style={({ pressed }) => [
+                    styles.roleSegmentBtn,
+                    selected && { backgroundColor: colors.baltic },
+                    pressed && styles.pressed,
                   ]}
                 >
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      styles.roleSegmentText,
+                      { color: selected ? '#FCFCFA' : colors.textPrimary },
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
 
         <View
           style={[
@@ -312,10 +252,10 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             label="Email kampus"
             onChangeText={setEmail}
             placeholder={
-              role === 'assistant'
-                ? 'asprak.al@praktikum.ac.id'
-                : role === 'aslab'
-                  ? 'aslab1@praktikum.ac.id'
+              !isRegister
+                ? 'Masukkan email kampus'
+                : role === 'assistant'
+                  ? 'asprak.al@praktikum.ac.id'
                   : 'praktikan24.056@praktikum.ac.id'
             }
             value={email}
@@ -397,73 +337,6 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
             </Link>
           </View>
         </View>
-
-        {!isRegister ? (
-          <View
-            style={[
-              styles.simCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <View style={styles.simHeader}>
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-                Simulasi cepat
-              </Text>
-              <Text style={[styles.simCount, { color: colors.textSubtle }]}>
-                {QUICK_PROFILES.length} profil
-              </Text>
-            </View>
-
-            <View style={styles.simList}>
-              {QUICK_PROFILES.map((profile) => {
-                const active = email.trim().toLowerCase() === profile.email;
-                return (
-                  <Pressable
-                    key={profile.id}
-                    accessibilityRole="button"
-                    disabled={submitting}
-                    onPress={() => applyQuickProfile(profile)}
-                    style={({ pressed }) => [
-                      styles.simRow,
-                      {
-                        backgroundColor: colors.background,
-                        borderColor: active ? colors.pacific : colors.border,
-                      },
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <View style={styles.simInfo}>
-                      <Text style={[styles.simName, { color: colors.textPrimary }]}>
-                        {profile.displayName}
-                      </Text>
-                      <Text style={[styles.simSub, { color: colors.textSecondary }]}>
-                        {profile.subtitle}
-                      </Text>
-                    </View>
-
-                    <View
-                      style={[
-                        styles.simBadge,
-                        {
-                          backgroundColor: active ? colors.pacificSoft : colors.balticSoft,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.simBadgeText,
-                          { color: active ? colors.pacificDark : colors.baltic },
-                        ]}
-                      >
-                        {active ? 'Aktif' : 'Pilih'}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        ) : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -705,59 +578,9 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.sansBold,
     fontSize: 12.5,
   },
-  simCard: {
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-    padding: 16,
-    gap: 10,
-  },
-  simHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   sectionTitle: {
     fontFamily: FontFamily.displayBold,
     fontSize: 15.5,
-  },
-  simCount: {
-    fontFamily: FontFamily.sansMedium,
-    fontSize: 12,
-  },
-  simList: {
-    gap: 8,
-  },
-  simRow: {
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  simInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  simName: {
-    fontFamily: FontFamily.sansBold,
-    fontSize: 13.5,
-  },
-  simSub: {
-    fontFamily: FontFamily.monoMedium,
-    fontSize: 11.5,
-    fontVariant: ['tabular-nums'],
-  },
-  simBadge: {
-    borderRadius: Radius.sm,
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-  },
-  simBadgeText: {
-    fontFamily: FontFamily.sansBold,
-    fontSize: 11.5,
   },
   pressed: {
     opacity: 0.78,
