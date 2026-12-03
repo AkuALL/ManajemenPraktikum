@@ -13,6 +13,7 @@ import {
 import { AppHeader, getFirstName } from '@/components/ui/app-header';
 import { Colors, FontFamily, MaxContentWidth, Radius } from '@/constants/theme';
 import { useAuth } from '@/features/auth';
+import { LATE_FINE_AMOUNT } from '@/features/fines/grace-period';
 import { applyGlobalAttendancePolicy, useLabs } from '@/features/labs/firestore-labs';
 import { APP_ROUTES } from '@/features/navigation';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -80,7 +81,7 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
           : '';
       showAlert(
         'Pengaturan global disimpan',
-        `Cakupan lokasi ${result.data.radiusMeters} m, toleransi ${result.data.defaultGracePeriodMinutes} menit, dan denda Rp${result.data.defaultFineAmount.toLocaleString('id-ID')}/menit diterapkan ke ${summary.updatedLabsCount} lab.${sessionNote}`,
+        `Cakupan lokasi ${result.data.radiusMeters} m dan toleransi ${result.data.defaultGracePeriodMinutes} menit diterapkan ke ${summary.updatedLabsCount} lab.${sessionNote}`,
       );
     } catch {
       setGlobalError('Pengaturan presensi global gagal disimpan. Periksa koneksi dan coba lagi.');
@@ -219,25 +220,11 @@ function MasterLabHub({ userId, displayName }: { userId: string; displayName: st
                 </View>
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: colors.textSecondary }]}>
-                    Denda keterlambatan per menit (Rp)
+                    Denda keterlambatan
                   </Text>
-                  <TextInput
-                    accessibilityLabel="Denda keterlambatan per menit (Rp)"
-                    value={globalDraft.defaultFineAmount}
-                    onChangeText={(value) => {
-                      setGlobalDraftOverride((current) => ({
-                        ...(current ?? makeGlobalPolicyDraft(globalPolicy)),
-                        defaultFineAmount: value,
-                      }));
-                    }}
-                    keyboardType="number-pad"
-                    editable={!actionsDisabled && labs.length > 0}
-                    style={[styles.input, {
-                      color: colors.textPrimary,
-                      borderColor: colors.border,
-                      backgroundColor: colors.background,
-                    }]}
-                  />
+                  <Text style={[styles.label, { color: colors.textPrimary }]}>
+                    Rp{LATE_FINE_AMOUNT.toLocaleString('id-ID')} per sesi terlambat
+                  </Text>
                 </View>
                 {globalError ? (
                   <Text accessibilityRole="alert" style={{ color: colors.rosyDark }}>

@@ -281,7 +281,7 @@ const SEED_ACCOUNTS = [...SEED_ASLAB, ...SEED_ASPRAK, ...SEED_STUDENTS];
 
 const GLOBAL_ATTENDANCE_RADIUS_METERS = 50;
 const GLOBAL_GRACE_PERIOD_MINUTES = 15;
-const GLOBAL_FINE_PER_MINUTE = 1000;
+const LATE_FINE_AMOUNT = 5_000;
 
 const SEED_LABS = [
   {
@@ -295,7 +295,7 @@ const SEED_LABS = [
     longitude: 110.440765625,
     radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
     defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
-    defaultFineAmount: GLOBAL_FINE_PER_MINUTE,
+    defaultFineAmount: LATE_FINE_AMOUNT,
     isActive: true,
   },
   {
@@ -309,7 +309,7 @@ const SEED_LABS = [
     longitude: 110.440765625,
     radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
     defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
-    defaultFineAmount: GLOBAL_FINE_PER_MINUTE,
+    defaultFineAmount: LATE_FINE_AMOUNT,
     isActive: true,
   },
   {
@@ -323,7 +323,7 @@ const SEED_LABS = [
     longitude: 110.440765625,
     radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
     defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
-    defaultFineAmount: GLOBAL_FINE_PER_MINUTE,
+    defaultFineAmount: LATE_FINE_AMOUNT,
     isActive: true,
   },
   {
@@ -337,7 +337,7 @@ const SEED_LABS = [
     longitude: 110.441484375,
     radiusMeters: GLOBAL_ATTENDANCE_RADIUS_METERS,
     defaultGracePeriodMinutes: GLOBAL_GRACE_PERIOD_MINUTES,
-    defaultFineAmount: GLOBAL_FINE_PER_MINUTE,
+    defaultFineAmount: LATE_FINE_AMOUNT,
     isActive: true,
   },
 ];

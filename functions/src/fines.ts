@@ -6,7 +6,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { db, region } from './firebase-admin.js';
 
 const DEFAULT_GRACE_PERIOD_MINUTES = 15;
-const DEFAULT_FINE_AMOUNT = 1000;
+const LATE_FINE_AMOUNT = 5_000;
 
 function toMillis(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -26,7 +26,7 @@ function toMillis(value: unknown): number | null {
 }
 
 /**
- * Mengevaluasi keterlambatan presensi terhadap `openedAt + gracePeriodMinutes`
+ * Mengevaluasi keterlambatan presensi dari waktu mulai sesi dan masa toleransi
  * dan menerbitkan tepat 1 tagihan denda idempoten (`fine_{sessionId}_{studentId}`).
  */
 export const issueFineOnLateAttendance = onDocumentCreated(
@@ -47,16 +47,13 @@ export const issueFineOnLateAttendance = onDocumentCreated(
     const session = sessionSnap.data() ?? {};
 
     let labGrace: number | undefined;
-    let labFineAmount: number | undefined;
-    if (typeof session.labId === 'string' && session.labId.trim().length > 0) {
+    if (typeof session.gracePeriodMinutes !== 'number'
+      && typeof session.labId === 'string' && session.labId.trim().length > 0) {
       const labSnap = await db.collection('labs').doc(session.labId).get();
       if (labSnap.exists) {
         const labData = labSnap.data() ?? {};
         if (typeof labData.defaultGracePeriodMinutes === 'number') {
           labGrace = labData.defaultGracePeriodMinutes;
-        }
-        if (typeof labData.defaultFineAmount === 'number') {
-          labFineAmount = labData.defaultFineAmount;
         }
       }
     }
@@ -82,15 +79,7 @@ export const issueFineOnLateAttendance = onDocumentCreated(
     // Jika praktikan sudah memiliki izin yang disetujui pada sesi ini, denda dibebaskan.
     const leaveRef = db.collection('leaveRequests').doc(`${sessionId}_${studentId}`);
 
-    const rawAmount =
-      typeof session.fineAmount === 'number'
-        ? session.fineAmount
-        : labFineAmount ?? DEFAULT_FINE_AMOUNT;
-    if (rawAmount === 0) return;
-    const ratePerMinute =
-      Number.isFinite(rawAmount) && rawAmount > 0 ? Math.round(rawAmount) : DEFAULT_FINE_AMOUNT;
     const minutesLate = Math.max(1, Math.ceil((effectiveAttendedMs - deadlineMs) / 60_000));
-    const amount = minutesLate * ratePerMinute;
     const fineId = `fine_${sessionId}_${studentId}`;
     const fineRef = db.collection('fines').doc(fineId);
 
@@ -108,7 +97,7 @@ export const issueFineOnLateAttendance = onDocumentCreated(
           studentIdentifier:
             typeof attendance.studentIdentifier === 'string' ? attendance.studentIdentifier : '-',
           attendanceId: event.params.attendanceId,
-          amount,
+          amount: LATE_FINE_AMOUNT,
           minutesLate,
           status: 'unpaid',
           issuedAt: FieldValue.serverTimestamp(),

@@ -1,6 +1,6 @@
 import {
-  DEFAULT_FINE_AMOUNT,
   DEFAULT_GRACE_PERIOD_MINUTES,
+  LATE_FINE_AMOUNT,
   parseTimestampToMs,
 } from '../fines/grace-period';
 
@@ -33,8 +33,9 @@ export function resolveSessionPolicy(
   return {
     gracePeriodMinutes: readPolicyAmount(session?.gracePeriodMinutes)
       ?? readPolicyAmount(lab?.defaultGracePeriodMinutes) ?? DEFAULT_GRACE_PERIOD_MINUTES,
+    // Keep legacy snapshot values for session writes. Fine issuance uses LATE_FINE_AMOUNT.
     fineAmount: readPolicyAmount(session?.fineAmount)
-      ?? readPolicyAmount(lab?.defaultFineAmount) ?? DEFAULT_FINE_AMOUNT,
+      ?? readPolicyAmount(lab?.defaultFineAmount) ?? LATE_FINE_AMOUNT,
   };
 }
 

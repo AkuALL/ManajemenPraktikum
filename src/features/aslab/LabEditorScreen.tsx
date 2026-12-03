@@ -150,7 +150,6 @@ export function LabEditorPanel({
       ...draft,
       radiusMeters: String(globalPolicy.radiusMeters),
       defaultGracePeriodMinutes: String(globalPolicy.defaultGracePeriodMinutes),
-      defaultFineAmount: String(globalPolicy.defaultFineAmount),
     });
     if ('error' in result) {
       setFormError(result.error);

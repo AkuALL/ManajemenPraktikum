@@ -957,13 +957,6 @@ service cloud.firestore {
         && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
     }
 
-    function expectedSessionFineAmount(s) {
-      return sessionPolicyValue(
-        s.get('fineAmount', null),
-        sessionPolicyValue(sessionLabDefaults(s).get('defaultFineAmount', null), 5000)
-      );
-    }
-
     function validFineCreate(fineId) {
       return validFineSchema(fineId)
         && !('updatedAt' in request.resource.data)
@@ -980,9 +973,7 @@ service cloud.firestore {
         && request.resource.data.sessionId != '.'
         && request.resource.data.sessionId != '..'
         && exists(sessionPath(request.resource.data.sessionId))
-        && request.resource.data.amount == expectedSessionFineAmount(
-          get(sessionPath(request.resource.data.sessionId)).data
-        );
+        && request.resource.data.amount == 5000;
     }
 
     function validFineWaive(fineId) {

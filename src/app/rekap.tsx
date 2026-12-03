@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Platform,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -30,6 +28,7 @@ import {
 } from '@/features/practicum';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { showAlert } from '@/lib/cross-platform-alert';
+import { saveCsv } from '@/lib/save-csv';
 import type { LeaveStatus } from '@/types';
 
 type RecapFilterMode = 'all' | 'hadir' | 'izin' | 'belum';
@@ -294,26 +293,15 @@ export default function RecapScreen() {
     );
     const csv = [header, ...presentRows, ...leaveRows, ...notAttendedRows].join('\n');
 
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof Blob !== 'undefined') {
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `rekap-${activeSession.id}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      return;
-    }
-
     try {
-      await Share.share({
-        title: `Rekap ${activeSession.title}`,
-        message: csv,
-      });
-    } catch {
-      showAlert('Ekspor CSV', 'Tidak dapat membagikan berkas CSV saat ini.');
+      const destination = await saveCsv(`rekap-${activeSession.id}.csv`, csv);
+      if (destination === 'downloads') {
+        showAlert('Ekspor CSV', 'Rekap presensi tersimpan di folder Downloads.');
+      } else if (destination === 'selected-folder') {
+        showAlert('Ekspor CSV', 'Rekap presensi sudah tersimpan.');
+      }
+    } catch (error) {
+      showAlert('Ekspor CSV', error instanceof Error ? error.message : 'Berkas CSV gagal disimpan. Coba lagi.');
     }
   };
 
