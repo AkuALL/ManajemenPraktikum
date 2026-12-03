@@ -438,6 +438,9 @@ export function NotificationsBottomSheet({
   const router = useRouter();
   const colors = useColorScheme() === 'dark' ? Colors.dark : Colors.light;
   const items = useNotificationItems(visible);
+  const [scrollLayoutHeight, setScrollLayoutHeight] = useState(0);
+  const [scrollContentHeight, setScrollContentHeight] = useState(0);
+  const canScroll = items.length > 0 && scrollContentHeight > scrollLayoutHeight + 4;
 
   const unreadCount = items.filter((item) => item.unread).length;
   const readCount = items.length - unreadCount;
@@ -479,6 +482,7 @@ export function NotificationsBottomSheet({
             : 'Semua sudah terbaca'
       }
       maxHeight="72%"
+      allowBodyDrag={!canScroll}
       footer={
         <View style={styles.footerRow}>
           <Pressable
@@ -515,21 +519,37 @@ export function NotificationsBottomSheet({
         </View>
       }
     >
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-      >
-        {items.map((item) => (
-          <SwipeableNotificationRow
-            key={item.id}
-            item={item}
-            colors={colors}
-            onPress={handlePressItem}
-            onDismiss={handleDismiss}
-          />
-        ))}
-      </ScrollView>
+      {items.length === 0 ? (
+        <View
+          style={[
+            styles.emptyBox,
+            { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            Belum ada notifikasi saat ini.
+          </Text>
+        </View>
+      ) : (
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.list}
+          scrollEnabled={canScroll}
+          showsVerticalScrollIndicator={false}
+          onLayout={(event) => setScrollLayoutHeight(event.nativeEvent.layout.height)}
+          onContentSizeChange={(_, height) => setScrollContentHeight(height)}
+        >
+          {items.map((item) => (
+            <SwipeableNotificationRow
+              key={item.id}
+              item={item}
+              colors={colors}
+              onPress={handlePressItem}
+              onDismiss={handleDismiss}
+            />
+          ))}
+        </ScrollView>
+      )}
     </FlyAwayBottomSheet>
   );
 }
@@ -541,6 +561,17 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 8,
+  },
+  emptyBox: {
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 18,
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontFamily: FontFamily.sansRegular,
+    fontSize: 12.5,
   },
   row: {
     borderRadius: Radius.lg,
